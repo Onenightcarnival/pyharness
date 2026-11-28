@@ -78,14 +78,14 @@ SIGHUP（`pyh restart`、`pyh plugin ...`）走同一路径，不触发回滚。
 
 CLI 与 `plugin_manager` 工具共用 `pyxis_harness.manage`。
 
-1. 快照：profile 文件；安装、卸载时另含 `site/`
-2. 变更：安装或移除分发包，改 `profile.yaml` 或 profile patch
+1. 快照：profile 文件（`profile.yaml`、profile patch、`pyproject.toml`、`uv.lock`）
+2. 变更：改包的声明、锁定、构建新环境，改 `profile.yaml` 或 profile patch
 3. 在新解释器中预检结果配置
 4. 结论：
 
 | 预检 | 效果 | `application` |
 |---|---|---|
-| 出现新的失败 | 恢复快照：文件与 `site/` | `rejected` |
+| 出现新的失败 | 恢复快照 | `rejected` |
 | 无新的失败 | 保留变更 | `saved` |
 
 | 锁 | 范围 |
@@ -126,5 +126,6 @@ Task: the task in progress continues. Tools of newly enabled plugins are availab
 ## 边界
 
 - 长连接资源（终端进程、MCP 连接、后台子 agent）不跨代保留。
-- last-known-good 包含 `profile.yaml` 与 profile patch；不含 `site/` 中的代码、home patch、`--patch` 覆盖层。
-- 已启用 bundle 的升级：预检通过、真实启动在 `app/serve` 失败时，supervisor 回滚配置，`site/` 中的新代码保留。
+- last-known-good 包含 `profile.yaml`、profile patch、`pyproject.toml`、`uv.lock`；不含 home patch、`--patch` 覆盖层。
+- 已启用 bundle 的升级：预检通过、真实启动失败时，supervisor 恢复的锁文件指向升级前的环境，包随配置一起回到上一个版本。
+- 回滚不涉及数据：插件写入 `data/` 的内容保持原样。

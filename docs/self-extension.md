@@ -14,7 +14,7 @@ agent 编写插件、安装进自己的 profile，在下一代中使用。
 ```
 agent ──harness_inspect──────────────▶ 服务方法、事件模式、配置 schema、工具、路由
       ──plugin_manager template───────▶ bundle 模板 → /plugins/<name>/（profile 的插件源码目录）
-      ──plugin_manager install_bundle─▶ [人工批准] → 安装到 profile site/
+      ──plugin_manager install_bundle─▶ [人工批准] → 构建 wheel、锁定、构建 profile 环境
                                          → 预检（独立进程）
                                             ├ 拒绝：恢复快照，错误返回 agent
                                             └ 保存：本轮结束后重启
@@ -50,7 +50,7 @@ supervisor ──▶ 第 N+1 代 ──▶ 续跑消息 ──▶ agent 验证�
 |---|---|
 | 目录 | `~/Documents/pyharness/<profile>/plugins/`；在 harness home 与工作区之外 |
 | 挂载点 | `creator` 预设会话的 `/plugins/`；可写，只读模式除外 |
-| 归属 | profile：与会话的工作区无关；安装进同一个 profile 的 `site/` |
+| 归属 | profile：与会话的工作区无关；安装进同一个 profile 的环境 |
 | 接口 | `ctx.agentLoop.add_mount(mount, directory, presets, writable=True)` |
 | 对照 dsh | 源码随包分发、agent 可读；PyxisHarness 只读，扩展经插件完成 |
 

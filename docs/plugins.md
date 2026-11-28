@@ -41,7 +41,7 @@
 | bundle | 来源 | 插件页与 `/plugins` 接口 |
 |---|---|---|
 | `base` | 随 harness 安装 | 标为「内置」；不可停用、不可卸载（409）；条目没有开关 |
-| 其他 | 装进 profile 的 `site/` | 启用 / 停用开关、卸载按钮；条目有开关 |
+| 其他 | 装进 profile 的环境 | 启用 / 停用开关、卸载按钮；条目有开关 |
 
 内置插件给 agent 的工具由各插件的开关控制（`memory`、`rdb`、`s3`、`http-client`、`web-tools`）；要少看一个模块就取消固定它的左侧栏入口。
 
@@ -145,7 +145,7 @@ class MyLoop(Service):
 
 ## 第三方 bundle
 
-安装来源有两种：本地 bundle 目录（`pyh plugin install ./my-bundle`，Web 界面可用系统对话框选目录），或 PyPI 包（`pyh plugin install pyh-example==0.1.0`，`--index-url` 指定其他索引）。两种都装进 profile 的 `site/`，先预检再重启；包必须声明 `pyxis_harness.bundles` 入口点，否则拒绝并回滚。
+安装来源有两种：本地 bundle 目录（`pyh plugin install ./my-bundle`，Web 界面可用系统对话框选目录），或 PyPI 包（`pyh plugin install pyh-example==0.1.0`，`--index-url` 指定其他索引）。两种都写入 profile 的 `pyproject.toml`，由 uv 锁定并构建成 profile 的环境，先预检再重启；包必须声明 `pyxis_harness.bundles` 入口点，否则拒绝并回滚。
 
 | 部分 | 内容 |
 |---|---|

@@ -153,7 +153,10 @@ $PYH_HOME/
   profiles/<name>/
     profile.yaml           ordered bundle list
     harness.patch.yaml     profile patch; written by plugin_manager
-    site/                  bundles installed into this profile (uv pip install --target)
+    pyproject.toml         packages installed into this profile: a uv project
+    uv.lock                their versions and hashes
+    wheels/                wheels built from local bundle directories
+    envs/<key>/            one environment per lock (uv sync --frozen)
     data/                  default SQLite location
     runtime/               ready markers, hand-off files, last-known-good, locks
 ```
@@ -163,7 +166,7 @@ $PYH_HOME/
 | `web`（默认） | `base` |
 | `empty` | 无 |
 
-`site/` 在 `sys.path` 中优先级最低。
+profile 环境的 `site-packages` 在 `sys.path` 中优先级最低；harness 自带的包不装进该环境。
 
 ### 边界
 

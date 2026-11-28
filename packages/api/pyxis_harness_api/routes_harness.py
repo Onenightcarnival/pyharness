@@ -58,7 +58,7 @@ def build_harness_router(ctx: Any) -> APIRouter:
 
     @router.post("/plugins/install")
     async def install_plugin(body: InstallBody) -> dict[str, Any]:
-        """Install a bundle directory into the profile site; preflight, then restart when supervised."""
+        """Install a bundle directory into the profile; preflight, then restart when supervised."""
         profile = plugin_profile()
         if body.path:
             result = await manage.install_bundle(profile, body.path, baseline=ctx.loader.snapshot())
@@ -69,7 +69,7 @@ def build_harness_router(ctx: Any) -> APIRouter:
         return applied(result, f"install package {body.package}")
 
     def user_bundles(profile: Any) -> set[str]:
-        """Bundles installed into the profile site: the only ones the Web UI may switch or remove."""
+        """Bundles installed into the profile: the only ones the Web UI may switch or remove."""
         return {b["bundle"] for b in profile.installed_bundles() if b.get("installed") == "profile"}
 
     def require_user_bundle(profile: Any, name: str) -> None:
