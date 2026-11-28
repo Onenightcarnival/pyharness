@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .environment import prepare
 from .lifecycle import BOOT_FAILURE_EXIT_CODE, RESTART_EXIT_CODE
 from .profile import Profile
 
@@ -70,6 +71,11 @@ class Supervisor:
         for marker in self.profile.runtime.glob("ready-*.json"):  # one marker: the current generation's
             marker.unlink(missing_ok=True)
         (self.profile.runtime / "boot-error.json").unlink(missing_ok=True)
+        problems = prepare(self.profile)
+        if problems:
+            for problem in problems:
+                log.warning("environment: %s", problem)
+            self._record("environment", problems=problems)
         cmd = [
             self.python,
             "-m",
@@ -146,7 +152,7 @@ class Supervisor:
                     if not rolled_back_once and self.profile.restore_last_known_good():
                         rolled_back_once = True
                         log.error(
-                            "generation %d failed to boot (%s); restored last-known-good configuration",
+                            "generation %d failed to boot (%s); restored last-known-good",
                             self.generation,
                             error.get("error"),
                         )

@@ -10,6 +10,7 @@ from typing import Any
 
 from . import manage
 from .config import find
+from .environment import prepare
 from .harness import Harness
 from .preflight import preflight_in_process
 from .profile import Profile
@@ -42,6 +43,8 @@ def cmd_run(args: argparse.Namespace) -> int:
         Profile.init(args.profile, None, args.home)
     os.environ.setdefault("PYH_CWD", str(Path.cwd()))
     if args.no_supervisor:
+        for problem in prepare(profile):
+            print(f"environment: {problem}", file=sys.stderr)
         return asyncio.run(run_generation(profile, extra_patches=args.patch))
     return Supervisor(profile, extra_patches=args.patch, boot_timeout=args.boot_timeout).run()
 

@@ -1,4 +1,4 @@
-"""Bundle installation: uv into the profile site under the kernel pins, preflight, rollback, agent-facing tool."""
+"""Bundle installation: the profile as a uv project, its lock and environments, preflight, rollback, the tool."""
 
 from __future__ import annotations
 
@@ -10,7 +10,8 @@ from textwrap import dedent
 
 import pytest
 
-from pyxis_harness import Harness, Profile, manage
+from pyxis_harness import Harness, Profile, environment, manage
+from pyxis_harness.preflight import run_preflight
 from testkit import tools as testtools
 
 
@@ -169,24 +170,67 @@ async def test_install_package_rejects_a_bad_requirement(profile):
     assert "not a package requirement" in result["error"]
 
 
-async def test_installer_output_is_plain_text():
-    code, out = await manage._run([sys.executable, "-c", "import os; print(os.environ['NO_COLOR'])"])
-    assert (code, out.strip()) == (0, "1")
+def test_installer_output_is_plain_text():
+    code, out = environment.run_uv("--color", "auto", "--version")
+    assert code == 0 and out.startswith("uv ") and "\x1b" not in out
 
 
-def test_kernel_pins_cover_what_the_harness_imports_first(profile):
-    pins = dict(pin.split("==", 1) for pin in manage.kernel_pins(profile))
-    by_name = {manage._norm(name): version for name, version in pins.items()}
-    assert by_name["pydantic"] == metadata.version("pydantic")
-    assert by_name["packaging"] == metadata.version("packaging")
-    # A distribution installed from a local directory has no version on an index: no pin.
-    local = metadata.distribution("pyxis-harness-core").read_text("direct_url.json") or ""
-    assert ("pyxis-harness-core" in by_name) is ('"dir_info"' not in local)
+def test_provided_is_what_the_harness_imports_ahead_of_the_profile(profile, example_bundle):
+    harness = environment.provided(profile)
+    assert harness["pydantic"].version == metadata.version("pydantic")
+    assert harness["pyxis-harness-core"].version == metadata.version("pyxis-harness-core")
+    assert "pyxis-harness-audit" not in harness
 
 
-async def test_a_requirement_against_the_kernel_is_rejected_before_anything_is_installed(
-    profile, example_bundle, tmp_path
-):
+async def test_the_profile_is_a_project_with_a_lock_and_one_environment_per_lock(profile, example_bundle, tmp_path):
+    assert not profile.project_path.exists() and profile.site_packages() is None
+    assert (await manage.install_bundle(profile, example_bundle, preflight=False))["application"] == "saved"
+    project = environment.read_project(profile)
+    assert project.dependencies == ["pyxis-harness-audit"]
+    wheel = profile.dir / project.sources["pyxis-harness-audit"]["path"]
+    assert wheel.parent.parent == profile.wheels and wheel.exists()
+    # The harness's own packages stay out of the resolution; the lock names the wheel by its hash.
+    assert '"pydantic"' in profile.project_path.read_text()
+    lock = profile.lock_path.read_text()
+    assert f'hash = "sha256:{wheel.parent.name}' in lock
+    first = profile.site_packages()
+    assert first is not None and first.is_relative_to(profile.envs / profile.env_key())
+
+    v2 = tmp_path / "v2"
+    shutil.copytree(example_bundle, v2)
+    (v2 / "pyproject.toml").write_text((v2 / "pyproject.toml").read_text().replace('"0.1.0"', '"0.2.0"'))
+    assert (await manage.install_bundle(profile, v2, preflight=False))["version"] == "0.2.0"
+    second = profile.site_packages()
+    assert second != first and [d.version for d in profile.site_distributions()] == ["0.2.0"]
+    # Neither the files nor a last-known-good name the first environment and its wheel: both are gone.
+    assert not first.exists() and not wheel.exists()
+
+    assert (await manage.uninstall_bundle(profile, "audit", preflight=False))["application"] == "saved"
+    assert not profile.project_path.exists() and not profile.lock_path.exists()
+    assert list(profile.envs.iterdir()) == [] and list(profile.wheels.iterdir()) == []
+
+
+async def test_last_known_good_covers_the_packages(profile, example_bundle, tmp_path):
+    assert (await manage.install_bundle(profile, example_bundle, preflight=False))["application"] == "saved"
+    profile.save_last_known_good()  # what a booted worker does
+    v2 = tmp_path / "v2"
+    shutil.copytree(example_bundle, v2)
+    (v2 / "pyproject.toml").write_text((v2 / "pyproject.toml").read_text().replace('"0.1.0"', '"0.2.0"'))
+    assert (await manage.install_bundle(profile, v2, preflight=False))["version"] == "0.2.0"
+    assert len(list(profile.envs.iterdir())) == 2  # the last-known-good keeps its environment
+
+    assert profile.restore_last_known_good() is True  # what the supervisor does after a failed boot
+    assert environment.prepare(profile) == []
+    assert [d.version for d in profile.site_distributions()] == ["0.1.0"]
+    assert (await run_preflight(profile))["ok"] is True
+
+    shutil.rmtree(profile.envs)  # an environment is rebuilt from the lock
+    assert profile.site_packages() is None
+    assert environment.prepare(profile) == []
+    assert [d.version for d in profile.site_distributions()] == ["0.1.0"]
+
+
+async def test_a_requirement_against_the_harness_is_rejected(profile, example_bundle, tmp_path):
     bundle = tmp_path / "old-packaging-audit"
     shutil.copytree(example_bundle, bundle)
     project = bundle / "pyproject.toml"
@@ -194,11 +238,69 @@ async def test_a_requirement_against_the_kernel_is_rejected_before_anything_is_i
     before = profile.read_state()
     result = await manage.install_bundle(profile, bundle)
     assert result["application"] == "rejected" and result["stage"] == "dependencies", result
-    assert result["unmet"] == ["packaging<20"]
-    assert f"packaging=={metadata.version('packaging')}" in result["error"]
+    have = f"packaging=={metadata.version('packaging')}"
+    assert result["unmet"] == [f"pyxis-harness-audit requires packaging<20: the harness has {have}"]
     assert profile.read_state() == before and profile.site_distributions() == []
-    # The bundle installed from the directory is constrained by the kernel and not by the profile's own site.
-    result = await manage.install_bundle(profile, example_bundle, preflight=False)
-    assert result["application"] == "saved", result
-    assert not any("pyxis-harness-audit" in pin for pin in manage.kernel_pins(profile))
-    assert (profile.runtime / "install-constraints.txt").read_text().splitlines() == manage.kernel_pins(profile)
+    assert list(profile.envs.iterdir()) == []
+
+
+def _dist(root, name, version, requires=()):
+    info = root / f"{name}-{version}.dist-info"
+    info.mkdir(parents=True)
+    lines = [
+        "Metadata-Version: 2.1",
+        f"Name: {name}",
+        f"Version: {version}",
+        *(f"Requires-Dist: {r}" for r in requires),
+    ]
+    (info / "METADATA").write_text("\n".join(lines) + "\n")
+    return metadata.Distribution.at(info)
+
+
+def test_unmet_checks_versions_extras_and_absent_packages(profile, tmp_path, monkeypatch):
+    harness = {"bar": _dist(tmp_path / "h", "bar", "1.0", ['baz; extra == "x"', "qux"]), "qux": None}
+    own = [_dist(tmp_path / "p", "foo", "1.0", ["bar[x]>=2", "own>=1", "gone", 'win; sys_platform == "nope"'])]
+    own.append(_dist(tmp_path / "p", "own", "1.0"))
+    monkeypatch.setattr(environment, "provided", lambda profile: harness)
+    monkeypatch.setattr(profile, "site_distributions", lambda: own)
+    assert environment.unmet(profile) == [
+        "foo requires bar[x]>=2: the harness has bar==1.0",
+        "foo requires bar[x]>=2: the harness has bar without baz",
+        "foo requires gone: not installed",
+    ]
+
+
+async def test_prepare_reports_what_a_changed_harness_no_longer_meets(profile, example_bundle, tmp_path, monkeypatch):
+    bundle = tmp_path / "needs-packaging"
+    shutil.copytree(example_bundle, bundle)
+    project = bundle / "pyproject.toml"
+    project.write_text(project.read_text().replace("dependencies = []", 'dependencies = ["packaging>=20"]'))
+    assert (await manage.install_bundle(profile, bundle, preflight=False))["application"] == "saved"
+    assert environment.prepare(profile) == []
+    state = profile.read_state()
+
+    real = environment.provided(profile)
+    older = {**real, "packaging": _dist(tmp_path / "h", "packaging", "19.0")}
+    monkeypatch.setattr(environment, "provided", lambda profile: older)
+    assert environment.prepare(profile) == [
+        "pyxis-harness-audit requires packaging>=20: the harness has packaging==19.0"
+    ]
+    assert profile.read_state() == state
+
+
+async def test_a_site_of_earlier_versions_is_migrated(profile, example_bundle):
+    code, out = environment.run_uv(
+        "pip", "install", "--python", sys.executable, "--target", str(profile.site), "--no-deps", str(example_bundle)
+    )
+    assert code == 0, out
+    profile.set_bundle_enabled("audit", True)
+    profile.save_last_known_good()  # written by the earlier version: manifest and patch
+    assert profile.site_packages() == profile.site and (await run_preflight(profile))["ok"] is True
+
+    assert environment.prepare(profile) == []
+    assert not profile.site.exists() and (profile.dir / environment.MIGRATED).is_dir()
+    assert environment.read_project(profile).dependencies == ["pyxis-harness-audit"]
+    assert [d.name for d in profile.site_distributions()] == ["pyxis-harness-audit"]
+    assert profile.site_packages().is_relative_to(profile.envs)
+    assert profile.bundles() == ["base", "audit"] and (await run_preflight(profile))["ok"] is True
+    assert profile.restore_last_known_good() is False  # the last-known-good holds the project as well

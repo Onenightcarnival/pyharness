@@ -1,13 +1,15 @@
-"""Process model, real processes: exit 75 → restart; boot failure → rollback to last-known-good."""
+"""Process model, real processes: exit 75 → restart; boot failure → rollback to last-known-good, packages included."""
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import shutil
 import subprocess
 import sys
 
-from pyxis_harness import Profile
+from pyxis_harness import Profile, manage
 
 
 def test_restart_into_broken_config_rolls_back(home, tmp_path):
@@ -49,3 +51,41 @@ def test_restart_into_broken_config_rolls_back(home, tmp_path):
     assert not (profile.runtime / "resume.json").exists()
     assert not (profile.runtime / "rollback.json").exists()
     assert [p.name for p in profile.runtime.glob("ready-*.json")] == ["ready-3.json"]
+
+
+def test_restart_into_a_broken_package_rolls_back_to_the_previous_one(home, tmp_path, example_bundle):
+    profile = Profile.init("sup", template="empty", home=str(home))
+    assert asyncio.run(manage.install_bundle(profile, example_bundle, preflight=False))["application"] == "saved"
+    broken = tmp_path / "broken"
+    shutil.copytree(example_bundle, broken)
+    (broken / "pyproject.toml").write_text((broken / "pyproject.toml").read_text().replace('"0.1.0"', '"0.2.0"'))
+    (broken / "pyxis_harness_audit" / "__init__.py").write_text('raise ImportError("broken upgrade")\n')
+    markers = tmp_path / "markers"
+    flow = {"marker_dir": str(markers), "upgrade": str(broken)}
+    profile.save_patch([{"id": "flow", "name": "testkit.lifecycle_flow", "config": flow}])
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "pyxis_harness.cli", "--home", str(home), "run", "-p", "sup", "--boot-timeout", "60"],
+        env=dict(os.environ),
+        capture_output=True,
+        check=False,
+        text=True,
+        timeout=180,
+    )
+    assert proc.returncode == 0, proc.stderr[-3000:]
+
+    history = [json.loads(line) for line in (profile.runtime / "supervisor.log.jsonl").read_text().splitlines()]
+    assert [(h["generation"], h["event"]) for h in history] == [
+        (1, "ready"),
+        (1, "exited"),
+        (2, "boot-failed"),
+        (2, "rolled-back"),
+        (3, "ready"),
+        (3, "exited"),
+    ]
+    assert "broken upgrade" in history[2]["error"]
+    installed = {"pyxis-harness-audit": "0.1.0"}
+    assert json.loads((markers / "gen-1.json").read_text())["dists"] == installed
+    assert json.loads((markers / "gen-3.json").read_text())["dists"] == installed  # the package went back as well
+    assert {d.name: d.version for d in profile.site_distributions()} == installed
+    assert "0.1.0" in profile.lock_path.read_text() and "0.2.0" not in profile.lock_path.read_text()

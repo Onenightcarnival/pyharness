@@ -129,10 +129,10 @@ async def test_rejected_upgrade_restores_previous_version(profile, example_bundl
 
     good = await manage.install_bundle(profile, _variant(example_bundle, tmp_path / "v3", "0.3.0", broken=False))
     assert good["application"] == "saved"
-    assert sorted(d.version for d in profile.site_distributions()) == ["0.3.0"]  # stale dist-info pruned
+    assert sorted(d.version for d in profile.site_distributions()) == ["0.3.0"]
     assert (await manage.uninstall_bundle(profile, "audit"))["application"] == "saved"
     assert profile.site_distributions() == []
-    assert not list(profile.runtime.glob("site-backup-*"))
+    assert list(profile.envs.iterdir()) == []
 
 
 # Lifecycle hooks: every listener runs ------------------------------------------------------------

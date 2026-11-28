@@ -3,9 +3,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import copy
+import hashlib
 import importlib
 import os
 import sys
+import sysconfig
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from importlib import metadata
@@ -38,6 +40,9 @@ PATCH_HEADER = "# Patch operations addressed by entry id. Managed by PyxisHarnes
 TEMPLATES: dict[str, dict[str, Any]] = package_toml(__file__)["profile"]["TEMPLATES"]  # name -> title, bundles
 RETIRED: dict[str, dict[str, list[dict[str, Any]]]] = package_toml(__file__)["profile"]["RETIRED"]
 
+ENV_READY = ".pyxis-harness-ready"  # marker of a completely built environment
+_ACTIVE: dict[str, str] = {}  # profile directory -> its entry on ``sys.path``
+
 
 def harness_home(home: str | os.PathLike[str] | None = None) -> Path:
     raw = home or os.environ.get("PYH_HOME") or "~/.pyharness"
@@ -62,7 +67,11 @@ class Profile:
         self.manifest_path = self.dir / "profile.yaml"
         self.patch_path = self.dir / "harness.patch.yaml"
         self.home_patch_path = self.home / "harness.patch.yaml"
-        self.site = self.dir / "site"
+        self.project_path = self.dir / "pyproject.toml"
+        self.lock_path = self.dir / "uv.lock"
+        self.wheels = self.dir / "wheels"
+        self.envs = self.dir / "envs"
+        self.site = self.dir / "site"  # written by earlier versions; read until it is migrated
         self.data = self.dir / "data"
         self.runtime = self.dir / "runtime"
         self.lkg = self.runtime / "last-known-good"
@@ -85,7 +94,7 @@ class Profile:
         if profile.exists() and not force:
             return profile
         tpl = TEMPLATES.get(template or name) or TEMPLATES["web"]
-        for path in (profile.site, profile.data, profile.runtime):
+        for path in (profile.data, profile.runtime):
             path.mkdir(parents=True, exist_ok=True)
         write_yaml(profile.manifest_path, {"title": tpl["title"], "bundles": list(tpl["bundles"])})
         if not profile.patch_path.exists() or force:
@@ -147,12 +156,50 @@ class Profile:
         write_yaml(self.patch_path, ops, header=PATCH_HEADER)
 
     # ------------------------------------------------------------------ environment
+    def env_key(self, lock: str | None = None) -> str | None:
+        """Name of the environment of a lock (default: ``uv.lock``) under this interpreter; ``None`` without a lock."""
+        if lock is None:
+            if not self.lock_path.exists():
+                return None
+            lock = self.lock_path.read_text(encoding="utf-8")
+        tag = f"{sys.version_info.major}.{sys.version_info.minor}"
+        return hashlib.sha256(f"{tag}\n{lock}".encode()).hexdigest()[:16]
+
+    def site_packages(self) -> Path | None:
+        """
+        Directory of the packages installed into the profile.
+
+        | profile                                   | directory                                    |
+        |-------------------------------------------|----------------------------------------------|
+        | ``uv.lock`` with a built environment      | ``envs/<env_key>/…/site-packages``           |
+        | ``uv.lock`` without a built environment   | ``None``                                     |
+        | no ``pyproject.toml``, a ``site/``        | ``site/``                                    |
+        | neither                                   | ``None``                                     |
+        """
+        key = self.env_key()
+        if key is not None:
+            env = self.envs / key
+            if not (env / ENV_READY).exists():
+                return None
+            return Path(sysconfig.get_path("purelib", vars={"base": str(env), "platbase": str(env)}))
+        if not self.project_path.exists() and self.site.is_dir():
+            return self.site
+        return None
+
     def activate_site(self) -> None:
-        """Append ``site/`` to ``sys.path`` (lowest priority)."""
-        site = str(self.site)
-        self.site.mkdir(parents=True, exist_ok=True)
-        if site not in sys.path:
-            sys.path.append(site)
+        """Put :meth:`site_packages` last on ``sys.path``, in place of the directory this profile put there before."""
+        target = self.site_packages()
+        current = str(target) if target is not None else None
+        previous = _ACTIVE.get(str(self.dir))
+        if previous != current:
+            if previous in sys.path:
+                sys.path.remove(previous)
+            if current is None:
+                _ACTIVE.pop(str(self.dir), None)
+            else:
+                _ACTIVE[str(self.dir)] = current
+        if current is not None and current not in sys.path:
+            sys.path.append(current)
         importlib.invalidate_caches()
 
     def variables(self, cwd: str | None = None) -> dict[str, str]:
@@ -243,14 +290,14 @@ class Profile:
         return True
 
     def site_distributions(self) -> list[metadata.Distribution]:
-        if not self.site.exists():
-            return []
-        return list(metadata.distributions(path=[str(self.site)]))
+        """Distributions of :meth:`site_packages`."""
+        site = self.site_packages()
+        return list(metadata.distributions(path=[str(site)])) if site is not None else []
 
     def installed_bundles(self) -> list[dict[str, Any]]:
         """
-        Bundles of the profile site and the environment: ``enabled``, ``installed`` (``profile`` / ``environment``),
-        ``title``, ``description``. Retired names are left out.
+        Bundles of the profile's packages and of the harness environment: ``enabled``, ``installed`` (``profile`` /
+        ``environment``), ``title``, ``description``. Retired names are left out.
         """
         enabled = set(self.bundles())
         out = []
@@ -288,7 +335,7 @@ class Profile:
 
     # ------------------------------------------------------------------ snapshots
     def _state_files(self) -> list[Path]:
-        return [self.manifest_path, self.patch_path]
+        return [self.manifest_path, self.patch_path, self.project_path, self.lock_path]
 
     def read_state(self) -> dict[str, str | None]:
         return {str(p): (p.read_text(encoding="utf-8") if p.exists() else None) for p in self._state_files()}
@@ -305,7 +352,7 @@ class Profile:
 
     def save_last_known_good(self, state: dict[str, str | None] | None = None) -> None:
         """
-        Save ``state`` as last-known-good; default: the current files.
+        Save ``state`` as last-known-good; default: the current files. Files outside ``state`` keep their saved copy.
 
         The worker passes the state it read before composing.
         """
