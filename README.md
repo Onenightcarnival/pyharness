@@ -31,7 +31,7 @@
 
 | 方式 | 依赖 |
 |---|---|
-| 发布版 | Python 3.12 及以上；PyPI 上为预发布版本，`pip` 与 `uv` 直接安装最新的一个；首次运行联网下载 harness |
+| 发布版 | uv；Python 3.12 及以上（uv 可代为安装）；PyPI 上为预发布版本，`uv add` 直接取最新的一个；首次运行联网下载 harness |
 | 源码 | Python 3.12（`.python-version`）、uv |
 
 | 平台 | agent 的 shell 工具 | 终端标签页 | `pyh restart` |
@@ -42,14 +42,17 @@
 发布版：
 
 ```bash
-uv tool install pyxis-harness-launcher   # 或 pip install pyxis-harness-launcher
-pyh init                    # profile: ~/.pyharness/profiles/web；首次：把 harness 装进 profile 的环境
-pyh run                     # supervisor + worker: http://127.0.0.1:8765
+uv init --python 3.12 my-harness && cd my-harness
+uv add pyxis-harness-launcher
+uv run pyh init             # profile: ~/.pyharness/profiles/web；首次：把 harness 装进 profile 的环境
+uv run pyh run              # supervisor + worker: http://127.0.0.1:8765
 ```
+
+下文的 `pyh` 在该项目里写作 `uv run pyh`。
 
 | 安装 | 内容 | 版本 |
 |---|---|---|
-| 启动器（`pyxis-harness-launcher`） | `pyh`、uv、supervisor | 用户安装的版本 |
+| 启动器（`pyxis-harness-launcher`） | `pyh`、uv、supervisor；是该项目的依赖 | 项目的 `uv.lock` |
 | profile 的环境（`~/.pyharness/profiles/<name>/envs/`） | harness（`pyxis-harness`）与装进 profile 的包 | profile 的 `uv.lock`；`pyh upgrade` 更换 |
 
 源码：

@@ -14,9 +14,9 @@
 
 | 步骤 | 命令 |
 |---|---|
-| 安装启动器 | `uv tool install pyxis-harness-launcher` 或 `pip install pyxis-harness-launcher`；Python 3.12 及以上 |
-| 创建 profile | `pyh init`；首次把本包装进 profile 的环境 |
-| 启动 | `pyh run`；浏览器打开 <http://127.0.0.1:8765> |
+| 安装启动器 | 在一个 uv 项目里 `uv add pyxis-harness-launcher`；Python 3.12 及以上 |
+| 创建 profile | `uv run pyh init`；首次把本包装进 profile 的环境 |
+| 启动 | `uv run pyh run`；浏览器打开 <http://127.0.0.1:8765> |
 | 文档 | <https://github.com/Onenightcarnival/pyharness> |
 
 ## 文件

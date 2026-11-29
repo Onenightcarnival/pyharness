@@ -21,9 +21,10 @@
 ## 1. 安装与启动
 
 ```bash
-uv tool install pyxis-harness-launcher   # 或 pip install pyxis-harness-launcher
-pyh init
-pyh run
+uv init --python 3.12 my-harness && cd my-harness
+uv add pyxis-harness-launcher
+uv run pyh init
+uv run pyh run
 ```
 
 `pyh init` 首次运行时联网下载 harness，装进 profile 的环境，约一分钟。

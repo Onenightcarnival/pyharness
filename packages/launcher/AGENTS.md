@@ -10,6 +10,15 @@
 | 依赖 | `uv`（版本锁定） |
 | 插件 entry point | 无 |
 
+## 使用
+
+| 步骤 | 命令 |
+|---|---|
+| 安装 | 在一个 uv 项目里 `uv add pyxis-harness-launcher`；Python 3.12 及以上 |
+| 创建 profile | `uv run pyh init`；首次联网，把 harness 装进 profile 的环境 |
+| 启动 | `uv run pyh run`；浏览器打开 <http://127.0.0.1:8765> |
+| 文档 | <https://github.com/Onenightcarnival/pyharness> |
+
 ## 文件
 
 | 文件 | 内容 |
@@ -26,7 +35,7 @@
 
 | 安装 | 内容 | 版本 |
 |---|---|---|
-| 启动器所在的环境 | 本包与 `uv` | 用户安装的版本 |
+| 启动器所在的环境：用户的 uv 项目 | 本包与 `uv` | 该项目的 `uv.lock` |
 | profile 的环境（`envs/<键>/`） | harness（`pyxis-harness`）、它的全部依赖、装进 profile 的包 | `uv.lock` 记录的版本 |
 
 环境内的 harness 也依赖本包：`manage` 用同一组函数改声明、锁定、构建。两处的本包版本可以不同，靠 `protocol.py` 互通。
