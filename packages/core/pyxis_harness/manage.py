@@ -9,9 +9,9 @@ from importlib import metadata
 from pathlib import Path
 from typing import Any
 
-from . import environment
+from pyxis_harness_launcher import Project, environment, normalize, read_project, write_project
+
 from .config import ConfigError, find
-from .environment import normalize
 from .plugin import BUNDLE_GROUP
 from .preflight import run_preflight
 from .profile import Profile
@@ -23,8 +23,10 @@ class ManageError(RuntimeError):
     pass
 
 
-def _site_dists(profile: Profile) -> dict[str, metadata.Distribution]:
-    return {normalize(d.name): d for d in profile.site_distributions()}
+def _env_dists(profile: Profile) -> dict[str, metadata.Distribution]:
+    """Every distribution of the profile's environment, the harness included, by normalized name."""
+    site = profile.site_packages()
+    return {normalize(d.metadata["Name"]): d for d in metadata.distributions(path=[str(site)])} if site else {}
 
 
 def _bundles_of(dist: metadata.Distribution) -> list[str]:
@@ -121,7 +123,7 @@ async def install_bundle(
             name, _, bundles = environment.wheel_info(profile.dir / wheel)
             if not bundles:
                 return _rejected("install", txn, error=NO_BUNDLE.format(dist=name))
-            project = environment.read_project(profile)
+            project = read_project(profile)
             project.add(name, path=wheel)
             return await _install(
                 profile, txn, project, name, baseline=baseline, preflight=preflight, source=str(source)
@@ -172,7 +174,7 @@ async def install_package(
             return {**REJECTED_INSTALL, "error": "\n".join(problems)}
         txn = _Transaction(profile)
         try:
-            project = environment.read_project(profile)
+            project = read_project(profile)
             project.add(requirement, index_url=index_url)
             return await _install(
                 profile,
@@ -192,7 +194,7 @@ async def install_package(
 async def _install(
     profile: Profile,
     txn: _Transaction,
-    project: environment.Project,
+    project: Project,
     name: str,
     *,
     upgrade: str | None = None,
@@ -203,19 +205,18 @@ async def _install(
     """
     Apply ``project`` and enable the bundles of the distribution ``name``.
 
-    | step                         | failure                     | `stage`        |
-    |------------------------------|-----------------------------|----------------|
-    | ``name`` is not the harness's| it is                       | `install`      |
-    | lock                         | no resolution               | `dependencies` |
-    | build the environment        | a package does not install  | `install`      |
-    | :func:`environment.unmet`    | the harness lacks a version | `dependencies` |
-    | bundles of ``name``          | none                        | `install`      |
-    | preflight                    | new failures                | `preflight`    |
+    | step                         | failure                             | `stage`        |
+    |------------------------------|-------------------------------------|----------------|
+    | ``name``                     | it is a distribution of the harness | `install`      |
+    | lock                         | no resolution with the harness      | `dependencies` |
+    | build the environment        | a package does not install          | `install`      |
+    | bundles of ``name``          | none                                | `install`      |
+    | preflight in the environment | new failures                        | `preflight`    |
     """
-    if normalize(name) in environment.provided(profile):
+    before = _env_dists(profile)
+    if normalize(name) in before and normalize(name) not in read_project(profile).packages():
         return _rejected("install", txn, error=f"{name} is part of the harness; it is not installed into a profile")
-    before = {key: dist.version for key, dist in _site_dists(profile).items()}
-    environment.write_project(profile, project)
+    write_project(profile, project)
     code, out = await asyncio.to_thread(environment.lock, profile, upgrade=upgrade)
     if code != 0:
         return _rejected("dependencies", txn, error=out[-4000:])
@@ -223,10 +224,7 @@ async def _install(
     if code != 0:
         return _rejected("install", txn, error=out[-4000:])
     profile.activate_site()
-    unmet = environment.unmet(profile)
-    if unmet:
-        return _rejected("dependencies", txn, error="\n".join(unmet), unmet=unmet)
-    after = _site_dists(profile)
+    after = _env_dists(profile)
     dist = after.get(normalize(name))
     if dist is None:
         return _rejected("install", txn, error=f"{name} was not installed into the profile")
@@ -242,7 +240,7 @@ async def _install(
         "dependencies_installed": sorted(
             f"{other.name}=={other.version}"
             for key, other in after.items()
-            if key != normalize(name) and before.get(key) != other.version
+            if before and key != normalize(name) and (key not in before or before[key].version != other.version)
         ),
         "source": source,
     }
@@ -263,7 +261,7 @@ async def uninstall_bundle(
         problems = await asyncio.to_thread(environment.migrate, profile)
         if problems:
             return {"application": "rejected", "error": "\n".join(problems)}
-        owner = next((d for d in profile.site_distributions() if bundle in _bundles_of(d)), None)
+        owner = next((d for d in profile.package_distributions() if bundle in _bundles_of(d)), None)
         if owner is None:
             return {
                 "application": "rejected",
@@ -272,7 +270,7 @@ async def uninstall_bundle(
                     "a bundle shipped with the harness is neither uninstalled nor switched off"
                 ),
             }
-        project = environment.read_project(profile)
+        project = read_project(profile)
         if not project.remove(owner.name):
             return {
                 "application": "rejected",
@@ -283,8 +281,8 @@ async def uninstall_bundle(
             owner_name, owner_version = owner.name, owner.version
             for name in _bundles_of(owner):
                 profile.set_bundle_enabled(name, False)
-            environment.write_project(profile, project)
-            for step in (environment.lock, environment.build) if project.dependencies else ():
+            write_project(profile, project)
+            for step in (environment.lock, environment.build):
                 code, out = await asyncio.to_thread(step, profile)
                 if code != 0:
                     return _rejected("install", txn, error=out[-4000:])

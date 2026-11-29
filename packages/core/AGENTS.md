@@ -6,7 +6,7 @@
 |---|---|
 | 分发包 | `pyxis-harness-core` |
 | 模块 | `pyxis_harness` |
-| 命令 | `pyh`（`pyxis_harness.cli:main`） |
+| 命令 | `python -m pyxis_harness.cli`；`pyh` 属于 `pyxis-harness-launcher`，在 profile 的环境内转到这里 |
 | 插件 entry point | 无 |
 | entry point 组 | `pyxis_harness.plugins`、`pyxis_harness.bundles` |
 | 数据根 | `$PYH_HOME`（默认 `~/.pyharness`） |
@@ -26,11 +26,10 @@
 | `profile.py` | harness home 中的 profile |
 | `credentials.py` | 按名称引用的凭据库 |
 | `resources.py` | 模块旁的 TOML 数据与提示词文件 |
-| `environment.py` | profile 的包：项目声明、锁、环境 |
 | `manage.py` | 事务式 profile 变更 |
 | `preflight.py` | 预检：独立进程中试启动 |
-| `worker.py`、`supervisor.py` | 进程模型 |
-| `cli.py` | `pyh` 命令行 |
+| `worker.py` | 一代 harness 的进程 |
+| `cli.py` | harness 的命令行 |
 | `config.toml` | `pyxis_harness` 的数据；每个模块一张表；`package_toml(__file__)` 加载 |
 
 ## Context（`context.py`）
@@ -165,7 +164,7 @@ profile：harness home 中具名、持久的装配。harness home：`$PYH_HOME`�
 | `$PYH_HOME/profiles/<name>/profile.yaml` | 有序的 bundle 列表 |
 | `$PYH_HOME/profiles/<name>/harness.patch.yaml` | profile patch；`plugin_manager` 与 settings API 写入 |
 | `$PYH_HOME/profiles/<name>/credentials.yaml` | 凭据库（0600）；patch 按名称引用其中的值 |
-| `$PYH_HOME/profiles/<name>/pyproject.toml` | 安装进该 profile 的包：一个 uv 项目的声明；没有包时不存在 |
+| `$PYH_HOME/profiles/<name>/pyproject.toml` | profile 的 uv 项目：harness 与装进该 profile 的包 |
 | `$PYH_HOME/profiles/<name>/uv.lock` | 该声明解析出的版本与哈希 |
 | `$PYH_HOME/profiles/<name>/wheels/<哈希>/` | 从本地目录安装的包：构建出的 wheel |
 | `$PYH_HOME/profiles/<name>/envs/<键>/` | 按 `uv.lock` 构建的环境；键由锁文件内容与解释器版本算出 |
@@ -177,8 +176,8 @@ bundle 的两种来源：
 
 | 来源 | `installed` | 启用、停用、卸载 |
 |---|---|---|
-| 随 harness 安装的环境（`base`） | `environment` | 始终启用：`set_bundle_enabled(name, False)` 抛 `ConfigError`；不可卸载 |
-| profile 的环境 | `profile` | `profile.yaml` 的 `bundles` 列表；可卸载 |
+| harness 自身（`base`） | `environment` | 始终启用：`set_bundle_enabled(name, False)` 抛 `ConfigError`；不可卸载 |
+| 装进 profile 的包：项目里 harness 之外的依赖 | `profile` | `profile.yaml` 的 `bundles` 列表；可卸载 |
 
 profile 模板（`pyh init --template`，`config.toml` 的 `profile.TEMPLATES`）：
 
@@ -251,7 +250,7 @@ profile 模板（`pyh init --template`，`config.toml` 的 `profile.TEMPLATES`�
 
 ## Worker（`worker.py`）
 
-worker 进程：一代 harness。`python -m pyxis_harness.worker --profile web`
+worker 进程：一代 harness。`<profile 环境的解释器> -m pyxis_harness.worker --profile web`
 
 1. 组合 profile；启动全部插件
 2. `app/ready`、`app/serve`
@@ -265,32 +264,13 @@ worker 进程：一代 harness。`python -m pyxis_harness.worker --profile web`
 
 退出码：见「生命周期」。
 
-## Supervisor（`supervisor.py`）
+## Supervisor、环境、`pyh`
 
-一次运行一代 worker；重启与回滚归 supervisor。
-
-每一代启动之前：`environment.prepare`（见「环境」）；未解决的问题记入日志与 `environment` 事件，该代照常启动。
-
-| worker 结果 | supervisor 动作 |
-|---|---|
-| 写出 ready 标记 | 记录 `ready` |
-| 退出 75 | 启动下一代 |
-| 退出 0，或收到 SIGINT / SIGTERM | 停止 |
-| 启动失败（阶段抛出异常，或 `required` 条目缺席） | 恢复 last-known-good，写 `rollback.json`，再启动；仅一次 |
-| 启动失败，无可恢复配置 | 退出 3 |
-| 启动中被转发的信号终止 | 再启动；不回滚 |
-| 启动后其他退出 | 退避重启；`crash_window` 内超过 `max_crashes` 次则停止 |
-
-| supervisor 收到的信号 | 效果 |
-|---|---|
-| SIGINT、SIGTERM | 停止 worker，退出 0 |
-| SIGHUP | 转发；worker 在 hold 全部释放后重启 |
-
-事件追加写入 `runtime/supervisor.log.jsonl`。
+在 [`pyxis-harness-launcher`](../launcher/AGENTS.md)：supervisor、profile 的 uv 项目与环境、`pyh` 命令。本包依赖它；`Profile` 继承 `ProfileDir`，`manage` 用它的函数改声明、锁定、构建。
 
 ## 预检（`preflight.py`）
 
-在独立进程中启动候选配置。
+在独立进程中启动候选配置；解释器取 `Profile.python()`：候选 `uv.lock` 所对应环境的解释器。
 
 | 步骤 | 运行 |
 |---|---|
@@ -302,63 +282,13 @@ worker 进程：一代 harness。`python -m pyxis_harness.worker --profile web`
 
 报告：`ok`、`errors`（stage、entry、error）、`pending`、`warnings`、`entries`。
 
-## 环境（`environment.py`）
-
-profile 是一个 uv 项目。随包的 `uv`（依赖 `uv`，版本锁定）解析、锁定、构建；harness 只决定用哪一份锁。
-
-| 文件 | 含义 | 写入 |
-|---|---|---|
-| `pyproject.toml` | 期望：装哪些包、各自的来源 | `write_project` |
-| `uv.lock` | 事实：每个包的版本与哈希 | `uv lock` |
-| `envs/<键>/` | 由 `uv.lock` 推导；可删除，可重建 | `uv sync --frozen` |
-
-| 包的来源 | 声明 |
-|---|---|
-| 本地目录、源码包、wheel | 构建为 wheel，存入 `wheels/<哈希>/`；`tool.uv.sources` 指向它，锁文件记录其哈希 |
-| 索引中的包 | 需求原文；`--index-url` 时另加一个 `explicit` 索引 |
-
-harness 自身环境与 profile 的环境：
-
-| 项 | 契约 |
-|---|---|
-| `provided` | harness 进程先于 profile 的包导入的分发包 |
-| `exclude-dependencies` | `provided` 的全部名称：uv 只解析、只安装 harness 没有的包 |
-| 导入顺序 | profile 环境的 `site-packages` 在 `sys.path` 末尾（`Profile.activate_site`） |
-| `unmet` | profile 的包对 harness 分发包的要求：版本不符、所需 extra 的包缺席、包缺席 |
-
-环境是不可变的：同一份锁对应同一个目录，变更产生新目录。
-
-| 函数 | 效果 |
-|---|---|
-| `lock` | `uv lock`；已锁定的版本保持，先用缓存，缺文件时联网；`upgrade=<名称>` 把该包升到需求允许的最新版 |
-| `build` | `uv sync --frozen` 到 `envs/<键>/`；已建成的环境保持 |
-| `prune` | 删除当前文件与 last-known-good 都不指向的环境和 wheel |
-| `prepare` | 一代启动之前：见下表 |
-| `migrate` | 旧版本的 `site/` → 项目、锁、环境 |
-
-| `prepare` 遇到 | 动作 |
-|---|---|
-| 旧版本的 `site/` | `migrate` |
-| 没有 `pyproject.toml` | 无 |
-| 没有 `uv.lock`，或没有它的环境 | 锁定、构建 |
-| `unmet` 非空（harness 换了版本） | 按当前 harness 重新锁定、构建；仍不满足则恢复原文件并报告 |
-
-`migrate`：
-
-| 步骤 | 效果 |
-|---|---|
-| 1 | `site/` 中带 bundle 的每个分发包：按已安装的文件重新打包进 `wheels/`，写入声明 |
-| 2 | 锁定、构建 |
-| 3 | `site/` 改名为 `site.migrated/`；声明与锁并入 last-known-good |
-| 失败 | 恢复原文件；`site/` 继续使用 |
-
 ## Profile 变更（`manage.py`）
 
 CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 
 1. 快照：profile 文件（`profile.yaml`、profile patch、`pyproject.toml`、`uv.lock`）
 2. 变更：改声明、锁定、构建新环境（安装、卸载），改 `profile.yaml` 或 profile patch
-3. 在新解释器中预检结果配置
+3. 在新环境的解释器中预检结果配置
 4. 结果：
 
 | 预检 | 效果 | `application` |
@@ -374,13 +304,12 @@ CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 |---|---|---|
 | 构建 wheel | 构建出错 | `install` |
 | 包名 | 属于 harness 自身 | `install` |
-| 锁定 | 无解 | `dependencies` |
+| 锁定 | 与 harness 的依赖一起无解 | `dependencies` |
 | 构建环境 | 某个包装不上 | `install` |
-| `unmet` | harness 的版本不满足要求；`unmet` 字段列出各项 | `dependencies` |
 | bundle | 分发包没有 `pyxis_harness.bundles` 入口点 | `install` |
 | 预检 | 出现新的失败 | `preflight` |
 
-last-known-good 与快照是同一组文件：启动失败时 supervisor 恢复的包括包。
+last-known-good 与快照是同一组文件：启动失败时 supervisor 恢复的包括 harness 的版本与装进 profile 的包。
 
 | 锁 | 范围 |
 |---|---|

@@ -123,16 +123,16 @@ async def test_rejected_upgrade_restores_previous_version(profile, example_bundl
     assert (await manage.install_bundle(profile, example_bundle))["application"] == "saved"
     bad = await manage.install_bundle(profile, _variant(example_bundle, tmp_path / "v2bad", "0.2.0", broken=True))
     assert bad["application"] == "rejected" and bad["stage"] == "preflight"
-    versions = sorted(d.version for d in profile.site_distributions())
+    versions = sorted(d.version for d in profile.package_distributions())
     assert versions == ["0.1.0"]
     assert (await run_preflight(profile))["ok"] is True
 
     good = await manage.install_bundle(profile, _variant(example_bundle, tmp_path / "v3", "0.3.0", broken=False))
     assert good["application"] == "saved"
-    assert sorted(d.version for d in profile.site_distributions()) == ["0.3.0"]
+    assert sorted(d.version for d in profile.package_distributions()) == ["0.3.0"]
     assert (await manage.uninstall_bundle(profile, "audit"))["application"] == "saved"
-    assert profile.site_distributions() == []
-    assert list(profile.envs.iterdir()) == []
+    assert profile.package_distributions() == []
+    assert len(list(profile.envs.iterdir())) == 1  # the harness alone
 
 
 # Lifecycle hooks: every listener runs ------------------------------------------------------------

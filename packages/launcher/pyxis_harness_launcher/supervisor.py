@@ -6,35 +6,40 @@ import logging
 import os
 import signal
 import subprocess
-import sys
 import time
 from pathlib import Path
 from typing import Any
 
 from .environment import prepare
-from .lifecycle import BOOT_FAILURE_EXIT_CODE, RESTART_EXIT_CODE
-from .profile import Profile
+from .layout import ProfileDir
+from .protocol import BOOT_FAILURE_EXIT_CODE, RESTART_EXIT_CODE, WORKER_MODULE
 
 log = logging.getLogger("pyxis_harness.supervisor")
+
+
+class SupervisorError(RuntimeError):
+    pass
 
 
 class Supervisor:
     def __init__(
         self,
-        profile: Profile,
+        profile: ProfileDir,
         *,
         extra_patches: list[str] | None = None,
         boot_timeout: float = 120.0,
         max_crashes: int = 3,
         crash_window: float = 60.0,
         python: str | None = None,
+        bootstrap: bool = False,
     ) -> None:
         self.profile = profile
         self.extra_patches = list(extra_patches or [])
         self.boot_timeout = boot_timeout
         self.max_crashes = max_crashes
         self.crash_window = crash_window
-        self.python = python or sys.executable
+        self.python = python  # default: the interpreter of the profile's environment, read at each start
+        self.bootstrap = bootstrap  # a profile without a project gets one that declares the harness
         self.generation = 0
         self.proc: subprocess.Popen[bytes] | None = None
         self._stopping = False
@@ -71,15 +76,15 @@ class Supervisor:
         for marker in self.profile.runtime.glob("ready-*.json"):  # one marker: the current generation's
             marker.unlink(missing_ok=True)
         (self.profile.runtime / "boot-error.json").unlink(missing_ok=True)
-        problems = prepare(self.profile)
+        problems = prepare(self.profile, bootstrap=self.bootstrap, echo=True)
         if problems:
             for problem in problems:
                 log.warning("environment: %s", problem)
             self._record("environment", problems=problems)
         cmd = [
-            self.python,
+            self.python or self.profile.python(),
             "-m",
-            "pyxis_harness.worker",
+            WORKER_MODULE,
             "--profile",
             self.profile.name,
             "--home",
@@ -131,7 +136,8 @@ class Supervisor:
 
     # ------------------------------------------------------------------ loop
     def run(self) -> int:
-        self.profile.require()
+        if not self.profile.exists():
+            raise SupervisorError(f"profile {self.profile.name!r} does not exist under {self.profile.home}")
         self.profile.runtime.mkdir(parents=True, exist_ok=True)
         (self.profile.runtime / "supervisor.pid").write_text(str(os.getpid()), encoding="utf-8")
         self._install_signals()
@@ -198,7 +204,7 @@ class Supervisor:
             (self.profile.runtime / "supervisor.pid").unlink(missing_ok=True)
 
 
-def signal_restart(profile: Profile) -> bool:
+def signal_restart(profile: ProfileDir) -> bool:
     """Send SIGHUP to the profile's supervisor; returns ``False`` without a live supervisor (POSIX)."""
     pid_file = profile.runtime / "supervisor.pid"
     try:

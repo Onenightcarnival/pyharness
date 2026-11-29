@@ -58,14 +58,14 @@ async def run_preflight(
     profile: Profile, extra_patches: list[str] | None = None, timeout: float = 180.0
 ) -> dict[str, Any]:
     """
-    Run :func:`preflight_in_process` in a new interpreter; returns its report.
+    Run :func:`preflight_in_process` in a new interpreter, the one of the profile's environment; returns its report.
 
     ``extra_patches=None`` uses the overlays recorded by the running generation.
     """
     if extra_patches is None:
         extra_patches = recorded_overlays(profile)
     cmd = [
-        sys.executable,
+        profile.python(),
         "-m",
         "pyxis_harness.preflight",
         "--profile",

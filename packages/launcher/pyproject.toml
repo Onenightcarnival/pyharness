@@ -1,0 +1,40 @@
+[project]
+name = "pyxis-harness-launcher"
+version = "0.1.1.dev8"
+description = "PyxisHarness launcher: the pyh command, the profile's uv project and environments, the supervisor"
+license = "MIT"
+requires-python = ">=3.12"
+readme = "AGENTS.md"
+authors = [{ name = "Onenightcarnival" }]
+keywords = ["agent", "llm", "harness", "plugin", "langgraph", "deepagents"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = ["uv==0.13.6"]
+
+[project.scripts]
+pyh = "pyxis_harness_launcher.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Onenightcarnival/pyharness"
+Repository = "https://github.com/Onenightcarnival/pyharness"
+Issues = "https://github.com/Onenightcarnival/pyharness/issues"
+Documentation = "https://github.com/Onenightcarnival/pyharness/tree/main/packages/launcher"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pyxis_harness_launcher"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"AGENTS.md" = "pyxis_harness_launcher/AGENTS.md"
+
+[tool.hatch.build.targets.sdist.force-include]
+"../../LICENSE" = "LICENSE"

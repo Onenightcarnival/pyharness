@@ -12,11 +12,12 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from pyxis_harness_launcher import BUNDLE_GROUP
+
 from .config import ConfigError, PatchOp, load_yaml, parse_ops
 from .context import Service
 
 PLUGIN_GROUP = "pyxis_harness.plugins"
-BUNDLE_GROUP = "pyxis_harness.bundles"
 DOCS_NAME = "AGENTS.md"  # design documentation of a package
 
 

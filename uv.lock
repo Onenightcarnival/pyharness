@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -24,6 +24,7 @@ members = [
     "pyxis-harness-http",
     "pyxis-harness-http-client",
     "pyxis-harness-inspect",
+    "pyxis-harness-launcher",
     "pyxis-harness-llm",
     "pyxis-harness-mcp",
     "pyxis-harness-memory",
@@ -1758,6 +1759,7 @@ dependencies = [
     { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
+    { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
@@ -1792,6 +1794,7 @@ requires-dist = [
     { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
+    { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },
@@ -2024,16 +2027,16 @@ source = { editable = "packages/core" }
 dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
+    { name = "pyxis-harness-launcher" },
     { name = "pyyaml" },
-    { name = "uv" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "packaging", specifier = "==26.3" },
     { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyyaml", specifier = "==6.0.3" },
-    { name = "uv", specifier = "==0.13.6" },
 ]
 
 [[package]]
@@ -2127,6 +2130,17 @@ requires-dist = [
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
 ]
+
+[[package]]
+name = "pyxis-harness-launcher"
+version = "0.1.1.dev8"
+source = { editable = "packages/launcher" }
+dependencies = [
+    { name = "uv" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "uv", specifier = "==0.13.6" }]
 
 [[package]]
 name = "pyxis-harness-llm"
@@ -2226,6 +2240,7 @@ dependencies = [
     { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
+    { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
@@ -2270,6 +2285,7 @@ requires-dist = [
     { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
+    { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },

@@ -9,10 +9,9 @@ from collections.abc import AsyncIterator, Iterable
 from pathlib import Path
 from typing import Any
 
-log = logging.getLogger("pyxis_harness.lifecycle")
+from pyxis_harness_launcher import BOOT_FAILURE_EXIT_CODE, RESTART_EXIT_CODE
 
-RESTART_EXIT_CODE = 75
-BOOT_FAILURE_EXIT_CODE = 3
+log = logging.getLogger("pyxis_harness.lifecycle")
 
 
 def _read_json(path: Path) -> Any:

@@ -86,6 +86,8 @@ def test_restart_into_a_broken_package_rolls_back_to_the_previous_one(home, tmp_
     assert "broken upgrade" in history[2]["error"]
     installed = {"pyxis-harness-audit": "0.1.0"}
     assert json.loads((markers / "gen-1.json").read_text())["dists"] == installed
-    assert json.loads((markers / "gen-3.json").read_text())["dists"] == installed  # the package went back as well
-    assert {d.name: d.version for d in profile.site_distributions()} == installed
+    gen3 = json.loads((markers / "gen-3.json").read_text())
+    assert gen3["dists"] == installed  # the package went back as well
+    assert gen3["prefix"] == str(profile.env())  # a generation runs on the interpreter of the profile's environment
+    assert {d.name: d.version for d in profile.package_distributions()} == installed
     assert "0.1.0" in profile.lock_path.read_text() and "0.2.0" not in profile.lock_path.read_text()

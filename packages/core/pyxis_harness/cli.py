@@ -8,13 +8,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from pyxis_harness_launcher import Supervisor, signal_restart
+from pyxis_harness_launcher.environment import prepare
+
 from . import manage
 from .config import find
-from .environment import prepare
 from .harness import Harness
 from .preflight import preflight_in_process
 from .profile import Profile
-from .supervisor import Supervisor, signal_restart
 from .worker import run_generation, setup_logging
 
 HEADLESS = "headless run: no one answers approvals"  # reason of a call rejected by `pyh exec --approvals reject`
