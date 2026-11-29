@@ -9,12 +9,14 @@
 | 持久化 | LangGraph checkpointer + store：SQLite 或 Postgres；插件，patch 切换。临时会话：进程内存 |
 | HTTP | FastAPI + uvicorn；插件 |
 | 变更生效 | 新一代 worker 进程：预检、回滚、会话续跑 |
+| 版本与回滚 | profile 是一个 uv 项目：harness 与插件由同一份 `uv.lock` 记录，启动失败时一起回到上一次能启动的状态 |
 
 ```
-┌──────────────────────────── supervisor (pyh run) ────────────────────────────┐
+┌────────────────────── launcher: pyh · uv · supervisor ───────────────────────┐
+│ profile: a uv project · pyproject.toml → uv.lock → envs/<key>                │
 │ exit 75 → next generation · boot failure → last-known-good, start again      │
 └───────────────┬──────────────────────────────────────────────────────────────┘
-                │ spawn
+                │ spawn: the interpreter of the environment of uv.lock
 ┌───────────────▼──────────────────── worker (generation N) ───────────────────┐
 │ compose: bundles → profile patch → home patch → --patch                      │
 │ Loader: start by inject · missing service → PENDING · error → FAILED         │
@@ -29,7 +31,7 @@
 
 | 方式 | 依赖 |
 |---|---|
-| 发布版 | Python 3.12 及以上；PyPI 上为预发布版本，`pip` 与 `uv` 直接安装最新的一个 |
+| 发布版 | Python 3.12 及以上；PyPI 上为预发布版本，`pip` 与 `uv` 直接安装最新的一个；首次运行联网下载 harness |
 | 源码 | Python 3.12（`.python-version`）、uv |
 
 | 平台 | agent 的 shell 工具 | 终端标签页 | `pyh restart` |
@@ -40,10 +42,15 @@
 发布版：
 
 ```bash
-pip install pyxis-harness   # 或 uv tool install pyxis-harness
-pyh init                    # profile: ~/.pyharness/profiles/web
+uv tool install pyxis-harness-launcher   # 或 pip install pyxis-harness-launcher
+pyh init                    # profile: ~/.pyharness/profiles/web；首次：把 harness 装进 profile 的环境
 pyh run                     # supervisor + worker: http://127.0.0.1:8765
 ```
+
+| 安装 | 内容 | 版本 |
+|---|---|---|
+| 启动器（`pyxis-harness-launcher`） | `pyh`、uv、supervisor | 用户安装的版本 |
+| profile 的环境（`~/.pyharness/profiles/<name>/envs/`） | harness（`pyxis-harness`）与装进 profile 的包 | profile 的 `uv.lock`；`pyh upgrade` 更换 |
 
 源码：
 
@@ -52,6 +59,8 @@ uv sync
 uv run pyh init
 uv run pyh run
 ```
+
+源码检出里的启动器把 profile 的 harness 指向该检出目录（可编辑安装）：改源码后重启即生效。
 
 默认工作区：`~/Documents/pyharness/<profile>/default-workspace/`；每个会话可另选目录。
 
@@ -73,6 +82,7 @@ pyh run
 |---|---|
 | `pyh init [--template web\|creator\|empty]` | 创建 profile；`creator`：新会话默认使用「创造」预设，agent 获得插件编写 skills |
 | `pyh run [--patch FILE] [--no-supervisor]` | 运行 profile |
+| `pyh upgrade [--to VERSION]` | 把 profile 的 harness 换到启动器的版本或指定版本：锁定、构建新环境、预检，失败即恢复 |
 | `pyh dump-config` | 组合后的配置树；每个条目标注来源层 |
 | `pyh preflight [-v]` | 独立进程启动当前配置，输出报告 |
 | `pyh exec "<prompt>" [--mode ID] [--approvals stop\|reject]` | 无 HTTP 运行一轮；`http` 停用，`api`、`web-ui` 为 `PENDING`。需要审批的工具调用：`stop`（默认）以退出码 2 结束，`reject` 拒绝后继续 |

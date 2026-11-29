@@ -48,7 +48,8 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 
 | 项 | 内容 |
 |---|---|
-| 发行包 | `packages/*` 各一个；入口 `pyxis-harness`（`packages/meta`）依赖内核与全部 bundle |
+| 发行包 | `packages/*` 各一个；入口 `pyxis-harness`（`packages/meta`）依赖内核与全部插件：profile 的环境装的是它 |
+| 启动器 | `pyxis-harness-launcher`（`packages/launcher`）：`pyh` 命令，只依赖 `uv`；用户安装的是它 |
 | 版本 | 全部发行包同一个版本，互相以 `==` 锁定；`scripts/set_version.py` 一次改完并更新 `uv.lock` |
 | 元数据 | PyPI 页面取各包的 `AGENTS.md`；`LICENSE` 经源码包进入 wheel |
 | 不变量 | `tests/test_release.py` |

@@ -153,7 +153,7 @@ $PYH_HOME/
   profiles/<name>/
     profile.yaml           ordered bundle list
     harness.patch.yaml     profile patch; written by plugin_manager
-    pyproject.toml         packages installed into this profile: a uv project
+    pyproject.toml         a uv project: the harness and the packages installed into this profile
     uv.lock                their versions and hashes
     wheels/                wheels built from local bundle directories
     envs/<key>/            one environment per lock (uv sync --frozen)
@@ -166,7 +166,7 @@ $PYH_HOME/
 | `web`（默认） | `base` |
 | `empty` | 无 |
 
-profile 环境的 `site-packages` 在 `sys.path` 中优先级最低；harness 自带的包不装进该环境。
+worker 运行在 profile 环境的解释器上：harness 与装进 profile 的包在同一个环境里，由同一份 `uv.lock` 记录。启动器（`pyh`、supervisor、uv）在该环境之外。
 
 ### 边界
 

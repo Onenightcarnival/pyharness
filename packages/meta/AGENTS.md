@@ -1,6 +1,6 @@
 # pyxis-harness
 
-入口发行包：`pip install pyxis-harness` 装上内核、全部插件，以及挂载它们的 `base` bundle。
+入口发行包：profile 的 uv 项目依赖它（`pyxis-harness==<版本>`）；装上内核、全部插件，以及挂载它们的 `base` bundle。
 
 | 项 | 值 |
 |---|---|
@@ -14,8 +14,8 @@
 
 | 步骤 | 命令 |
 |---|---|
-| 安装 | `pip install pyxis-harness` 或 `uv tool install pyxis-harness`；Python 3.12 及以上 |
-| 创建 profile | `pyh init` |
+| 安装启动器 | `uv tool install pyxis-harness-launcher` 或 `pip install pyxis-harness-launcher`；Python 3.12 及以上 |
+| 创建 profile | `pyh init`；首次把本包装进 profile 的环境 |
 | 启动 | `pyh run`；浏览器打开 <http://127.0.0.1:8765> |
 | 文档 | <https://github.com/Onenightcarnival/pyharness> |
 

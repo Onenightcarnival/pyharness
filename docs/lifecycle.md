@@ -4,9 +4,9 @@
 
 | 角色 | 进程 | 职责 |
 |---|---|---|
-| supervisor | `pyh run` | 一次运行一代 worker；重启、回滚 |
-| worker | `python -m pyxis_harness.worker` | 一代 harness：组合、启动插件、提供服务 |
-| 预检 | 独立解释器 | 启动候选配置，不对外服务 |
+| supervisor | `pyh run`：启动器的进程，在 profile 的环境之外 | 准备环境；一次运行一代 worker；重启、回滚 |
+| worker | `<profile 环境的解释器> -m pyxis_harness.worker` | 一代 harness：组合、启动插件、提供服务 |
+| 预检 | 候选环境的解释器，独立进程 | 启动候选配置，不对外服务 |
 
 状态在进程外：
 
@@ -127,5 +127,5 @@ Task: the task in progress continues. Tools of newly enabled plugins are availab
 
 - 长连接资源（终端进程、MCP 连接、后台子 agent）不跨代保留。
 - last-known-good 包含 `profile.yaml`、profile patch、`pyproject.toml`、`uv.lock`；不含 home patch、`--patch` 覆盖层。
-- 已启用 bundle 的升级：预检通过、真实启动失败时，supervisor 恢复的锁文件指向升级前的环境，包随配置一起回到上一个版本。
+- 升级（bundle 或 harness）：预检通过、真实启动失败时，supervisor 恢复的锁文件指向升级前的环境，harness 的版本与包随配置一起回到上一次能启动的状态。
 - 回滚不涉及数据：插件写入 `data/` 的内容保持原样。

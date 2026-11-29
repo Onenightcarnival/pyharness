@@ -21,10 +21,12 @@
 ## 1. 安装与启动
 
 ```bash
-pip install pyxis-harness   # 或 uv tool install pyxis-harness
+uv tool install pyxis-harness-launcher   # 或 pip install pyxis-harness-launcher
 pyh init
 pyh run
 ```
+
+`pyh init` 首次运行时联网下载 harness，装进 profile 的环境，约一分钟。
 
 从源码运行：见 [README](../README.md#快速开始)。
 
