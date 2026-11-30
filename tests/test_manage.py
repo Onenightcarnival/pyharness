@@ -201,6 +201,8 @@ async def test_the_profile_is_a_project_of_the_harness_and_its_packages(profile,
     assert Path(profile.python()).is_relative_to(first)
     assert {"pyxis-harness", "pyxis-harness-core", "pyxis-harness-audit"} <= set(manage._env_dists(profile))
     assert [d.name for d in profile.package_distributions()] == ["pyxis-harness-audit"]
+    origins = {bundle["bundle"]: bundle["origin"] for bundle in profile.installed_bundles()}
+    assert origins == {"audit": "directory", "base": None}  # where a package of the profile comes from
 
     v2 = tmp_path / "v2"
     shutil.copytree(example_bundle, v2)

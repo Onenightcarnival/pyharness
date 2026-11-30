@@ -1,12 +1,12 @@
 window.__PyhModules__.load({
   id: "market",
   factory(require) {
-    const { h, icon, toast, markdown, confirmDialog } = require("pyxis-harness");
+    const { h, icon, toast, markdown, confirmDialog, confirmRestart, openPanel } = require("pyxis-harness");
     const ico = (name, cls) => { const tpl = document.createElement("template"); tpl.innerHTML = icon(name, cls); return tpl.content.firstChild; };
     const L = {
       zh: {
         entry: "插件市场", intro: "浏览市场源里的插件，一键安装或更新。安装经预检后在空闲时重启生效。",
-        manageSources: "市场源", refresh: "刷新", search: "搜索名称、简介或 bundle…",
+        manageSources: "市场源", refresh: "刷新", other: "其他安装方式", otherTitle: "其他安装方式", otherText: "不经过市场源：安装本机的一个 bundle 目录，或按包名从默认索引（PyPI）安装。同样先预检，再重启生效。", otherDir: "本地目录", otherPackage: "包名", dirPlaceholder: "/path/to/bundle", packagePlaceholder: "包名，如 pyh-example 或 pyh-example==0.1.0", chooseDir: "选择目录…", cancel: "取消", manageInPlugins: "在插件页管理（停用、卸载）", orOther: "或者用其他方式安装", search: "搜索名称、简介或 bundle…",
         all: "全部", installedTab: "已安装", updatesTab: "可更新", allSources: "全部来源",
         install: "安装", update: "更新", installed: "已安装", working: "处理中…", reinstallHere: "改从此源安装",
         badgeInstalled: "已安装", badgeUpdate: "可更新", badgeIncompatible: "不兼容",
@@ -24,7 +24,7 @@ window.__PyhModules__.load({
       },
       en: {
         entry: "Market", intro: "Browse the plugins of your market sources and install or update them in one click. An install is preflighted, then applied by a restart when idle.",
-        manageSources: "Sources", refresh: "Refresh", search: "Search by name, summary or bundle…",
+        manageSources: "Sources", refresh: "Refresh", other: "Other ways to install", otherTitle: "Other ways to install", otherText: "Without a market source: install a bundle directory of this machine, or a package by name from the default index (PyPI). Preflighted and applied by a restart, like every install.", otherDir: "Local directory", otherPackage: "Package name", dirPlaceholder: "/path/to/bundle", packagePlaceholder: "Package name, e.g. pyh-example or pyh-example==0.1.0", chooseDir: "Choose folder…", cancel: "Cancel", manageInPlugins: "Manage on the Plugins page (disable, uninstall)", orOther: "or install another way", search: "Search by name, summary or bundle…",
         all: "All", installedTab: "Installed", updatesTab: "Updates", allSources: "All sources",
         install: "Install", update: "Update", installed: "Installed", working: "Working…", reinstallHere: "Install from here",
         badgeInstalled: "Installed", badgeUpdate: "Update", badgeIncompatible: "Incompatible",
@@ -41,8 +41,9 @@ window.__PyhModules__.load({
         removeConfirm: (n) => `Remove the source "${n}"? Plugins installed from it stay as they are.`, removeTitle: "Remove source", plugins: (n) => `${n} plugin${n === 1 ? "" : "s"}`, unreachable: "Could not be read", noSourcesYet: "No sources yet.",
       },
     };
-    async function call(path, opts) {
-      const res = await fetch("/api/market" + path, { headers: { "content-type": "application/json" }, ...(opts || {}) });
+    const call = (path, opts) => request("/api/market" + path, opts);
+    async function request(url, opts) {
+      const res = await fetch(url, { headers: { "content-type": "application/json" }, ...(opts || {}) });
       if (!res.ok) { let detail = `HTTP ${res.status}`; try { const d = (await res.json()).detail; detail = typeof d === "string" ? d : JSON.stringify(d); } catch { /* no body */ } throw new Error(detail); }
       return res.json();
     }
@@ -191,12 +192,15 @@ window.__PyhModules__.load({
             st.loading = false; changed();
             return ok;
           }
+          const saved = (result, fallback) => {
+            const label = `${result.dist || fallback} ${result.version || ""}`.trim();
+            toast(result.application === "restart-scheduled" ? t.restartScheduled(label) : t.savedRestartRequired(label));
+          };
           async function install(p, version) {
+            if (!(await confirmRestart())) return;
             st.busy = keyOf(p); changed();
             try {
-              const result = await call("/install", { method: "POST", body: JSON.stringify({ source: p.source, name: p.name, version: version || null }) });
-              const label = `${result.dist || p.name} ${result.version || ""}`.trim();
-              toast(result.application === "restart-scheduled" ? t.restartScheduled(label) : t.savedRestartRequired(label));
+              saved(await call("/install", { method: "POST", body: JSON.stringify({ source: p.source, name: p.name, version: version || null }) }), p.name);
             } catch (err) { st.busy = null; changed(); fail(err); return; }
             st.busy = null; changed();
             reload(20);
@@ -243,7 +247,8 @@ window.__PyhModules__.load({
                     p.incompatible.length ? h("div", { class: "mkAlert" }, h("b", null, t.incompatibleTitle), ...p.incompatible.map((line) => h("div", null, h("code", null, line)))) : null,
                     p.description ? about : h("p", { class: "lead" }, p.summary || t.noSummary)),
                   h("aside", { class: "mkDSide" },
-                    field(t.status, h("div", { class: "val" }, p.installed ? t.installedAs(p.installed, originOf(p)) : t.notInstalled)),
+                    field(t.status, h("div", { class: "val" }, p.installed ? t.installedAs(p.installed, originOf(p)) : t.notInstalled),
+                      p.installed && openPanel ? h("button", { type: "button", class: "mkLink", style: { marginTop: "4px", textAlign: "left" }, onClick: () => { listeners.delete(redraw); close(); openPanel("plugins"); } }, t.manageInPlugins) : null),
                     field(t.version, h("div", { class: "row" }, versions, other && picked !== p.installed ? h("button", { type: "button", class: "btn outline sm", disabled: Boolean(st.busy) || Boolean(p.incompatible.length), onClick: () => install(p, picked) }, t.installVersion) : null)),
                     field(t.bundle, h("div", { class: "chips" }, p.bundles.map((b) => h("span", { class: "mkChip" }, b)))),
                     field(t.source, h("div", { class: "val" }, p.source), src ? h("div", { class: "val mono" }, src.url) : null),
@@ -254,6 +259,36 @@ window.__PyhModules__.load({
                     p.homepage ? field(t.homepage, h("a", { class: "mkLink", href: p.homepage, target: "_blank", rel: "noreferrer" }, p.homepage.replace(/^https?:\/\//, ""))) : null)));
             };
             listeners.add(redraw);
+            redraw();
+          }
+
+          // ---- the other ways to install: a directory of this machine, a package of the default index
+          function openOther() {
+            const { card, close } = overlay("narrow");
+            const form = { kind: "path", value: "", busy: false };
+            async function pick() {
+              try { const r = await request("/api/workspaces/pick", { method: "POST", body: "{}" }); if (r.path) { form.value = r.path; redraw(); } }
+              catch (err) { fail(err); }
+            }
+            async function go() {
+              const value = form.value.trim();
+              if (!value || !(await confirmRestart())) return;
+              form.busy = true; redraw();
+              try {
+                saved(await request("/api/plugins/install", { method: "POST", body: JSON.stringify(form.kind === "path" ? { path: value } : { package: value }) }), value);
+                close(); reload(20);
+              } catch (err) { form.busy = false; redraw(); fail(err); }
+            }
+            const redraw = () => {
+              const tab = (kind, label) => h("button", { type: "button", class: "segTab", "aria-selected": String(form.kind === kind), onClick: () => { form.kind = kind; form.value = ""; redraw(); } }, label);
+              const input = h("input", { class: "input mono", autocomplete: "off", placeholder: form.kind === "path" ? t.dirPlaceholder : t.packagePlaceholder, value: form.value, onInput: (e) => { form.value = e.target.value; }, onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } } });
+              card.replaceChildren(h("div", { class: "modalHead" }, t.otherTitle),
+                h("div", { class: "modalBody" }, h("p", null, t.otherText), h("div", { class: "segTabs", style: { marginLeft: "4px" } }, tab("path", t.otherDir), tab("package", t.otherPackage)),
+                  h("div", { class: "installRow", style: { margin: "8px 4px 4px" } }, input, form.kind === "path" ? h("button", { type: "button", class: "btn outline", onClick: pick }, ico("folder"), t.chooseDir) : null)),
+                h("div", { class: "modalFoot" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "btn outline", onClick: close }, t.cancel),
+                  h("button", { type: "button", class: "btn primary", disabled: form.busy, onClick: go }, form.busy ? ico("spinner", "ico spin") : null, form.busy ? t.working : t.install)));
+              setTimeout(() => input.focus(), 0);
+            };
             redraw();
           }
 
@@ -296,7 +331,7 @@ window.__PyhModules__.load({
           const body = h("div", null);
           root.replaceChildren(
             h("div", { class: "pageHead" }, h("div", null, h("h1", { class: "pageTitle" }, t.entry), h("p", { class: "pageIntro" }, t.intro)),
-              h("div", { class: "headTools" }, sourcesButton, h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: () => load(true) }, ico("refresh")))),
+              h("div", { class: "headTools" }, h("button", { type: "button", class: "btn outline sm", onClick: openOther }, ico("plus"), t.other), sourcesButton, h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: () => load(true) }, ico("refresh")))),
             h("div", { class: "mkBar" }, h("div", { class: "mkSearch" }, ico("search"), search), tabs, picker, h("span", { class: "spacer" }), stat),
             body);
 
@@ -328,7 +363,7 @@ window.__PyhModules__.load({
               if (text) parts.push(h("div", { class: "mkWarn" }, ico("alert"), h("span", { title: s.problems.join("\n") }, text), h("button", { type: "button", class: "mkLink", onClick: openSources }, t.manageSources)));
             }
             if (!st.catalog) parts.push(skeleton());
-            else if (!sources().length) parts.push(empty("box", t.emptyTitle, t.emptyText, h("button", { type: "button", class: "btn primary", onClick: openSources }, ico("plus"), t.addSource)));
+            else if (!sources().length) parts.push(empty("box", t.emptyTitle, t.emptyText, h("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: "10px" } }, h("button", { type: "button", class: "btn primary", onClick: openSources }, ico("plus"), t.addSource), h("button", { type: "button", class: "mkLink", onClick: openOther }, t.orOther))));
             else if (!all.length) parts.push(empty("box", t.noPluginsTitle, t.noPluginsText));
             else {
               const shown = visible(), plain = !st.query.trim() && !st.source;

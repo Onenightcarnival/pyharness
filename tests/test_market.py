@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import shutil
 import threading
 import zipfile
@@ -134,6 +135,38 @@ async def test_an_index_hosts_what_it_answers_itself(tmp_path):
             await Index("big", "http://i/big/", transport=httpx.MockTransport(handler)).projects(http)
 
 
+async def test_a_wheel_is_read_once_across_generations(home, tmp_path):
+    payload = wheel(tmp_path, "pyh-x", "1.0", bundle="x").read_bytes()
+    plain = wheel(tmp_path, "plain-lib", "1.0").read_bytes()
+    files = {"pyh_x-1.0-py3-none-any.whl": payload, "plain_lib-1.0-py3-none-any.whl": plain}
+    hits = {"pages": 0, "wheels": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        if path == "/simple/":
+            return httpx.Response(200, text='<a href="pyh-x/">pyh-x</a><a href="plain-lib/">plain-lib</a>')
+        if path.startswith("/packages/"):
+            hits["wheels"] += 1
+            return httpx.Response(200, content=files[path.rsplit("/", 1)[1]])
+        hits["pages"] += 1
+        name = next(file for file in files if file.startswith(path.split("/")[2].replace("-", "_")))
+        digest = hashlib.sha256(files[name]).hexdigest()
+        return httpx.Response(200, text=f'<a href="/packages/{name}#sha256={digest}">{name}</a>')
+
+    profile = Profile.init("web", home=str(home))
+    market = {"id": "market", "merge": True, "config": {"sources": [{"name": "lab", "url": "http://i/simple/"}]}}
+    for generation in (1, 2):  # a restart: another process, the same profile
+        async with Harness(profile, patch=[HTTP_OFF, market]) as h:
+            service = h.get("market")
+            service.transport = httpx.MockTransport(handler)
+            catalog = await service.catalog()
+            assert [plugin["name"] for plugin in catalog["plugins"]] == ["pyh-x"]
+            assert hits == {"pages": 2 * generation, "wheels": 2}  # the pages are read again, the wheels are not
+    kept = json.loads((profile.data / "market" / "wheels.json").read_text())
+    assert sorted(entry["name"] for entry in kept["wheels"].values()) == ["plain-lib", "pyh-x"]  # no wheel bytes
+    assert set(next(iter(kept["wheels"].values()))) >= {"summary", "description", "bundles", "requires"}
+
+
 async def test_plugins_of_a_source_are_listed_installed_and_updated(home, index):
     profile = Profile.init("web", home=str(home))
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
@@ -163,6 +196,7 @@ async def test_plugins_of_a_source_are_listed_installed_and_updated(home, index)
         project = read_project(profile)
         assert project.dependencies == ["pyxis-harness", "pyxis-harness-audit==0.1.0"]
         assert project.sources["pyxis-harness-audit"] == {"index": "lab"} and project.indexes == {"lab": index}
+        assert {b["bundle"]: b["origin"] for b in profile.installed_bundles()}["audit"] == "index:lab"
         assert (
             f'registry = "{index}"' in profile.lock_path.read_text()
             and "explicit = true" in profile.project_path.read_text()
