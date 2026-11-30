@@ -40,8 +40,8 @@ class Project:
     |----------------|-------------------------------------------------------------------------------|
     | `dependencies` | PEP 508 requirements: the harness (``KERNEL``) and one per installed package  |
     | `sources`      | name → `{"path": …}` (a wheel under the profile, or a checkout: `editable`)   |
-    |                | or `{"index": <name>}`                                                        |
-    | `indexes`      | index name → URL                                                              |
+    |                | or `{"index": <name>}`: the package comes from that index and from no other   |
+    | `indexes`      | index name → URL; used for the packages pinned to it only (`explicit`)        |
     """
 
     dependencies: list[str] = field(default_factory=list)
@@ -60,17 +60,27 @@ class Project:
         return next((dep for dep in self.dependencies if requirement_name(dep) == KERNEL), None)
 
     def add(
-        self, requirement: str, *, path: str | None = None, editable: bool = False, index_url: str | None = None
+        self,
+        requirement: str,
+        *,
+        path: str | None = None,
+        editable: bool = False,
+        index_url: str | None = None,
+        index_name: str | None = None,
     ) -> None:
-        """Declare ``requirement`` in place of the package's earlier declaration; the harness stays first."""
+        """
+        Declare ``requirement`` in place of the package's earlier declaration; the harness stays first.
+
+        ``index_url``: the package is pinned to that index, named ``index_name`` (default: the package's name).
+        """
         name = requirement_name(requirement)
         self.remove(name)
         self.dependencies.insert(0, requirement) if name == KERNEL else self.dependencies.append(requirement)
         if path is not None:
             self.sources[name] = {"path": path, "editable": True} if editable else {"path": path}
         elif index_url is not None:
-            self.sources[name] = {"index": name}
-            self.indexes[name] = index_url
+            self.sources[name] = {"index": index_name or name}
+            self.indexes[index_name or name] = index_url
 
     def remove(self, name: str) -> bool:
         name = normalize(name)
@@ -78,7 +88,8 @@ class Project:
         removed = len(kept) != len(self.dependencies)
         self.dependencies = kept
         self.sources.pop(name, None)
-        self.indexes.pop(name, None)
+        pinned = {source.get("index") for source in self.sources.values()}
+        self.indexes = {index: url for index, url in self.indexes.items() if index in pinned}
         return removed
 
 

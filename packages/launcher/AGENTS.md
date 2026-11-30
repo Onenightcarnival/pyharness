@@ -97,7 +97,7 @@ package = false
 | 包的来源 | 声明 |
 |---|---|
 | 本地目录、源码包、wheel | 构建为 wheel，存入 `wheels/<哈希>/`；`tool.uv.sources` 指向它，锁文件记录其哈希 |
-| 索引中的包 | 需求原文；`--index-url` 时另加一个 `explicit` 索引 |
+| 索引中的包 | 需求原文；给出索引地址时把该包钉在这个索引上：`tool.uv.sources` 的 `index`，索引为 `explicit`（只用于钉在它上面的包）；索引可命名，多个包共用一个 |
 
 harness 的声明（`declare_kernel`）：
 
@@ -121,7 +121,7 @@ harness 的声明（`declare_kernel`）：
 
 | 函数 | 效果 |
 |---|---|
-| `lock` | `uv lock`；已锁定的版本保持，先用缓存，缺文件时联网；`upgrade=<名称>` 把该包升到需求允许的最新版 |
+| `lock` | `uv lock`；已锁定的版本保持，先用缓存，缺文件时联网；`upgrade=<名称>` 把该包升到需求允许的最新版（联网）；`cached=True`：需求只指一个版本时，升级也先用缓存 |
 | `build` | `uv sync --frozen` 到 `envs/<键>/`；已建成的环境保持 |
 | `prune` | 删除当前文件与 last-known-good 都不指向的环境和 wheel |
 | `prepare` | 一代启动之前：见下表 |

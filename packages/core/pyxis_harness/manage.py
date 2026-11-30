@@ -158,10 +158,18 @@ async def install_package(
     requirement: str,
     *,
     index_url: str | None = None,
+    index_name: str | None = None,
     baseline: list[dict[str, Any]] | None = None,
     preflight: bool = True,
 ) -> dict[str, Any]:
-    """Install a bundle from the package index (PyPI by default), dependencies included."""
+    """
+    Install a bundle from a package index, dependencies included.
+
+    | `index_url` | the package comes from                  | its dependencies come from        |
+    |-------------|-----------------------------------------|-----------------------------------|
+    | absent      | the indexes uv is configured with: PyPI | the same                          |
+    | given       | that index alone, named ``index_name``  | the indexes uv is configured with |
+    """
     name = requirement_name(requirement)
     if name is None:
         return {
@@ -175,13 +183,14 @@ async def install_package(
         txn = _Transaction(profile)
         try:
             project = read_project(profile)
-            project.add(requirement, index_url=index_url)
+            project.add(requirement, index_url=index_url, index_name=index_name)
             return await _install(
                 profile,
                 txn,
                 project,
                 name,
                 upgrade=name,
+                cached="==" in requirement,  # one version: nothing newer to look for
                 baseline=baseline,
                 preflight=preflight,
                 source=f"package:{requirement}",
@@ -198,6 +207,7 @@ async def _install(
     name: str,
     *,
     upgrade: str | None = None,
+    cached: bool = False,
     baseline: list[dict[str, Any]] | None,
     preflight: bool,
     source: str,
@@ -217,7 +227,7 @@ async def _install(
     if normalize(name) in before and normalize(name) not in read_project(profile).packages():
         return _rejected("install", txn, error=f"{name} is part of the harness; it is not installed into a profile")
     write_project(profile, project)
-    code, out = await asyncio.to_thread(environment.lock, profile, upgrade=upgrade)
+    code, out = await asyncio.to_thread(environment.lock, profile, upgrade=upgrade, cached=cached)
     if code != 0:
         return _rejected("dependencies", txn, error=out[-4000:])
     code, out = await asyncio.to_thread(environment.build, profile)

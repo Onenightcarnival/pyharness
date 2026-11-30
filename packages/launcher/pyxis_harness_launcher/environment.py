@@ -60,18 +60,21 @@ def run_uv(
     return code, out or ("" if code == 0 else f"uv {args[0]} exited {code}")
 
 
-def lock(profile: ProfileDir, *, upgrade: str | None = None, echo: bool = False) -> tuple[int, str]:
+def lock(
+    profile: ProfileDir, *, upgrade: str | None = None, cached: bool = False, echo: bool = False
+) -> tuple[int, str]:
     """
     ``uv lock`` of the profile's project → ``uv.lock``.
 
-    | call               | resolution                                                      |
-    |--------------------|-----------------------------------------------------------------|
-    | `upgrade=None`     | locked versions stay; cache first, network when it lacks a file |
-    | `upgrade=<name>`   | that package at the newest version its requirement allows       |
+    | call                           | resolution                                                         |
+    |--------------------------------|--------------------------------------------------------------------|
+    | `upgrade=None`                 | locked versions stay; cache first, network when it lacks a file    |
+    | `upgrade=<name>`               | that package at the newest version its requirement allows; network |
+    | `upgrade=<name>, cached=True`  | the same, cache first: for a requirement that names one version    |
     """
     args = ["lock", "--project", str(profile.dir), "--python", sys.executable]
     if upgrade is not None:
-        return run_uv(*args, "--upgrade-package", upgrade, echo=echo)
+        return run_uv(*args, "--upgrade-package", upgrade, offline_first=cached, echo=echo)
     return run_uv(*args, offline_first=True, echo=echo)
 
 
