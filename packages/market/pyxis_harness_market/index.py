@@ -89,10 +89,14 @@ def describe_wheel(data: bytes) -> dict[str, Any]:
     """
     What a wheel says about itself.
 
-    | key        | from                                                    |
-    |------------|---------------------------------------------------------|
-    | `name`, `version`, `summary`, `homepage`, `author`, `requires` | ``METADATA``  |
-    | `bundles`  | the names of its ``pyxis_harness.bundles`` entry points |
+    | key                                                              | from                                  |
+    |------------------------------------------------------------------|---------------------------------------|
+    | `name`, `version`, `summary`, `homepage`, `author`, `requires`   | the headers of ``METADATA``           |
+    | `license`, `keywords`, `requires_python`                         | the same                              |
+    | `description`                                                    | the body of ``METADATA``: the readme, |
+    |                                                                  | cut at ``MAX_DESCRIPTION`` characters |
+    | `bundles`                                                        | its ``pyxis_harness.bundles`` entry   |
+    |                                                                  | points, by name                       |
     """
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         names = archive.namelist()
@@ -109,12 +113,18 @@ def describe_wheel(data: bytes) -> dict[str, Any]:
     homepage = meta.get("Home-page") or next(
         (url.strip() for label, url in urls.items() if "home" in label.lower()), None
     )
+    body = meta.get_payload()
+    keywords = re.split(r"[,\s]+", (meta.get("Keywords") or "").strip())
     return {
         "name": meta["Name"],
         "version": meta["Version"],
         "summary": meta.get("Summary") or "",
         "homepage": homepage,
         "author": meta.get("Author") or (meta.get("Author-email") or "").split("<")[0].strip() or None,
+        "license": meta.get("License-Expression") or next(iter((meta.get("License") or "").strip().splitlines()), None),
+        "keywords": [word for word in keywords if word],
+        "requires_python": meta.get("Requires-Python"),
+        "description": (body if isinstance(body, str) else "").strip()[: LIMITS["MAX_DESCRIPTION"]],
         "requires": list(meta.get_all("Requires-Dist") or []),
         "bundles": list(parser[BUNDLE_GROUP]) if parser.has_section(BUNDLE_GROUP) else [],
     }

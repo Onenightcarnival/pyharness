@@ -3,5 +3,6 @@
 TIMEOUT = 20.0          # seconds per request to an index
 MAX_PROJECTS = 500      # projects an index may list: a market source is an index of plugins, not a mirror of PyPI
 MAX_WHEEL_BYTES = 50000000  # a wheel read for its metadata
+MAX_DESCRIPTION = 20000     # characters of a wheel's readme kept for the plugin's page
 CONCURRENCY = 8         # project pages and wheels read at once
 TTL = 300.0             # seconds a source's listing is kept

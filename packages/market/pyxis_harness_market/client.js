@@ -1,28 +1,44 @@
 window.__PyhModules__.load({
   id: "market",
   factory(require) {
-    const { h, icon } = require("pyxis-harness");
+    const { h, icon, toast, markdown, confirmDialog } = require("pyxis-harness");
     const ico = (name, cls) => { const tpl = document.createElement("template"); tpl.innerHTML = icon(name, cls); return tpl.content.firstChild; };
     const L = {
       zh: {
-        entry: "插件市场", intro: "从包索引安装插件。市场源是一个 PEP 503 简单索引（如 pypiserver）；列出其中带 bundle 的包，安装时由 uv 锁定并构建 profile 的环境。",
-        sources: "市场源", addSource: "添加", sourceName: "名称，如 local", sourceUrl: "索引地址，如 http://127.0.0.1:8081/simple/", remove: "移除",
-        removeConfirm: (n) => `移除市场源「${n}」？已从它安装的插件保持不变。`, noSources: "还没有市场源。添加一个索引地址后，这里列出它提供的插件。",
-        plugins: (n) => `${n} 个插件`, sourceError: "读取失败", problems: (n) => `${n} 个包读取失败`,
-        search: "搜索插件…", refresh: "刷新", loading: "读取中…", empty: "这些市场源里没有插件。", noMatch: "没有匹配的插件。",
-        install: "安装", update: "更新", installed: "已安装", installing: "处理中…", from: (s) => `来自 ${s}`, bundles: "bundle",
-        installedTag: (v) => `已安装 ${v}`, updateTag: (a, b) => `可更新 ${a} → ${b}`, incompatible: "与当前 harness 不兼容", otherSource: (s) => `已从 ${s} 安装`, directory: "本地目录",
-        restartScheduled: (n) => `${n} 已保存，等待空闲后重启生效…`, savedRestartRequired: (n) => `${n} 已保存，下次启动生效`, homepage: "主页",
+        entry: "插件市场", intro: "浏览市场源里的插件，一键安装或更新。安装经预检后在空闲时重启生效。",
+        manageSources: "市场源", refresh: "刷新", search: "搜索名称、简介或 bundle…",
+        all: "全部", installedTab: "已安装", updatesTab: "可更新", allSources: "全部来源",
+        install: "安装", update: "更新", installed: "已安装", working: "处理中…", reinstallHere: "改从此源安装",
+        badgeInstalled: "已安装", badgeUpdate: "可更新", badgeIncompatible: "不兼容",
+        from: (s) => `来自 ${s}`, noSummary: "这个插件没有填写简介。", count: (n) => `${n} 个插件`, updates: (n) => `${n} 个可更新`,
+        emptyTitle: "还没有市场源", emptyText: "市场源是一个包索引（例如团队内部的 pypiserver）。添加之后，这里会列出它提供的插件。", addSource: "添加市场源",
+        noPluginsTitle: "市场源里还没有插件", noPluginsText: "带有 pyxis_harness.bundles 入口点的包会出现在这里。", noMatchTitle: "没有匹配的插件", noMatchText: "换个关键词，或切换筛选条件。", upToDateTitle: "全部已是最新", upToDateText: "已安装的插件没有可用的更新。", noneInstalledTitle: "还没有从市场安装插件", noneInstalledText: "在「全部」里挑一个试试。",
+        sourceFailed: (n, e) => `市场源「${n}」读取失败：${e}`, sourceProblems: (n, c) => `市场源「${n}」有 ${c} 个包读取失败`,
+        restartScheduled: (n) => `${n} 已保存，等待空闲后重启生效`, savedRestartRequired: (n) => `${n} 已保存，下次启动生效`, failed: "操作没有完成",
+        close: "关闭", about: "介绍", version: "版本", installVersion: "安装此版本", status: "状态", notInstalled: "未安装", installedAs: (v, s) => `已安装 ${v}${s ? `（${s}）` : ""}`,
+        bundle: "Bundle", source: "来源", requires: "依赖", python: "Python", license: "许可证", keywords: "关键词", homepage: "主页", author: "作者", noDeps: "没有额外依赖",
+        incompatibleTitle: "与当前 harness 不兼容", directory: "本地目录", defaultIndex: "默认索引",
+        sourcesTitle: "市场源", sourcesText: "每个市场源是一个简单索引（PEP 503）。需要凭据的索引：设置环境变量 UV_INDEX_<名称>_USERNAME 与 UV_INDEX_<名称>_PASSWORD。",
+        sourceName: "名称，如 team", sourceUrl: "索引地址，如 http://127.0.0.1:8081/simple/", add: "添加", remove: "移除", done: "完成",
+        removeConfirm: (n) => `移除市场源「${n}」？已从它安装的插件保持不变。`, removeTitle: "移除市场源", plugins: (n) => `${n} 个插件`, unreachable: "读取失败", noSourcesYet: "还没有市场源。",
       },
       en: {
-        entry: "Market", intro: "Install plugins from package indexes. A market source is a PEP 503 simple index (such as pypiserver); its packages with a bundle are listed, and an install is locked and built into the profile's environment by uv.",
-        sources: "Sources", addSource: "Add", sourceName: "Name, e.g. local", sourceUrl: "Index URL, e.g. http://127.0.0.1:8081/simple/", remove: "Remove",
-        removeConfirm: (n) => `Remove the market source "${n}"? Plugins installed from it stay as they are.`, noSources: "No market sources yet. Add an index URL and its plugins are listed here.",
-        plugins: (n) => `${n} plugin(s)`, sourceError: "Could not be read", problems: (n) => `${n} package(s) could not be read`,
-        search: "Search plugins…", refresh: "Refresh", loading: "Reading…", empty: "These sources have no plugins.", noMatch: "No matching plugins.",
-        install: "Install", update: "Update", installed: "Installed", installing: "Working…", from: (s) => `from ${s}`, bundles: "bundle",
-        installedTag: (v) => `Installed ${v}`, updateTag: (a, b) => `Update ${a} → ${b}`, incompatible: "Not compatible with this harness", otherSource: (s) => `Installed from ${s}`, directory: "a local directory",
-        restartScheduled: (n) => `${n} saved; restarting once idle…`, savedRestartRequired: (n) => `${n} saved; applies on the next start`, homepage: "Homepage",
+        entry: "Market", intro: "Browse the plugins of your market sources and install or update them in one click. An install is preflighted, then applied by a restart when idle.",
+        manageSources: "Sources", refresh: "Refresh", search: "Search by name, summary or bundle…",
+        all: "All", installedTab: "Installed", updatesTab: "Updates", allSources: "All sources",
+        install: "Install", update: "Update", installed: "Installed", working: "Working…", reinstallHere: "Install from here",
+        badgeInstalled: "Installed", badgeUpdate: "Update", badgeIncompatible: "Incompatible",
+        from: (s) => `from ${s}`, noSummary: "This plugin has no summary.", count: (n) => `${n} plugin${n === 1 ? "" : "s"}`, updates: (n) => `${n} update${n === 1 ? "" : "s"}`,
+        emptyTitle: "No market sources yet", emptyText: "A market source is a package index, such as your team's pypiserver. Once added, the plugins it serves are listed here.", addSource: "Add a source",
+        noPluginsTitle: "No plugins in these sources", noPluginsText: "Packages with a pyxis_harness.bundles entry point show up here.", noMatchTitle: "No matching plugins", noMatchText: "Try other words, or change the filter.", upToDateTitle: "Everything is up to date", upToDateText: "No updates for the installed plugins.", noneInstalledTitle: "Nothing installed from the market yet", noneInstalledText: "Pick one under All.",
+        sourceFailed: (n, e) => `Source "${n}" could not be read: ${e}`, sourceProblems: (n, c) => `Source "${n}": ${c} package(s) could not be read`,
+        restartScheduled: (n) => `${n} saved; restarting once idle`, savedRestartRequired: (n) => `${n} saved; applies on the next start`, failed: "The operation did not complete",
+        close: "Close", about: "About", version: "Version", installVersion: "Install this version", status: "Status", notInstalled: "Not installed", installedAs: (v, s) => `Installed ${v}${s ? ` (${s})` : ""}`,
+        bundle: "Bundle", source: "Source", requires: "Requires", python: "Python", license: "License", keywords: "Keywords", homepage: "Homepage", author: "Author", noDeps: "No extra dependencies",
+        incompatibleTitle: "Not compatible with this harness", directory: "a local directory", defaultIndex: "the default index",
+        sourcesTitle: "Market sources", sourcesText: "Each source is a simple index (PEP 503). For an index that needs credentials, set UV_INDEX_<NAME>_USERNAME and UV_INDEX_<NAME>_PASSWORD in the environment.",
+        sourceName: "Name, e.g. team", sourceUrl: "Index URL, e.g. http://127.0.0.1:8081/simple/", add: "Add", remove: "Remove", done: "Done",
+        removeConfirm: (n) => `Remove the source "${n}"? Plugins installed from it stay as they are.`, removeTitle: "Remove source", plugins: (n) => `${n} plugin${n === 1 ? "" : "s"}`, unreachable: "Could not be read", noSourcesYet: "No sources yet.",
       },
     };
     async function call(path, opts) {
@@ -30,151 +46,313 @@ window.__PyhModules__.load({
       if (!res.ok) { let detail = `HTTP ${res.status}`; try { const d = (await res.json()).detail; detail = typeof d === "string" ? d : JSON.stringify(d); } catch { /* no body */ } throw new Error(detail); }
       return res.json();
     }
+    const hue = (text) => { let x = 7; for (const c of text) x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
+    const initials = (name) => { const parts = name.replace(/^(pyxis-harness-|pyh-)/, "").split(/[-_.]+/).filter(Boolean); const a = parts[0] || "?"; return (a[0] + (parts[1] ? parts[1][0] : a[1] || "")).toUpperCase(); };
+    const avatar = (name, cls) => h("span", { class: "mkAvatar" + (cls ? " " + cls : ""), style: `--mk-h:${hue(name)}`, "aria-hidden": "true" }, initials(name));
+    const keyOf = (p) => `${p.source}/${p.name}`;
 
     return {
       apply(ctx) {
         const t = L[ctx.locale] || L.en;
         const style = document.createElement("style");
         style.textContent = `
-          .mkPage { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 0 24px 16px; }
-          .mkPage .pageHead { flex: none; flex-wrap: wrap; padding-bottom: 10px; }
+          .mkPage { height: 100%; min-height: 0; overflow-y: auto; padding: 0 32px 56px; }
+          .mkPage > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
           .mkPage .headTools { display: flex; align-items: center; gap: 8px; }
-          .mkBody { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
-          .mkNotice { padding: 7px 12px; border-radius: 8px; font-size: 12px; display: flex; align-items: flex-start; gap: 8px; flex: none; }
-          .mkNotice span { flex: 1; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-          .mkNotice[data-kind="ok"] { background: color-mix(in srgb, var(--success) 10%, transparent); color: var(--success); }
-          .mkNotice[data-kind="error"] { background: color-mix(in srgb, var(--error) 8%, transparent); color: var(--error); }
-          .mkBlockHead { font-size: 12px; font-weight: 500; color: var(--label-secondary); padding: 2px 0 6px; }
-          .mkSources { display: flex; flex-direction: column; gap: 6px; }
-          .mkSource { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--layer-1); box-shadow: inset 0 0 0 0.5px var(--border-l2); font-size: 12.5px; }
-          .mkSource b { font-weight: 500; }
-          .mkSource .url { flex: 1; min-width: 0; color: var(--label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; }
-          .mkSource .count { color: var(--label-tertiary); font-size: 11.5px; }
-          .mkSource .err { color: var(--error); font-size: 11.5px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-          .mkLink { background: none; border: none; padding: 0; font-size: 12px; color: var(--info); cursor: pointer; }
-          .mkLink[data-danger] { color: var(--error); }
-          .mkAdd { display: flex; gap: 8px; align-items: center; }
-          .mkAdd .input { height: 28px; font-size: 12px; }
-          .mkAdd .name { width: 150px; flex: none; }
-          .mkAdd .url { flex: 1; min-width: 0; }
-          .mkHint { font-size: 12.5px; color: var(--label-tertiary); padding: 18px 4px; }
-          .mkToolbar { display: flex; align-items: center; gap: 8px; }
-          .mkToolbar .input { width: 240px; height: 28px; font-size: 12px; }
-          .mkToolbar .spacer { flex: 1; }
-          .mkList { display: flex; flex-direction: column; gap: 8px; }
-          .mkPlugin { display: flex; align-items: flex-start; gap: 14px; padding: 12px 14px; border-radius: 12px; background: var(--layer-1); box-shadow: inset 0 0 0 0.5px var(--border-l2); }
-          .mkPlugin .main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-          .mkPlugin .title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-          .mkPlugin .title b { font-size: 13.5px; font-weight: 600; }
-          .mkPlugin .title .ver { font-size: 12px; color: var(--label-tertiary); font-family: var(--font-mono, ui-monospace, monospace); }
-          .mkPlugin .summary { font-size: 12.5px; color: var(--label-secondary); overflow-wrap: anywhere; }
-          .mkPlugin .meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--label-tertiary); }
-          .mkTag { padding: 1px 7px; border-radius: 999px; font-size: 11px; background: var(--layer-2); color: var(--label-secondary); box-shadow: inset 0 0 0 0.5px var(--border-l2); }
-          .mkTag[data-kind="ok"] { color: var(--success); }
-          .mkTag[data-kind="info"] { color: var(--info); }
-          .mkTag[data-kind="error"] { color: var(--error); }
-          .mkPlugin .why { font-size: 11.5px; color: var(--error); white-space: pre-wrap; overflow-wrap: anywhere; }
-          .mkPlugin .act { flex: none; }
+          .mkPage .headTools .btn .ico { width: 14px; height: 14px; }
+          .mkPage .headTools .n { margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--selector); font-size: 11px; line-height: 16px; color: var(--label-secondary); }
+          .mkBar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 0 12px; background: var(--bg-base); }
+          .mkSearch { position: relative; flex: 1 1 260px; max-width: 420px; }
+          .mkSearch .ico { position: absolute; left: 12px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--label-tertiary); pointer-events: none; }
+          .mkSearch .input { width: 100%; height: 36px; padding-left: 36px; border-radius: var(--r-md); font-size: 13px; }
+          .mkBar .segmented button { display: inline-flex; align-items: center; gap: 6px; }
+          .mkBar .segmented .n { font-size: 11px; color: var(--label-caption); }
+          .mkBar .spacer { flex: 1; }
+          .mkBar .stat { font-size: 12px; color: var(--label-tertiary); white-space: nowrap; }
+          .mkPicker { height: 36px; padding: 0 30px 0 12px; border: none; border-radius: var(--r-md); background: var(--selector); color: var(--label-primary); font-size: 13px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px; background-size: 5px 5px; background-repeat: no-repeat; }
+          .mkWarn { display: flex; align-items: flex-start; gap: 8px; margin: 0 auto 10px; padding: 9px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--label-secondary); font-size: 12.5px; line-height: 18px; }
+          .mkWarn .ico { color: var(--warn); margin-top: 1px; }
+          .mkWarn span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+          .mkLink { background: none; border: none; padding: 0; font: inherit; font-size: 12.5px; color: var(--link); cursor: pointer; text-decoration: none; }
+          .mkLink:hover { text-decoration: underline; }
+          .mkGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+          .mkCard { display: flex; flex-direction: column; gap: 12px; min-height: 172px; padding: 16px; border-radius: var(--r-lg); background: var(--layer-1); box-shadow: inset 0 0 0 0.5px var(--border-l2); cursor: pointer; outline: none; transition: transform .16s var(--ease), box-shadow .16s var(--ease), background .16s var(--ease); }
+          .mkCard:hover, .mkCard:focus-visible { transform: translateY(-2px); background: var(--layer-2); box-shadow: inset 0 0 0 0.5px var(--border-l3), 0 10px 28px -14px rgba(0, 0, 0, 0.35); }
+          .mkCard:focus-visible { box-shadow: inset 0 0 0 1.5px var(--info); }
+          .mkCard header { display: flex; align-items: center; gap: 12px; }
+          .mkCard .who { flex: 1; min-width: 0; }
+          .mkCard .name { font-size: 14.5px; line-height: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .mkCard .by { margin-top: 1px; font-size: 12px; line-height: 16px; color: var(--label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .mkCard .sum { flex: 1; margin: 0; font-size: 13px; line-height: 20px; color: var(--label-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+          .mkCard footer { display: flex; align-items: center; gap: 6px; min-width: 0; }
+          .mkCard footer .spacer { flex: 1; }
+          .mkAvatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, hsl(var(--mk-h) 72% 60%), hsl(calc(var(--mk-h) + 42) 66% 46%)); color: #fff; font-size: 15px; font-weight: 600; letter-spacing: .02em; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25); }
+          .mkAvatar.lg { width: 56px; height: 56px; border-radius: 16px; font-size: 20px; }
+          .mkVer { font-family: var(--mono); font-size: 11.5px; color: var(--label-tertiary); white-space: nowrap; }
+          .mkChip { max-width: 120px; padding: 2px 8px; border-radius: 999px; background: var(--selector); color: var(--label-secondary); font-size: 11px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .mkBadge { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11px; line-height: 16px; font-weight: 500; white-space: nowrap; }
+          .mkBadge .ico { width: 11px; height: 11px; stroke-width: 2; }
+          .mkBadge[data-kind="ok"] { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
+          .mkBadge[data-kind="info"] { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
+          .mkBadge[data-kind="error"] { background: color-mix(in srgb, var(--error) 13%, transparent); color: var(--error); }
+          .mkAct { flex: none; min-width: 64px; }
+          .mkAct .ico { width: 13px; height: 13px; }
+          .mkAct.quiet { color: var(--label-tertiary); }
+          .mkSkel { pointer-events: none; }
+          .mkSkel i { display: block; border-radius: 8px; background: var(--selector); animation: mkPulse 1.3s ease-in-out infinite; }
+          @keyframes mkPulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+          .mkEmpty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 72px 16px; text-align: center; }
+          .mkEmpty .tile { display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; margin-bottom: 10px; border-radius: 16px; background: var(--layer-2); box-shadow: inset 0 0 0 0.5px var(--border-l2); color: var(--label-secondary); }
+          .mkEmpty .tile .ico { width: 24px; height: 24px; }
+          .mkEmpty b { font-size: 15px; font-weight: 600; }
+          .mkEmpty p { max-width: 420px; margin: 0 0 12px; font-size: 13px; line-height: 20px; color: var(--label-secondary); }
+          .mkModal .modalCard { width: min(880px, 100%); max-height: min(86vh, 760px); }
+          .mkModal.narrow .modalCard { width: min(600px, 100%); }
+          .mkDHead { display: flex; align-items: center; gap: 16px; padding: 24px 24px 18px; border-bottom: 0.5px solid var(--border-l2); }
+          .mkDHead .who { flex: 1; min-width: 0; }
+          .mkDHead h2 { margin: 0; font-size: 18px; line-height: 26px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .mkDHead .by { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; font-size: 12.5px; color: var(--label-tertiary); }
+          .mkDBody { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 260px; }
+          .mkDMain { min-width: 0; overflow-y: auto; padding: 18px 24px 24px; }
+          .mkDMain .lead { margin: 0 0 14px; font-size: 14px; line-height: 22px; color: var(--label-secondary); }
+          .mkDMain .md { font-size: 13.5px; line-height: 22px; }
+          .mkDMain .md h1 { font-size: 17px; } .mkDMain .md h2 { font-size: 15px; } .mkDMain .md table { font-size: 12.5px; }
+          .mkAlert { margin: 0 0 14px; padding: 10px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--error) 9%, transparent); color: var(--error); font-size: 12.5px; line-height: 19px; }
+          .mkAlert b { display: block; margin-bottom: 2px; font-weight: 600; }
+          .mkAlert code { font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; }
+          .mkDSide { overflow-y: auto; padding: 18px 20px 24px; border-left: 0.5px solid var(--border-l2); background: var(--layer-1); display: flex; flex-direction: column; gap: 16px; }
+          .mkField > label { display: block; margin-bottom: 5px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--label-caption); }
+          .mkField .val { font-size: 12.5px; line-height: 18px; color: var(--label-primary); overflow-wrap: anywhere; }
+          .mkField .mono { font-family: var(--mono); font-size: 11.5px; color: var(--label-secondary); }
+          .mkField .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+          .mkField .row { display: flex; gap: 6px; align-items: center; }
+          .mkField .mkPicker { flex: 1; min-width: 0; height: 30px; font-size: 12px; font-family: var(--mono); background-position: calc(100% - 14px) 13px, calc(100% - 9px) 13px; }
+          .mkField ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+          .mkSrcRow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--layer-1); box-shadow: inset 0 0 0 0.5px var(--border-l2); margin: 0 4px 8px; }
+          .mkSrcRow .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+          .mkSrcRow .dot[data-bad] { background: var(--error); }
+          .mkSrcRow .txt { flex: 1; min-width: 0; }
+          .mkSrcRow .txt b { display: block; font-size: 13px; font-weight: 500; }
+          .mkSrcRow .txt span { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+          .mkSrcRow .txt em { display: block; margin-top: 2px; font-style: normal; font-size: 11.5px; color: var(--error); overflow-wrap: anywhere; }
+          .mkSrcRow .meta { flex: none; font-size: 11.5px; color: var(--label-tertiary); }
+          .mkSrcAdd { display: grid; grid-template-columns: 140px minmax(0, 1fr) auto; gap: 8px; margin: 12px 4px 4px; }
+          .mkSrcAdd .input { margin: 0; width: 100%; height: 34px; font-size: 12.5px; }
+          .mkSrcAdd .btn { height: 34px; }
+          .mkErrText { margin: 6px 4px 10px; padding: 10px 12px; max-height: 320px; overflow: auto; border-radius: var(--r-md); background: var(--code-block); font-family: var(--mono); font-size: 11.5px; line-height: 17px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--label-secondary); }
+          @media (max-width: 760px) { .mkDBody { grid-template-columns: 1fr; overflow-y: auto; } .mkDSide { border-left: none; border-top: 0.5px solid var(--border-l2); } .mkDMain, .mkDSide { overflow: visible; } }
         `;
         document.head.append(style);
         ctx.effect(() => style.remove());
 
+        function overlay(cls) {
+          const card = h("div", { class: "modalCard", role: "dialog", "aria-modal": "true" });
+          const el = h("div", { class: "modal mkModal" + (cls ? " " + cls : "") }, card);
+          const close = () => { el.remove(); document.removeEventListener("keydown", onKey, true); };
+          const onKey = (e) => { if (e.key === "Escape") close(); };
+          el.addEventListener("mousedown", (e) => { if (e.target === el) close(); });
+          document.addEventListener("keydown", onKey, true);
+          document.body.append(el);
+          return { card, close };
+        }
+        function showError(text) {
+          const { card, close } = overlay("narrow");
+          card.append(h("div", { class: "modalHead" }, t.failed), h("div", { class: "modalBody" }, h("div", { class: "mkErrText" }, text)),
+            h("div", { class: "modalFoot" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary", onClick: close }, t.close)));
+        }
+
         function page(root) {
           root.className = "mkPage";
           let alive = true;
-          const st = { catalog: null, loading: false, notice: null, query: "", busy: null, name: "", url: "" };
-          const setNotice = (kind, text) => { st.notice = text ? { kind, text } : null; render(); };
-          const fail = (err) => setNotice("error", err && err.message ? err.message : String(err));
+          const st = { catalog: null, loading: true, query: "", tab: "all", source: "", busy: null };
+          const listeners = new Set();  // open dialogs redraw with the page
+          const changed = () => { draw(); for (const fn of listeners) fn(); };
+          const fail = (err) => showError(err && err.message ? err.message : String(err));
+          const plugins = () => (st.catalog ? st.catalog.plugins : []);
+          const sources = () => (st.catalog ? st.catalog.sources : []);
 
           async function load(refresh) {
-            st.loading = true; render();
+            st.loading = true; changed();
             try { const data = await call(refresh ? "?refresh=true" : ""); if (alive) st.catalog = data; }
             catch (err) { if (alive) fail(err); }
-            st.loading = false; render();
+            st.loading = false; changed();
           }
-          async function saveSources(sources) {
-            st.loading = true; render();
-            try { st.catalog = await call("/sources", { method: "PUT", body: JSON.stringify({ sources }) }); st.name = ""; st.url = ""; st.notice = null; }
-            catch (err) { fail(err); }
-            st.loading = false; render();
-          }
-          const current = () => (st.catalog ? st.catalog.sources.map((s) => ({ name: s.name, url: s.url })) : []);
-          function addSource() {
-            const name = st.name.trim(), url = st.url.trim();
-            if (!name || !url) return;
-            saveSources([...current().filter((s) => s.name !== name), { name, url }]);
-          }
-          function removeSource(name) {
-            if (!window.confirm(t.removeConfirm(name))) return;
-            saveSources(current().filter((s) => s.name !== name));
-          }
-          async function install(plugin) {
-            st.busy = `${plugin.source}/${plugin.name}`; render();
-            try {
-              const result = await call("/install", { method: "POST", body: JSON.stringify({ source: plugin.source, name: plugin.name }) });
-              const label = `${result.dist || plugin.name} ${result.version || ""}`.trim();
-              st.notice = { kind: "ok", text: result.application === "restart-scheduled" ? t.restartScheduled(label) : t.savedRestartRequired(label) };
-            } catch (err) { fail(err); st.busy = null; render(); return; }
-            st.busy = null; render();
-            reload(20);
-          }
-          // After an install the harness restarts: the catalog is read again once it answers.
-          async function reload(attempts) {
+          async function reload(attempts) {  // after an install the harness restarts: read again once it answers
             for (let i = 0; alive && i < attempts; i += 1) {
-              try { const data = await call(""); if (alive) { st.catalog = data; render(); } return; }
+              try { const data = await call(""); if (alive) { st.catalog = data; changed(); } return; }
               catch { await new Promise((resolve) => setTimeout(resolve, 1500)); }
             }
           }
+          async function saveSources(next) {
+            st.loading = true; changed();
+            let ok = true;
+            try { st.catalog = await call("/sources", { method: "PUT", body: JSON.stringify({ sources: next }) }); }
+            catch (err) { ok = false; fail(err); }
+            st.loading = false; changed();
+            return ok;
+          }
+          async function install(p, version) {
+            st.busy = keyOf(p); changed();
+            try {
+              const result = await call("/install", { method: "POST", body: JSON.stringify({ source: p.source, name: p.name, version: version || null }) });
+              const label = `${result.dist || p.name} ${result.version || ""}`.trim();
+              toast(result.application === "restart-scheduled" ? t.restartScheduled(label) : t.savedRestartRequired(label));
+            } catch (err) { st.busy = null; changed(); fail(err); return; }
+            st.busy = null; changed();
+            reload(20);
+          }
 
-          function sourcesBlock() {
-            const rows = (st.catalog ? st.catalog.sources : []).map((s) => h("div", { class: "mkSource" },
-              h("b", null, s.name), h("span", { class: "url", title: s.url }, s.url),
-              s.error ? h("span", { class: "err", title: s.error }, `${t.sourceError}: ${s.error}`) : h("span", { class: "count" }, t.plugins(s.plugins) + (s.problems.length ? ` · ${t.problems(s.problems.length)}` : "")),
-              h("button", { type: "button", class: "mkLink", "data-danger": "", onClick: () => removeSource(s.name) }, t.remove)));
-            const name = h("input", { class: "input name", placeholder: t.sourceName, value: st.name, onInput: (e) => { st.name = e.target.value; } });
-            const url = h("input", { class: "input url", placeholder: t.sourceUrl, value: st.url, onInput: (e) => { st.url = e.target.value; } });
-            const form = h("form", { class: "mkAdd", onSubmit: (e) => { e.preventDefault(); addSource(); } }, name, url, h("button", { type: "submit", class: "btn outline sm", disabled: st.loading ? "" : null }, t.addSource));
-            return h("section", null, h("div", { class: "mkBlockHead" }, t.sources), h("div", { class: "mkSources" }, ...rows, form));
+          // ---- pieces shared by the cards and the plugin's dialog
+          const elsewhere = (p) => Boolean(p.installed) && p.installed_from !== p.source;
+          const originOf = (p) => (p.installed_from === "directory" ? t.directory : p.installed_from || t.defaultIndex);
+          function badge(p) {
+            if (p.incompatible.length) return h("span", { class: "mkBadge", "data-kind": "error" }, ico("alert"), t.badgeIncompatible);
+            if (p.update) return h("span", { class: "mkBadge", "data-kind": "info" }, ico("arrow-up"), t.badgeUpdate);
+            if (p.installed) return h("span", { class: "mkBadge", "data-kind": "ok" }, ico("check"), t.badgeInstalled);
+            return null;
           }
-          function pluginRow(p) {
-            const busy = st.busy === `${p.source}/${p.name}`;
-            const elsewhere = p.installed && p.installed_from !== p.source;
-            const state = p.update ? h("span", { class: "mkTag", "data-kind": "info" }, t.updateTag(p.installed, p.version))
-              : p.installed ? h("span", { class: "mkTag", "data-kind": "ok" }, t.installedTag(p.installed)) : null;
-            const label = busy ? t.installing : p.update ? t.update : p.installed && !elsewhere ? t.installed : t.install;
-            const blocked = p.incompatible.length > 0 || (p.installed && !p.update && !elsewhere);
-            return h("div", { class: "mkPlugin" },
-              h("div", { class: "main" },
-                h("div", { class: "title" }, h("b", null, p.name), h("span", { class: "ver" }, p.version), state,
-                  p.incompatible.length ? h("span", { class: "mkTag", "data-kind": "error" }, t.incompatible) : null),
-                p.summary ? h("div", { class: "summary" }, p.summary) : null,
-                h("div", { class: "meta" }, h("span", null, t.from(p.source)), ...p.bundles.map((b) => h("span", { class: "mkTag" }, `${t.bundles}: ${b}`)),
-                  elsewhere ? h("span", null, t.otherSource(p.installed_from === "directory" ? t.directory : p.installed_from || "PyPI")) : null,
-                  p.homepage ? h("a", { class: "mkLink", href: p.homepage, target: "_blank", rel: "noreferrer" }, t.homepage) : null),
-                p.incompatible.length ? h("div", { class: "why" }, p.incompatible.join("\n")) : null),
-              h("div", { class: "act" }, h("button", { type: "button", class: p.update || !p.installed ? "btn primary sm" : "btn outline sm", disabled: blocked || st.busy ? "" : null, onClick: () => install(p) }, label)));
+          function action(p, size) {
+            const busy = st.busy === keyOf(p);
+            const idle = p.installed && !p.update && !elsewhere(p);
+            const label = busy ? t.working : p.update ? t.update : idle ? t.installed : elsewhere(p) ? t.reinstallHere : t.install;
+            const cls = `btn ${idle ? "outline quiet" : "primary"} ${size || "sm"} mkAct`;
+            return h("button", { type: "button", class: cls, disabled: Boolean(p.incompatible.length) || idle || Boolean(st.busy), onClick: (e) => { e.stopPropagation(); install(p); } },
+              busy ? ico("spinner", "ico spin") : idle ? ico("check") : null, label);
           }
-          function pluginsBlock() {
-            if (!st.catalog) return h("div", { class: "mkHint" }, st.loading ? t.loading : "");
-            if (!st.catalog.sources.length) return h("div", { class: "mkHint" }, t.noSources);
+
+          // ---- the plugin's dialog
+          function openPlugin(key) {
+            const { card, close } = overlay();
+            const field = (label, ...value) => h("div", { class: "mkField" }, h("label", null, label), ...value);
+            let picked = null;
+            const redraw = () => {
+              const p = plugins().find((x) => keyOf(x) === key);
+              if (!p) { close(); listeners.delete(redraw); return; }
+              if (picked === null || !p.versions.includes(picked)) picked = p.version;
+              const versions = h("select", { class: "mkPicker", onChange: (e) => { picked = e.target.value; redraw(); } }, p.versions.map((v) => h("option", { value: v, selected: v === picked }, v)));
+              const other = picked !== p.version || (p.installed && picked !== p.installed && !p.update);
+              const about = h("div", { class: "md" });
+              about.innerHTML = p.description ? markdown(p.description) : "";
+              const src = sources().find((s) => s.name === p.source);
+              card.replaceChildren(
+                h("div", { class: "mkDHead" }, avatar(p.name, "lg"),
+                  h("div", { class: "who" }, h("h2", null, p.name), h("div", { class: "by" }, h("span", { class: "mkVer" }, "v" + p.version), p.author ? h("span", null, p.author) : null, badge(p))),
+                  action(p, "md"), h("button", { type: "button", class: "iconButton", title: t.close, onClick: () => { listeners.delete(redraw); close(); } }, ico("x"))),
+                h("div", { class: "mkDBody" },
+                  h("div", { class: "mkDMain" },
+                    p.incompatible.length ? h("div", { class: "mkAlert" }, h("b", null, t.incompatibleTitle), ...p.incompatible.map((line) => h("div", null, h("code", null, line)))) : null,
+                    p.description ? about : h("p", { class: "lead" }, p.summary || t.noSummary)),
+                  h("aside", { class: "mkDSide" },
+                    field(t.status, h("div", { class: "val" }, p.installed ? t.installedAs(p.installed, originOf(p)) : t.notInstalled)),
+                    field(t.version, h("div", { class: "row" }, versions, other && picked !== p.installed ? h("button", { type: "button", class: "btn outline sm", disabled: Boolean(st.busy) || Boolean(p.incompatible.length), onClick: () => install(p, picked) }, t.installVersion) : null)),
+                    field(t.bundle, h("div", { class: "chips" }, p.bundles.map((b) => h("span", { class: "mkChip" }, b)))),
+                    field(t.source, h("div", { class: "val" }, p.source), src ? h("div", { class: "val mono" }, src.url) : null),
+                    field(t.requires, p.requires.length ? h("ul", null, p.requires.map((r) => h("li", { class: "val mono" }, r))) : h("div", { class: "val" }, t.noDeps)),
+                    p.requires_python ? field(t.python, h("div", { class: "val mono" }, p.requires_python)) : null,
+                    p.license ? field(t.license, h("div", { class: "val" }, p.license)) : null,
+                    p.keywords.length ? field(t.keywords, h("div", { class: "chips" }, p.keywords.map((k) => h("span", { class: "mkChip" }, k)))) : null,
+                    p.homepage ? field(t.homepage, h("a", { class: "mkLink", href: p.homepage, target: "_blank", rel: "noreferrer" }, p.homepage.replace(/^https?:\/\//, ""))) : null)));
+            };
+            listeners.add(redraw);
+            redraw();
+          }
+
+          // ---- the sources dialog
+          function openSources() {
+            const { card, close } = overlay("narrow");
+            const form = { name: "", url: "" };
+            const current = () => sources().map((s) => ({ name: s.name, url: s.url }));
+            const finish = () => { listeners.delete(redraw); close(); };
+            async function add() {
+              const name = form.name.trim(), url = form.url.trim();
+              if (!name || !url) return;
+              if (await saveSources([...current().filter((s) => s.name !== name), { name, url }])) { form.name = ""; form.url = ""; redraw(); }
+            }
+            async function remove(name) {
+              if (await confirmDialog(t.removeConfirm(name), t.remove, t.removeTitle)) saveSources(current().filter((s) => s.name !== name));
+            }
+            const redraw = () => {
+              const rows = sources().map((s) => h("div", { class: "mkSrcRow" }, h("span", { class: "dot", "data-bad": s.error ? "" : null }),
+                h("div", { class: "txt" }, h("b", null, s.name), h("span", { title: s.url }, s.url), s.error ? h("em", null, s.error) : null),
+                h("span", { class: "meta" }, s.error ? t.unreachable : t.plugins(s.plugins)),
+                h("button", { type: "button", class: "iconButton", title: t.remove, onClick: () => remove(s.name) }, ico("trash"))));
+              const name = h("input", { class: "input", placeholder: t.sourceName, value: form.name, onInput: (e) => { form.name = e.target.value; } });
+              const url = h("input", { class: "input", placeholder: t.sourceUrl, value: form.url, onInput: (e) => { form.url = e.target.value; } });
+              card.replaceChildren(h("div", { class: "modalHead" }, t.sourcesTitle),
+                h("div", { class: "modalBody" }, h("p", null, t.sourcesText), ...(rows.length ? rows : [h("p", null, t.noSourcesYet)]),
+                  h("form", { class: "mkSrcAdd", onSubmit: (e) => { e.preventDefault(); add(); } }, name, url, h("button", { type: "submit", class: "btn outline", disabled: st.loading }, st.loading ? ico("spinner", "ico spin") : ico("plus"), t.add))),
+                h("div", { class: "modalFoot" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary", onClick: finish }, t.done)));
+            };
+            listeners.add(redraw);
+            redraw();
+          }
+
+          // ---- the page: a head and a toolbar that stay, a body that is drawn again
+          const search = h("input", { class: "input", type: "search", placeholder: t.search, onInput: (e) => { st.query = e.target.value; drawBody(); } });
+          const sourcesButton = h("button", { type: "button", class: "btn outline sm", onClick: openSources });
+          const tabs = h("div", { class: "segmented", role: "tablist" });
+          const picker = h("select", { class: "mkPicker", onChange: (e) => { st.source = e.target.value; drawBody(); } });
+          const stat = h("span", { class: "stat" });
+          const body = h("div", null);
+          root.replaceChildren(
+            h("div", { class: "pageHead" }, h("div", null, h("h1", { class: "pageTitle" }, t.entry), h("p", { class: "pageIntro" }, t.intro)),
+              h("div", { class: "headTools" }, sourcesButton, h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: () => load(true) }, ico("refresh")))),
+            h("div", { class: "mkBar" }, h("div", { class: "mkSearch" }, ico("search"), search), tabs, picker, h("span", { class: "spacer" }), stat),
+            body);
+
+          function visible() {
             const q = st.query.trim().toLowerCase();
-            const all = st.catalog.plugins;
-            const shown = q ? all.filter((p) => `${p.name} ${p.summary} ${p.bundles.join(" ")}`.toLowerCase().includes(q)) : all;
-            const search = h("input", { class: "input", type: "search", placeholder: t.search, value: st.query, onInput: (e) => { st.query = e.target.value; const pos = e.target.selectionStart; render(); const again = root.querySelector(".mkToolbar input"); if (again) { again.focus(); again.setSelectionRange(pos, pos); } } });
-            const list = shown.length ? shown.map(pluginRow) : [h("div", { class: "mkHint" }, all.length ? t.noMatch : t.empty)];
-            return h("section", null, h("div", { class: "mkToolbar" }, search, h("span", { class: "spacer" }), st.loading ? h("span", { class: "mkHint", style: { padding: "0" } }, t.loading) : null), h("div", { class: "mkList", style: { marginTop: "10px" } }, ...list));
+            return plugins().filter((p) => (!st.source || p.source === st.source)
+              && (st.tab === "all" || (st.tab === "installed" ? Boolean(p.installed) : p.update))
+              && (!q || `${p.name} ${p.summary} ${p.bundles.join(" ")} ${p.keywords.join(" ")} ${p.author || ""}`.toLowerCase().includes(q)));
           }
-          function render() {
+          function empty(tile, title, text, button) {
+            return h("div", { class: "mkEmpty" }, h("div", { class: "tile" }, ico(tile)), h("b", null, title), h("p", null, text), button || null);
+          }
+          function cardOf(p) {
+            const open = () => openPlugin(keyOf(p));
+            return h("article", { class: "mkCard", tabindex: "0", role: "button", "aria-label": p.name, onClick: open, onKeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } } },
+              h("header", null, avatar(p.name), h("div", { class: "who" }, h("div", { class: "name", title: p.name }, p.name), h("div", { class: "by" }, [p.author, t.from(p.source)].filter(Boolean).join(" · ")))),
+              h("p", { class: "sum" }, p.summary || t.noSummary),
+              h("footer", null, p.incompatible.length ? badge(p) : null, h("span", { class: "mkVer" }, p.update ? `v${p.installed} → v${p.version}` : "v" + p.version), h("span", { class: "spacer" }), action(p)));
+          }
+          function skeleton() {
+            const bar = (w, ht) => h("i", { style: { width: w, height: ht } });
+            return h("div", { class: "mkGrid" }, Array.from({ length: 6 }, () => h("div", { class: "mkCard mkSkel" }, h("header", null, bar("42px", "42px"), h("div", { class: "who", style: { display: "flex", flexDirection: "column", gap: "6px" } }, bar("60%", "14px"), bar("40%", "10px"))), bar("100%", "12px"), bar("75%", "12px"), h("footer", null, bar("56px", "12px"), h("span", { class: "spacer" }), bar("64px", "28px")))));
+          }
+          function drawBody() {
+            const all = plugins();
+            const parts = [];
+            for (const s of sources()) {
+              const text = s.error ? t.sourceFailed(s.name, s.error) : s.problems.length ? t.sourceProblems(s.name, s.problems.length) : null;
+              if (text) parts.push(h("div", { class: "mkWarn" }, ico("alert"), h("span", { title: s.problems.join("\n") }, text), h("button", { type: "button", class: "mkLink", onClick: openSources }, t.manageSources)));
+            }
+            if (!st.catalog) parts.push(skeleton());
+            else if (!sources().length) parts.push(empty("box", t.emptyTitle, t.emptyText, h("button", { type: "button", class: "btn primary", onClick: openSources }, ico("plus"), t.addSource)));
+            else if (!all.length) parts.push(empty("box", t.noPluginsTitle, t.noPluginsText));
+            else {
+              const shown = visible(), plain = !st.query.trim() && !st.source;
+              if (shown.length) parts.push(h("div", { class: "mkGrid" }, shown.map(cardOf)));
+              else if (plain && st.tab === "updates") parts.push(empty("check", t.upToDateTitle, t.upToDateText));
+              else if (plain && st.tab === "installed") parts.push(empty("box", t.noneInstalledTitle, t.noneInstalledText));
+              else parts.push(empty("search", t.noMatchTitle, t.noMatchText));
+            }
+            body.replaceChildren(...parts);
+          }
+          function draw() {
             if (!alive) return;
-            const head = h("div", { class: "pageHead" }, h("div", null, h("h1", { class: "pageTitle" }, t.entry), h("p", { class: "pageIntro" }, t.intro)),
-              h("div", { class: "headTools" }, h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: () => load(true) }, ico("refresh"))));
-            const parts = [head];
-            if (st.notice) parts.push(h("div", { class: "mkNotice", "data-kind": st.notice.kind }, h("span", null, st.notice.text), h("button", { type: "button", class: "iconButton sm", onClick: () => setNotice(null) }, ico("x"))));
-            parts.push(h("div", { class: "mkBody" }, sourcesBlock(), pluginsBlock()));
-            root.replaceChildren(...parts);
+            const all = plugins(), count = { all: all.length, installed: all.filter((p) => p.installed).length, updates: all.filter((p) => p.update).length };
+            sourcesButton.replaceChildren(ico("database"), t.manageSources, h("span", { class: "n" }, String(sources().length)));
+            tabs.replaceChildren(...[["all", t.all], ["installed", t.installedTab], ["updates", t.updatesTab]].map(([id, label]) => h("button", { type: "button", role: "tab", "aria-pressed": String(st.tab === id), onClick: () => { st.tab = id; draw(); } }, label, h("span", { class: "n" }, String(count[id])))));
+            picker.hidden = sources().length < 2;
+            if (!sources().some((s) => s.name === st.source)) st.source = "";
+            picker.replaceChildren(h("option", { value: "" }, t.allSources), ...sources().map((s) => h("option", { value: s.name, selected: s.name === st.source }, s.name)));
+            stat.textContent = st.loading && st.catalog ? "…" : all.length ? [t.count(all.length), count.updates ? t.updates(count.updates) : null].filter(Boolean).join(" · ") : "";
+            tabs.hidden = !all.length; search.parentElement.hidden = !all.length;
+            drawBody();
           }
-          render(); load(false);
-          return () => { alive = false; };
+          draw(); load(false);
+          return () => { alive = false; listeners.clear(); };
         }
 
         ctx.slots.register({ slot: "sidebar.panellist", id: "market", label: t.entry, icon: "box", description: t.intro, order: 35 });

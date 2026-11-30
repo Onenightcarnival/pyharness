@@ -17,6 +17,18 @@ from .index import LIMITS, Index, MarketError, describe_wheel, latest_wheels
 from .routes import build_router
 
 ENTRY = "market"  # id of this plugin's entry: where the sources are saved
+LISTED = (  # of describe_wheel: what a listing carries
+    "name",
+    "summary",
+    "description",
+    "homepage",
+    "author",
+    "license",
+    "keywords",
+    "requires_python",
+    "bundles",
+    "requires",
+)
 
 
 class MarketService(Service):
@@ -130,7 +142,7 @@ class MarketService(Service):
                 info = self._wheels[key]
                 if not info["bundles"]:
                     return None
-                listed = {k: info[k] for k in ("name", "summary", "homepage", "author", "bundles", "requires")}
+                listed = {k: info[k] for k in LISTED}
                 return {
                     **listed,
                     "version": str(version),
