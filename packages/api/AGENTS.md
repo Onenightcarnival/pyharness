@@ -42,7 +42,7 @@
 | 方法 | 路径 | 请求 | 应答 | 处理函数 |
 |---|---|---|---|---|
 | GET | `/health` | | generation、重启状态、模型、工作区 | `health` |
-| GET | `/plugins` | | Loader 条目、已安装的 bundle | `plugins` |
+| GET | `/plugins` | | Loader 条目、已安装的 bundle（用户 bundle 带 `origin`） | `plugins` |
 | POST | `/plugins/install` | `{"path"}` | 安装一个 bundle 目录；排定重启 | `install_plugin` |
 | POST | `/plugins/install` | `{"package", "index_url"?}` | 安装一个 PyPI 包；排定重启 | `install_plugin` |
 | PUT | `/plugins/bundles/{name}` | `{"enabled"}` | 启用或停用一个安装在 profile 中的或可选的 bundle | `toggle_bundle` |

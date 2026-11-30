@@ -179,6 +179,17 @@ bundle 的两种来源：
 | harness 自身（`base`） | `environment` | 始终启用：`set_bundle_enabled(name, False)` 抛 `ConfigError`；不可卸载 |
 | 装进 profile 的包：项目里 harness 之外的依赖 | `profile` | `profile.yaml` 的 `bundles` 列表；可卸载 |
 
+`installed_bundles()` 的 `origin`：装进 profile 的包在项目里的声明方式。
+
+| `origin` | 声明 |
+|---|---|
+| `index:<名称>` | 钉在该索引上：一个市场源 |
+| `directory` | 本地目录构建出的 wheel |
+| `default` | 两者都不是：uv 配置的索引 |
+| `None` | harness 自身的 bundle |
+
+`activate_site()` 在环境切换时丢弃从旧环境导入的模块：旧环境会被清理，留下的模块指向不存在的文件。
+
 profile 模板（`pyh init --template`，`config.toml` 的 `profile.TEMPLATES`）：
 
 | 模板 | `bundles` | profile patch |
@@ -308,6 +319,8 @@ CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 | 构建环境 | 某个包装不上 | `install` |
 | bundle | 分发包没有 `pyxis_harness.bundles` 入口点 | `install` |
 | 预检 | 出现新的失败 | `preflight` |
+
+`rejection(result)`：被拒绝的原因合成一段文字，`error`，或预检中各条失败（每行一条）；API 把它作为 422 的 `detail`。
 
 last-known-good 与快照是同一组文件：启动失败时 supervisor 恢复的包括 harness 的版本与装进 profile 的包。
 

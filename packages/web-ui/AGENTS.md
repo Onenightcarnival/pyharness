@@ -95,6 +95,8 @@ window.__PyhModules__.load({
 });
 ```
 
+`require("pyxis-harness")` 给出的函数：`h`、`icon`、`esc`、`toast`、`json`、`api`、`markdown`、`copyText`、`writeClipboard`、`confirmDialog`、`confirmRestart`、`promptDialog`、`waitForRestart`、`openPanel(key)`（打开一个 `main` 槽位的页面，如 `plugins`）、`T`、`locale`。
+
 | `id` | 规则 |
 |---|---|
 | 值 | patch 条目的 id |
