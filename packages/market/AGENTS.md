@@ -71,7 +71,7 @@
 | `installed` | 装进 profile 的版本；未安装为 `null` |
 | `installed_from` | profile 把它钉在哪个索引；本地 bundle 为 `directory` |
 | `update` | 市场源有比已安装更新的版本 |
-| `incompatible` | 它对 harness 分发包的要求里，当前版本不满足的各项；为空即可安装 |
+| `incompatible` | 它对 harness 分发包的要求里，当前版本不满足的各项；为空即可安装。插件按约定声明所面向的版本线（`pyxis-harness-core>=X.Y.0,<X.(Y+1).0`）；未声明的插件此项恒为空 |
 
 ## 安装
 

@@ -39,6 +39,17 @@
 
 `pyxis-harness`（入口包）带 `base` bundle：以上插件的组合。条目 id 与配置：`packages/meta/pyxis_harness_bundle_base/bundle.yaml`。
 
+兼容范围：同一个次版本号之内的 harness 互相兼容，下一个次版本号不保证。
+
+| 项 | 契约 |
+|---|---|
+| 插件的声明 | `pyxis-harness-core>=X.Y.0,<X.(Y+1).0`：它所面向的版本线，如 `>=0.1.0,<0.2.0` |
+| 谁写入 | `plugin_manager action=template` 按当前 harness 写入；`pyxis_harness_plugin_manager.harness_line()` |
+| 安装到另一条版本线 | uv 在锁定时无解，变更被拒绝（`stage: dependencies`） |
+| 升级 harness 到另一条版本线 | `pyh upgrade` 在锁定时被拒绝，直到 profile 里的插件发布面向新版本线的版本 |
+| 未声明的插件 | 照常安装；兼容与否到预检或运行时才知道 |
+| harness 自带的包（`pydantic`、`langchain-core`、`langchain`、`fastapi`） | 不写入 `dependencies` |
+
 | bundle | 来源 | 插件页与 `/plugins` 接口 |
 |---|---|---|
 | `base` | harness 自身 | 标为「内置」；不可停用、不可卸载（409）；条目没有开关 |
@@ -150,7 +161,7 @@ class MyLoop(Service):
 
 | 部分 | 内容 |
 |---|---|
-| `pyproject.toml` | entry point `pyxis_harness.plugins`（代码）、`pyxis_harness.bundles`（bundle 文件） |
+| `pyproject.toml` | entry point `pyxis_harness.plugins`（代码）、`pyxis_harness.bundles`（bundle 文件）；`dependencies` 的第一项是它所面向的 harness 版本线 |
 | `bundle.yaml` | `title`、`description`、`patch`；`after` / `before` / `parent` 决定条目在配置树中的位置 |
 
 ```yaml
