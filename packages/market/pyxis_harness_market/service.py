@@ -12,6 +12,7 @@ from packaging.version import Version
 from pyxis_harness import Service, manage
 from pyxis_harness_launcher import normalize, read_project
 
+from .cache import WheelCache
 from .config import Config, Source
 from .index import LIMITS, Index, MarketError, describe_wheel, latest_wheels
 from .routes import build_router
@@ -29,6 +30,7 @@ LISTED = (  # of describe_wheel: what a listing carries
     "bundles",
     "requires",
 )
+DESCRIBED = (*LISTED, "version")  # of describe_wheel: what a kept entry must have
 
 
 class MarketService(Service):
@@ -43,9 +45,13 @@ class MarketService(Service):
         super().__init__(ctx, config)
         self.transport: Any = None  # httpx transport override (tests)
         self._listings: dict[str, tuple[float, dict[str, Any]]] = {}  # source name -> (read at, listing)
-        self._wheels: dict[str, dict[str, Any]] = {}  # SHA-256 or URL of a wheel -> describe_wheel
+        self._unhashed: dict[str, dict[str, Any]] = {}  # URL of a wheel whose link states no SHA-256 -> describe_wheel
+        self.wheels = WheelCache(None, DESCRIBED, LIMITS["CACHE_ENTRIES"])
 
     async def start(self) -> None:
+        profile = self._profile()
+        if profile is not None:
+            self.wheels = WheelCache(Path(profile.data) / "market" / "wheels.json", DESCRIBED, LIMITS["CACHE_ENTRIES"])
         self.ctx.on("app/ready", self._mount)
 
     def _mount(self) -> None:
@@ -111,7 +117,8 @@ class MarketService(Service):
     # ------------------------------------------------------------------ listing
     async def listing(self, source: Source, *, refresh: bool = False) -> dict[str, Any]:
         """
-        Plugins of one source: ``{"plugins", "problems"}``; kept for ``TTL`` seconds.
+        Plugins of one source: ``{"plugins", "problems"}``; kept for ``TTL`` seconds. A wheel is read once: what it
+        says about itself is kept by its SHA-256 (:class:`WheelCache`), across generations.
 
         | project of the index                          | listed |
         |-----------------------------------------------|--------|
@@ -136,10 +143,13 @@ class MarketService(Service):
                     if not wheels:
                         return None
                     version, file = wheels[0]
-                    key = file.sha256 or file.url
-                    if key not in self._wheels:
-                        self._wheels[key] = describe_wheel(await index.wheel(client, file))
-                info = self._wheels[key]
+                    info = self.wheels.get(file.sha256) if file.sha256 else self._unhashed.get(file.url)
+                    if info is None:
+                        info = describe_wheel(await index.wheel(client, file))
+                        if file.sha256:
+                            self.wheels.put(file.sha256, info)
+                        else:
+                            self._unhashed[file.url] = info
                 if not info["bundles"]:
                     return None
                 listed = {k: info[k] for k in LISTED}
@@ -158,6 +168,7 @@ class MarketService(Service):
                 listing["problems"].append(f"{project}: {type(result).__name__}: {result}")
             elif result is not None:
                 listing["plugins"].append(result)
+        self.wheels.flush()
         self._listings[source.name] = (time.monotonic(), listing)
         return listing
 
