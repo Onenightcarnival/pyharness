@@ -38,6 +38,7 @@ dependencies = [
     "pyxis-harness-terminal==0.1.1.dev9",
     "pyxis-harness-inspect==0.1.1.dev9",
     "pyxis-harness-plugin-manager==0.1.1.dev9",
+    "pyxis-harness-market==0.1.1.dev9",
     "pyxis-harness-memory==0.1.1.dev9",
     "pyxis-harness-rdb==0.1.1.dev9",
     "pyxis-harness-s3==0.1.1.dev9",

@@ -5,7 +5,7 @@ description: "Use when designing, reviewing, writing, installing, enabling, disa
 
 # Persistent harness plugins
 
-A plugin is a Python distribution installed into the current profile with `plugin_manager action=install_bundle`. The change affects every session of the profile and survives restarts. Profile files (`profile.yaml`, `harness.patch.yaml`, `site/`) change only through `plugin_manager`; a hand-made write there is denied by the file tools.
+A plugin is a Python distribution installed into the current profile with `plugin_manager action=install_bundle`. The change affects every session of the profile and survives restarts. Profile files (`profile.yaml`, `harness.patch.yaml`, `pyproject.toml`, `uv.lock`) change only through `plugin_manager`; a hand-made write there is denied by the file tools.
 
 Every mutating `plugin_manager` action waits for the user's approval; `list` and `template` do not. Call mutating actions only when their result decides the next step.
 
@@ -27,7 +27,7 @@ Read the references below and inspect the proposed or existing plugin against th
 
 ## Install a published plugin
 
-`plugin_manager action=install_bundle target=<package requirement>` (for example `pyh-example` or `pyh-example==0.1.0`) installs a bundle from PyPI with its dependencies, then preflights like a directory install. The package must declare a `pyxis_harness.bundles` entry point; otherwise the install is rejected and rolled back.
+`plugin_manager action=market` lists the plugins of the profile's market sources (private package indexes): name, version, whether it is installed, whether an update exists. `plugin_manager action=install_bundle target=<package requirement>` (for example `pyh-example` or `pyh-example==0.1.0`) installs a bundle with its dependencies — from the market source that lists it, otherwise from PyPI — then preflights like a directory install. The package must declare a `pyxis_harness.bundles` entry point; otherwise the install is rejected and rolled back.
 
 ## Enable, disable, configure a shipped plugin
 

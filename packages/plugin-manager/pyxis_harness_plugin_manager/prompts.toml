@@ -43,8 +43,10 @@ Plugins and bundles of this harness profile.
 
 action                                              effect
 list                                                entries with state; installed bundles
+market [target=<words>]                             plugins of the market sources: version, installed, update
 template target=<name> [variant=basic|tool-and-route|ui-panel] starter bundle files; variant default basic
-install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>) or PyPI
+install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>), a market
+                                                    source that lists the package, or PyPI
 uninstall_bundle target=<bundle>                    remove an installed bundle
 set_bundle_enabled target=<bundle> enabled=<bool>   enable or disable a bundle
 set_plugin_enabled target=<entry id> enabled=<bool> enable or disable an entry

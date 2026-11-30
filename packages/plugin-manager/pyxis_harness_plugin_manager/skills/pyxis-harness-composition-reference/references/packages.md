@@ -28,6 +28,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-http-client` | service | httpClient | tools, prompt, http, webui | yes | HTTP API request tool: targets, saved requests, history, the ``http_*`` tools and the HTTP page. |
 | `pyxis-harness-inspect` | function |  | tools | yes | ``harness_inspect`` tool: read-only view of the running harness. |
 | `pyxis-harness-llm` | service | llm |  | yes | Chat-model routes; resolves ``route:model`` specs. |
+| `pyxis-harness-market` | service | market |  | yes | Plugin markets: package indexes whose plugins are listed, compared with the profile and installed from. |
 | `pyxis-harness-mcp` | service | mcp | tools | yes | MCP servers as tools. |
 | `pyxis-harness-memory` | service | memory | tools, prompt, http | yes | Career memory: store, tools, prompt section, routes and the Memory page module. |
 | `pyxis-harness-otel` | service | otel | http, webui | yes | Turn traces to an OTLP backend; the Observability settings page. |
@@ -47,4 +48,4 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal` |
+| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal` |

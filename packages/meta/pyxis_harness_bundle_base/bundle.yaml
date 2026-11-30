@@ -54,6 +54,9 @@ patch:
     name: pyxis-harness-inspect
   - id: plugin-manager
     name: pyxis-harness-plugin-manager
+  # Plugin markets: package indexes whose plugins are listed and installed from: ctx.market, the Market page.
+  - id: market
+    name: pyxis-harness-market
   - id: dev-context
     name: pyxis-harness-dev-context
   # HTTP: server, REST + SSE, Web UI.

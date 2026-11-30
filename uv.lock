@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -26,6 +26,7 @@ members = [
     "pyxis-harness-inspect",
     "pyxis-harness-launcher",
     "pyxis-harness-llm",
+    "pyxis-harness-market",
     "pyxis-harness-mcp",
     "pyxis-harness-memory",
     "pyxis-harness-monorepo",
@@ -1761,6 +1762,7 @@ dependencies = [
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
     { name = "pyxis-harness-otel" },
@@ -1796,6 +1798,7 @@ requires-dist = [
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },
     { name = "pyxis-harness-otel", editable = "packages/otel" },
@@ -2172,6 +2175,29 @@ requires-dist = [
 ]
 
 [[package]]
+name = "pyxis-harness-market"
+version = "0.1.1.dev9"
+source = { editable = "packages/market" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "packaging" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-launcher" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "packaging", specifier = "==26.3" },
+    { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-launcher", editable = "packages/launcher" },
+]
+
+[[package]]
 name = "pyxis-harness-mcp"
 version = "0.1.1.dev9"
 source = { editable = "packages/mcp" }
@@ -2242,6 +2268,7 @@ dependencies = [
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
     { name = "pyxis-harness-otel" },
@@ -2287,6 +2314,7 @@ requires-dist = [
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },
     { name = "pyxis-harness-otel", editable = "packages/otel" },

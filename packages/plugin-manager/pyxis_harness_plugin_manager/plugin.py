@@ -29,6 +29,7 @@ TOKENS = ("__DIST__", "__MODULE__", "__BUNDLE__", "__TITLE__")
 
 Action = Literal[
     "list",
+    "market",
     "template",
     "install_bundle",
     "uninstall_bundle",
@@ -179,6 +180,22 @@ def apply(ctx: Any, config: Config) -> None:
                 "bundles": profile.installed_bundles(),
                 "generation": ctx.lifecycle.generation,
             }
+        elif action == "market":
+            market = ctx.get("market", None)
+            if market is None:
+                return json.dumps({"error": "market: no market plugin in this harness"})
+            catalog = await market.catalog()
+            query = (target or "").strip().lower()
+            shown = ("name", "version", "summary", "bundles", "source", "installed", "update", "incompatible")
+            result = {
+                "sources": [{k: s[k] for k in ("name", "url", "error")} for s in catalog["sources"]],
+                "plugins": [
+                    {k: p[k] for k in shown}
+                    for p in catalog["plugins"]
+                    if query in f"{p['name']} {p['summary']} {' '.join(p['bundles'])}".lower()
+                ],
+                "then": "plugin_manager action=install_bundle target=<name>",
+            }
         elif action == "template":
             try:
                 files = render_template(target or "my-plugin", variant or "basic")
@@ -201,9 +218,14 @@ def apply(ctx: Any, config: Config) -> None:
                     session_id,
                 )
             else:
+                # A package a market source lists comes from that source; any other from the default index.
+                market, name = ctx.get("market", None), manage.requirement_name(target)
+                listed = await market.find(name) if market is not None and name else None
+                pin = {"index_url": listed["url"], "index_name": listed["source"]} if listed else {}
+                wanted = f"{name}=={listed['version']}" if listed and target.strip() == name else target
                 result = finish(
-                    await manage.install_package(profile, target, baseline=baseline),
-                    f"install package {target}",
+                    await manage.install_package(profile, wanted, baseline=baseline, **pin),
+                    f"install package {target}" + (f" from market source {listed['source']}" if listed else ""),
                     session_id,
                 )
         elif action == "uninstall_bundle":
