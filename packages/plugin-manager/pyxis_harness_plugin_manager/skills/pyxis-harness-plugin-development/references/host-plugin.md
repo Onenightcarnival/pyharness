@@ -21,7 +21,7 @@ A plugin that outgrows `plugin.py` splits into modules (`service.py`, `tools.py`
 | `pyxis_harness.plugins` | `<dist> = "<module>"` | the plugin; an entry's `name` refers to it |
 | `pyxis_harness.bundles` | `<bundle> = "<module>:BUNDLE"` | `BUNDLE` is the path of `bundle.yaml` |
 
-`dependencies` lists only packages the harness does not provide, each pinned to an exact version (`httpx==0.28.1`). Provided: `pyxis-harness-core`, `pydantic`, `langchain-core`, `langchain`, `fastapi`. The profile is a uv project that depends on the harness: the bundle is built into a wheel, locked together with the harness (`uv.lock`) and installed into a new environment of the profile. A requirement that contradicts one of the harness's own, or an unavailable package, rejects the installation and leaves the profile unchanged.
+`dependencies` starts with the harness line the bundle is written for, `pyxis-harness-core>=X.Y.0,<X.(Y+1).0` (`plugin_manager action=template` writes it for this harness): versions of one minor line are compatible, and a bundle written for another line is rejected when it is installed. The packages that come with the harness (`pydantic`, `langchain-core`, `langchain`, `fastapi`) are not listed. Every other package is pinned to an exact version (`httpx==0.28.1`). The profile is a uv project that depends on the harness: the bundle is built into a wheel, locked together with the harness (`uv.lock`) and installed into a new environment of the profile. A requirement that contradicts one of the harness's own, or an unavailable package, rejects the installation and leaves the profile unchanged.
 
 `bundle.yaml`:
 

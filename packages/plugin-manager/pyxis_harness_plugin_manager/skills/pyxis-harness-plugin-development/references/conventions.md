@@ -100,7 +100,7 @@ Placeholders in prompt text are `string.Template` fields (`${limit}`; `$$` is a 
 
 ## Dependencies
 
-`dependencies` lists only packages the harness does not provide, each pinned to an exact version (`httpx==0.28.1`).
+`dependencies` starts with the harness line the bundle is written for, `pyxis-harness-core>=X.Y.0,<X.(Y+1).0` (`plugin_manager action=template` writes it for this harness): versions of one minor line are compatible, and a bundle written for another line is rejected when it is installed. The packages that come with the harness (`pydantic`, `langchain-core`, `langchain`, `fastapi`) are not listed. Every other package is pinned to an exact version (`httpx==0.28.1`).
 
 ## Text
 

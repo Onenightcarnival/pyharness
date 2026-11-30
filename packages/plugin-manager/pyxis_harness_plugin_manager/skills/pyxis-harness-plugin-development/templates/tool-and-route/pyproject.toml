@@ -3,8 +3,9 @@ name = "__DIST__"
 version = "0.1.0"
 description = "__TITLE__"
 requires-python = ">=3.12"
-# Provided by the harness: pyxis-harness-core, pydantic, langchain-core, fastapi. Others: exact pins, "name==version".
-dependencies = []
+# First: the harness line this bundle is written for. pydantic, langchain-core, langchain and fastapi come with the
+# harness and are not listed. Others: exact pins, "name==version".
+dependencies = ["pyxis-harness-core>=0.1.0,<0.2.0"]
 
 [project.entry-points."pyxis_harness.plugins"]
 __DIST__ = "__MODULE__"

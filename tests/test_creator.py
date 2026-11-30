@@ -11,7 +11,13 @@ import pytest
 
 from conftest import ROOT
 from pyxis_harness import Harness, Profile
-from pyxis_harness_plugin_manager import SKILLS_DIR, plugin as plugin_manager, render_template, template_variants
+from pyxis_harness_plugin_manager import (
+    SKILLS_DIR,
+    harness_line,
+    plugin as plugin_manager,
+    render_template,
+    template_variants,
+)
 from pyxis_harness_plugin_manager.reference import PACKAGES_MD, render_packages
 from testkit import scripted
 
@@ -61,6 +67,7 @@ def test_templates_render_without_tokens():
             "__" + t for t in ("DIST", "MODULE", "BUNDLE", "TITLE") if any(f"__{t}__" in v for v in files.values())
         )
         assert 'pyh-my-audit = "pyh_my_audit"' in files["pyproject.toml"]
+        assert f'dependencies = ["{harness_line()}"]' in files["pyproject.toml"]  # the line of this harness
         for path, text in files.items():
             if path.endswith(".py"):
                 compile(text, path, "exec")  # a name of several words renders to valid Python

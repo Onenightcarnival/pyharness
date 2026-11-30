@@ -26,6 +26,7 @@ SOURCES_MOUNT = "/harness"
 PLUGINS_MOUNT = "/plugins"
 PLUGINS_DIR = "plugins"  # under the profile's Documents directory
 TOKENS = ("__DIST__", "__MODULE__", "__BUNDLE__", "__TITLE__")
+HARNESS_REQUIREMENT = re.compile(r'pyxis-harness-core[^"]*')  # in a template's pyproject.toml
 
 Action = Literal[
     "list",
@@ -87,10 +88,25 @@ def _template_files(variant: str) -> Iterator[tuple[str, str]]:
             yield path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")
 
 
+def harness_line(version: str = pyxis_harness.__version__) -> str:
+    """
+    Requirement on the harness that a bundle written for ``version`` declares: its minor line.
+
+    | harness        | requirement                           |
+    |----------------|---------------------------------------|
+    | `0.1.1.dev9`   | `pyxis-harness-core>=0.1.0,<0.2.0`    |
+    | `1.4.2`        | `pyxis-harness-core>=1.4.0,<1.5.0`    |
+
+    Versions of one minor line are compatible with each other; the next line may not be.
+    """
+    major, minor = (int(part) for part in re.match(r"(\d+)\.(\d+)", version).groups())  # type: ignore[union-attr]
+    return f"pyxis-harness-core>={major}.{minor}.0,<{major}.{minor + 1}.0"
+
+
 def render_template(short: str, variant: str = "basic") -> dict[str, str]:
     """
     Template files for a bundle named after ``short``; ``__DIST__``-style tokens substituted in paths and
-    contents.
+    contents. The requirement on the harness in ``pyproject.toml`` becomes :func:`harness_line` of this harness.
     """
     slug = re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-") or "my-plugin"
     module = "pyh_" + slug.replace("-", "_")
@@ -103,6 +119,8 @@ def render_template(short: str, variant: str = "basic") -> dict[str, str]:
         for token, value in values.items():
             text = text.replace(token, value)
             path = path.replace(token, value)
+        if path == "pyproject.toml":
+            text = HARNESS_REQUIREMENT.sub(harness_line(), text)
         out[path] = text
     return out
 

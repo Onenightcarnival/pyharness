@@ -90,4 +90,5 @@ def test_restart_into_a_broken_package_rolls_back_to_the_previous_one(home, tmp_
     assert gen3["dists"] == installed  # the package went back as well
     assert gen3["prefix"] == str(profile.env())  # a generation runs on the interpreter of the profile's environment
     assert {d.name: d.version for d in profile.package_distributions()} == installed
-    assert "0.1.0" in profile.lock_path.read_text() and "0.2.0" not in profile.lock_path.read_text()
+    lock = profile.lock_path.read_text()
+    assert "pyxis_harness_audit-0.1.0-" in lock and "pyxis_harness_audit-0.2.0-" not in lock

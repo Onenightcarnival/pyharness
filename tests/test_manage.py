@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
+from importlib import metadata
 from pathlib import Path
 from textwrap import dedent
 
@@ -13,7 +14,10 @@ import pytest
 from pyxis_harness import Harness, Profile, manage
 from pyxis_harness.preflight import run_preflight
 from pyxis_harness_launcher import environment, read_project
+from pyxis_harness_plugin_manager import harness_line
 from testkit import tools as testtools
+
+HARNESS_LINE = "pyxis-harness-core>=0.1.0,<0.2.0"  # as examples/pyxis-harness-audit declares it
 
 
 @pytest.fixture
@@ -236,13 +240,31 @@ async def test_a_requirement_against_the_harness_is_rejected(profile, example_bu
     bundle = tmp_path / "old-packaging-audit"
     shutil.copytree(example_bundle, bundle)
     project = bundle / "pyproject.toml"
-    project.write_text(project.read_text().replace("dependencies = []", 'dependencies = ["packaging<20"]'))
+    text = project.read_text()
+    assert f'dependencies = ["{HARNESS_LINE}"]' in text
+    project.write_text(text.replace(f'"{HARNESS_LINE}"', f'"{HARNESS_LINE}", "packaging<20"'))
     before = profile.read_state()
     result = await manage.install_bundle(profile, bundle)
     assert result["application"] == "rejected" and result["stage"] == "dependencies", result
     assert "packaging<20" in result["error"] and "pyxis-harness-core" in result["error"]  # uv's resolution
     assert profile.read_state() == before and profile.package_distributions() == []
     assert not profile.envs.exists()  # nothing was built
+
+
+async def test_a_bundle_written_for_another_harness_line_is_rejected(profile, example_bundle, tmp_path):
+    assert harness_line() == HARNESS_LINE  # the example declares the line of this harness
+    assert harness_line("0.1.1.dev9") == "pyxis-harness-core>=0.1.0,<0.2.0"
+    assert harness_line("1.4.2") == "pyxis-harness-core>=1.4.0,<1.5.0"
+    later = tmp_path / "later-audit"
+    shutil.copytree(example_bundle, later)
+    project = later / "pyproject.toml"
+    major, minor = (int(part) for part in metadata.version("pyxis-harness-core").split(".")[:2])
+    project.write_text(project.read_text().replace(HARNESS_LINE, harness_line(f"{major}.{minor + 1}.0")))
+    before = profile.read_state()
+    result = await manage.install_bundle(profile, later)
+    assert result["application"] == "rejected" and result["stage"] == "dependencies", result
+    assert f"pyxis-harness-core>={major}.{minor + 1}.0" in result["error"]
+    assert profile.read_state() == before
 
 
 async def test_a_distribution_of_the_harness_is_not_installed_as_a_package(profile, example_bundle):
