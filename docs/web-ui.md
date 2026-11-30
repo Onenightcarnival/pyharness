@@ -47,6 +47,7 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | 可观测 | 设置 →「可观测」（`pyxis-harness-otel`）：状态标签（上报中 / 未上报）、Endpoint、Public Key、Secret Key（已保存时留空保持）、启用上报、采集正文、高级设置（gzip、正文截断上限、单批 span 数）；「发送测试」「检查上报」「保存」；下方显示 trace 端点与本次运行的批次 / span 计数与最近一次结果 |
 | AI 订阅页 | `pyxis-harness-subscriptions` 的浏览器模块，左侧栏「AI 订阅」：左栏提供方（ChatGPT）与账号列表（方案、默认账号），「＋ 添加账号」发起登录（校验授权 URL 的域名后在新标签打开）；登录中显示「等待授权」框（取消、手动提交回调 URL，每 1.5 秒轮询状态）；未连接时显示连接按钮与说明；已连接：账号头（已连接 / 未授权套餐、方案、重新登录、设为默认、断开连接），「模型」页签（搜索、刷新目录、自动显示所有模型、按模型勾选可见、上下文窗口编辑（整数 / 256K / 1M；Enter 或「保存」提交；留空保存或「恢复默认」使用目录默认值）、默认推理强度下拉），「用量」页签（用量说明与 ChatGPT 用量管理链接）；页头「刷新模型目录」重新发现并重建模型路由 |
 | API 网关页 | `pyxis-harness-gateway` 的浏览器模块，左侧栏「API 网关」：顶部监听状态标签与刷新；三个 tab（记住上次所在）：概览（启用开关、地址、端口、保存；端点表与鉴权提示；模型数与启用的 key 数）、API key（列表：显示 / 隐藏、复制、启停、删除；可用模型在「提供方 → 模型」树形对话框里勾选，不勾选表示全部；新建后一次性展示完整 key）、用量（今日 / 7 日 / 30 日，按 key、模型、协议、结果筛选；指标卡片用 K / M 紧凑显示；最新 200 条请求明细） |
+| 插件市场页 | `pyxis-harness-market` 的浏览器模块，左侧栏「插件市场」：市场源的增删（名称与简单索引地址）；各源的插件卡片（版本、简介、bundle、已安装 / 可更新 / 不兼容）；「安装」「更新」经预检后在空闲时重启生效 |
 | HTTP 页 | `pyxis-harness-http-client` 的浏览器模块，左侧栏「HTTP」：标题栏的「导入」「导出」（配置的 JSON 文件，不含密钥；同名目标选覆盖或跳过）；范围选择器（「无目标」或某个目标，「新增目标…」，目标的编辑与连接测试）；「请求」页签（保存的请求、过滤、新增、重命名、创建副本、复制为 cURL、删除）与「历史」页签；请求栏（方法、URL 或路径、发送；粘贴 cURL 填好整张表单；Params / Body / Headers / Auth）就地编辑并自动保存；响应栏（状态、耗时、大小；Preview / Headers / Request；正文语法高亮；事件流的事件、文本、原始视图；发送中可取消）；两栏之间的分隔条可拖动；`Ctrl` / `⌘` + `Enter` 发送 |
 | 斜杠命令 | 输入框里键入 `/` 弹出命令菜单（↑↓ 选择，Enter / Tab 执行，Esc 关闭）：`/compact`、`/new`、`/model`、`/mode`、`/files`、`/terminal`、`/jobs`、`/clear`、`/settings`、`/help`；命令不会变成模型消息。插件的浏览器模块用 `ctx.commands.register({ name, description, icon, order?, when?, run(args) })` 添加命令 |
 | @ 引用 | 键入 `@` 弹出工作区文件菜单（`GET /workspaces/search`，跳过隐藏目录与依赖目录；子串优先，其次子序列），选中插入 `@path`（含空格时 `@"path"`，目录以 `/` 结尾可继续下钻）。发送时 host 把能解析的引用展开成 `<attached-file path=…>`（文本，超长截断）或 `<attached-directory path=…>`（目录列表）附在消息后；气泡只显示原文与引用标签，点标签在右侧栏预览 |
@@ -97,6 +98,9 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | PUT | `/settings/agent` | `{"default_preset"?, "default_mode"?, "approval_timeout"?, "max_steps"?, "max_parallel_tool_calls"?}` | 新会话默认；审批时限（秒，`null`：不超时）；每轮步数上限（`null`：不限）；并行工具调用数；写入 profile 补丁 |
 | GET / PUT | `/settings/review` | `{"model"}` | 自动审查的模型（`null`：与被审调用相同）；立即生效并写入 profile 补丁 |
 | GET / PUT | `/terminal/settings` | `{"timeout"?, "max_output_chars"?, "promote_on_timeout"?, "dialect"?, "shell"?, "pwsh"?}` | shell 工具：超时、输出上限、超时转后台立即生效；shell 的更换写入后请求重启；应答的 `application` 为 `applied` 或 `restart` |
+| GET | `/market` | — | 市场源与其中的插件，各自与 profile 比较；`?refresh=true` 重读索引 |
+| PUT | `/market/sources` | `{"sources": [{"name", "url"}]}` | 替换市场源 |
+| POST | `/market/install` | `{"source", "name", "version"?}` | 从市场源安装或更新；预检失败 422 |
 | GET / PUT | `/web-tools/settings` | `{"agent_tools"?, "search"?, "fetch"?, "search_provider"?, "search_base_url"?, "base_url"?, "max_results"?, "max_uses"?, "api_key"?}` | 网页搜索与获取：`agent_tools`（agent 是否拥有 `web_search` 与 `web_fetch`）立即注册或注销两个工具，下一轮生效，不重启；提供方、地址、数量与密钥立即生效；`search`、`fetch`（单个工具是否存在）写入后请求重启；设置写入 profile 补丁，密钥存入凭据文件，应答只带其状态；应答的 `application` 为 `applied` 或 `restart` |
 | GET | `/workspaces` | | 默认与最近工作区 |
 | POST | `/workspaces` | `{"path"}` | 校验并记住工作区 |
