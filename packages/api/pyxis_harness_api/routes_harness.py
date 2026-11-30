@@ -46,7 +46,7 @@ def build_harness_router(ctx: Any) -> APIRouter:
     def applied(result: dict[str, Any], reason: str) -> dict[str, Any]:
         """Turn a manage result into the API answer: rejected → 422; saved → restart scheduled when supervised."""
         if result.get("application") == "rejected":
-            raise HTTPException(422, result.get("error") or f"rejected at {result.get('stage')}")
+            raise HTTPException(422, manage.rejection(result))
         if result.get("application") == "saved":
             lifecycle = ctx.lifecycle
             if lifecycle.supervised:

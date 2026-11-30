@@ -5,6 +5,8 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from pyxis_harness import manage
+
 from .config import Source
 from .index import MarketError
 
@@ -44,7 +46,7 @@ def build_router(service: Any) -> APIRouter:
         except MarketError as exc:
             raise HTTPException(422, str(exc)) from None
         if result.get("application") == "rejected":
-            raise HTTPException(422, result.get("error") or f"rejected at {result.get('stage')}")
+            raise HTTPException(422, manage.rejection(result))
         lifecycle = service.ctx.lifecycle
         if lifecycle.supervised:
             lifecycle.request_restart(f"install {body.name} from market source {body.source}")

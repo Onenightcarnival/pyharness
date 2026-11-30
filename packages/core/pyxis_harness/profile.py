@@ -54,6 +54,12 @@ class ComposeResult:
     bundles: list[BundleInfo]
 
 
+def _origin(source: dict[str, Any]) -> str:
+    if "index" in source:
+        return f"index:{source['index']}"
+    return "directory" if "path" in source else "default"
+
+
 class Profile(ProfileDir):
     def __init__(self, name: str = "web", home: str | os.PathLike[str] | None = None) -> None:
         if not name or "/" in name or name.startswith("."):
@@ -143,7 +149,8 @@ class Profile(ProfileDir):
         |-----------------------------------------------|--------------------------------------------------------------|
         | the one of the profile's environment          | none: they are its own packages                              |
         | another (a pending change, a test, embedding) | :meth:`site_packages` last on ``sys.path``, in place of the  |
-        |                                               | directory this profile put there before                      |
+        |                                               | directory this profile put there before; the modules         |
+        |                                               | imported from that directory are forgotten                   |
         """
         target = self.site_packages()
         if target is not None and target.resolve() == Path(sysconfig.get_path("purelib")).resolve():
@@ -153,6 +160,11 @@ class Profile(ProfileDir):
         if previous != current:
             if previous in sys.path:
                 sys.path.remove(previous)
+            if previous is not None:  # modules imported from the directory left behind: it may be deleted
+                stale = previous + os.sep
+                for name, module in list(sys.modules.items()):
+                    if (getattr(module, "__file__", None) or "").startswith(stale):
+                        del sys.modules[name]
             if current is None:
                 _ACTIVE.pop(str(self.dir), None)
             else:
@@ -269,9 +281,16 @@ class Profile(ProfileDir):
     def installed_bundles(self) -> list[dict[str, Any]]:
         """
         Bundles of the profile's packages and of the harness: ``enabled``, ``installed`` (``profile`` /
-        ``environment``), ``title``, ``description``. Retired names are left out.
+        ``environment``), ``origin``, ``title``, ``description``. Retired names are left out.
+
+        | ``origin`` of a profile's package | the project declares it with          |
+        |-----------------------------------|---------------------------------------|
+        | ``index:<name>``                  | that index: a market source           |
+        | ``directory``                     | a wheel built from a local directory  |
+        | ``default``                       | neither: the indexes uv is configured with |
         """
         enabled = set(self.bundles())
+        sources = read_project(self).sources if self.project_path.exists() else {}
         out = []
         seen: set[str] = set()
         for dist in self.package_distributions():
@@ -285,6 +304,7 @@ class Profile(ProfileDir):
                             "version": dist.version,
                             "enabled": ep.name in enabled,
                             "installed": "profile",
+                            "origin": _origin(sources.get(normalize(dist.metadata["Name"]), {})),
                             **self.bundle_meta(ep.name),
                         }
                     )
@@ -300,6 +320,7 @@ class Profile(ProfileDir):
                     "version": dist.version if dist else None,
                     "enabled": ep.name in enabled,
                     "installed": "environment",
+                    "origin": None,
                     **self.bundle_meta(ep.name),
                 }
             )

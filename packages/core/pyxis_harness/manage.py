@@ -86,6 +86,14 @@ def _rejected(stage: str, txn: _Transaction, **data: Any) -> dict[str, Any]:
     return {"application": "rejected", "stage": stage, **data}
 
 
+def rejection(result: dict[str, Any]) -> str:
+    """Why a change was rejected, in one text: its ``error``, or the failures of the preflight, one per line."""
+    if result.get("error"):
+        return str(result["error"])
+    failures = [f"{e.get('entry') or e.get('stage')}: {e.get('error')}" for e in result.get("errors") or []]
+    return "\n".join([f"rejected at {result.get('stage')}", *failures])
+
+
 def _saved(txn: _Transaction, report: dict[str, Any] | None, **data: Any) -> dict[str, Any]:
     txn.commit()
     out: dict[str, Any] = {"application": "saved", **data}
