@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-market"
-version = "0.1.1.dev9"
+version = "0.1.1.dev10"
 description = "PyxisHarness plugin: plugin markets — package indexes listed, searched and installed from"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,8 +16,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev9",
-    "pyxis-harness-launcher==0.1.1.dev9",
+    "pyxis-harness-core==0.1.1.dev10",
+    "pyxis-harness-launcher==0.1.1.dev10",
     "fastapi==0.162.0",
     "httpx==0.28.1",
     "packaging==26.3",
