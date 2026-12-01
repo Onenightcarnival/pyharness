@@ -133,7 +133,7 @@ window.__PyhModules__.load({
         const t = L[ctx.locale] || L.en;
         const style = document.createElement("style");
         style.textContent = `
-          .gw-page > * { max-width: 1120px; }
+          .gw-page > * { max-width: var(--page-max, 1440px); }
           .gw-titleRow { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-width: 0; }
           .gw-badge { display: inline-block; max-width: min(100%, 520px); overflow: hidden; text-overflow: ellipsis; }
           .gw-tabs { display: flex; gap: 2px; margin-top: 8px; border-bottom: 0.5px solid var(--border-l2); }

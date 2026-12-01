@@ -58,7 +58,7 @@ window.__PyhModules__.load({
         const style = document.createElement("style");
         style.textContent = `
           .mkPage { height: 100%; min-height: 0; overflow-y: auto; padding: 0 32px 56px; }
-          .mkPage > * { max-width: 1080px; margin-left: auto; margin-right: auto; }
+          .mkPage > * { max-width: var(--page-max, 1440px); margin-left: auto; margin-right: auto; }
           .mkPage .headTools { display: flex; align-items: center; gap: 8px; }
           .mkPage .headTools .btn .ico { width: 14px; height: 14px; }
           .mkPage .headTools .n { margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--selector); font-size: 11px; line-height: 16px; color: var(--label-secondary); }
