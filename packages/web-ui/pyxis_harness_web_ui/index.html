@@ -1482,7 +1482,8 @@ function list(lines, start) {
     break;
   }
   const tag = ordered ? 'ol' : 'ul';
-  return [`<${tag}>${items.map((it) => `<li>${inline(it.text)}${it.children.join('')}</li>`).join('')}</${tag}>`, i];
+  const first = ordered ? parseInt(lines[start].match(/^\s*(\d+)/)[1], 10) : 1;  // a list that starts at 3 is numbered from 3
+  return [`<${tag}${first !== 1 ? ` start="${first}"` : ''}>${items.map((it) => `<li>${inline(it.text)}${it.children.join('')}</li>`).join('')}</${tag}>`, i];
 }
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-copy]');
