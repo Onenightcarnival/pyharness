@@ -1748,7 +1748,7 @@ function setView(view, key) {
   $('mainSlot').hidden = view !== 'panel';
   $('chatView').hidden = view !== 'chat';
   state.panel = view === 'panel' ? key : null;
-  if (view === 'panel') { const entry = slotGet('main', key); if (entry) mainDispose = mountEntry(entry, $('mainSlot'), { session: state.session }); }
+  if (view === 'panel') { const entry = slotGet('main', key); const slot = $('mainSlot'); slot.className = 'mainSlot'; slot.removeAttribute('style'); if (entry) mainDispose = mountEntry(entry, slot, { session: state.session }); }  // a page leaves nothing on the shared container
   if (state.panel === 'plugins') $('navPlugins').setAttribute('aria-current', 'page'); else $('navPlugins').removeAttribute('aria-current');
   $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   $('topBar').toggleAttribute('data-bordered', view !== 'chat' || $('chatView').dataset.phase !== 'hero');

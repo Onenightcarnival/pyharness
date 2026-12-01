@@ -162,8 +162,8 @@ window.__PyhModules__.load({
             h("div", { class: "modalFoot" }, h("span", { class: "spacer" }), h("button", { type: "button", class: "btn primary", onClick: close }, t.close)));
         }
 
-        function page(root) {
-          root.className = "mkPage";
+        function page(el) {
+          const root = h("div", { class: "mkPage" }); el.replaceChildren(root);
           let alive = true;
           const st = { catalog: null, loading: true, query: "", tab: "all", source: "", busy: null };
           const listeners = new Set();  // open dialogs redraw with the page
