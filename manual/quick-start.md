@@ -27,7 +27,7 @@ uv run pyh init
 uv run pyh run
 ```
 
-`pyh init` 首次运行时联网下载 harness，装进 profile 的环境，约一分钟。
+`pyh init` 首次运行时联网下载 harness（约 140 个包，260 MB），装进 profile 的环境，一到三分钟，随网络而变；之后的启动不再下载。
 
 从源码运行：见 [README](../README.md#快速开始)。
 
