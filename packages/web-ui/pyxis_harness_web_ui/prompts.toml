@@ -8,4 +8,8 @@ An HTML file written into the workspace opens in that panel and reloads when it 
 - Keep it in the workspace; link its own CSS, scripts and images with relative paths.
 - Its scripts run in a sandbox: remote resources load over https; the page cannot call the harness, and `fetch` cannot read the files beside it. Put data in the page or in a script file it links.
 - Name the file in the reply; do not paste its source there.
+
+The user can point at a spot of a file shown there. It comes with the message as
+`<attached-selection path="…" element="<CSS selector>">` holding the element's HTML, or with `lines="<first>-<last>"`
+holding the selected text. The message is about that spot: find it in the file and change it there.
 '''

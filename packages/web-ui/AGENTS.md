@@ -33,7 +33,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | section | 条件 | 内容 |
 |---|---|---|
-| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制 |
+| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制；`<attached-selection>` 块的含义 |
 
 ## 路由
 
@@ -143,6 +143,24 @@ HTML 渲染器：
 | 滚动位置 | 文档内的脚本存于 `window.name`，重新加载后恢复 |
 | 未显示 | 文档加载后向页面发 `{pyxisPreview: "shown"}`；4 秒内未收到时显示提示与「在新标签页打开」 |
 | 自动打开 | `write_file`、`edit_file` 写入 `.html` 文件且成功后，打开其预览页签；已打开时不重复 |
+
+## 指向文件中的一处
+
+渲染器把文件中的一处交给会话：`props.point({element?, lines?, excerpt, text?})`。
+
+| 渲染器 | 操作 | 交出 |
+|---|---|---|
+| `html` | 页签头的选取按钮（`props.setTools`），在页面里点选一个元素；Esc 退出 | `element`：CSS 选择器；`excerpt`：元素的 HTML |
+| 代码、纯文本 | 选中文本，点「引用到对话」 | `lines`：首行与末行；`excerpt`：所选文本 |
+| Markdown | 同上 | `excerpt`：所选文本 |
+| `file.renderers` 中的其余渲染器 | 由渲染器决定 | 同一接口 |
+
+| 项 | 行为 |
+|---|---|
+| 输入框 | 每处一个胶囊：`文件名 › 末级选择器`、`文件名 › L首–末`、`文件名 › “开头的文字”`；可移除；至多 8 处；切换会话时清空 |
+| 发送 | `POST /api/sessions/{id}/messages` 的 `selections`；消息仍需文本或图片 |
+| 已发送的消息 | 气泡下的胶囊；带 `element` 的点击后打开该文件并让页面滚动到该元素、加框 |
+| 页面与文档之间 | `postMessage`，见 `pyxis-harness-api` 的 `preview_client.js` |
 
 文件链接：
 

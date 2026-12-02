@@ -102,6 +102,19 @@ SLOTS: list[dict[str, Any]] = [
                 load it in an <iframe sandbox> and never as part of this page
                 """
             ).strip(),
+            "point": dedent(
+                """
+                point({element?, lines?, excerpt, text?}): hands a spot of the file to the conversation; it travels
+                with the next message. `element`: CSS selector of an element; `lines`: [first, last] of a text;
+                `excerpt`: the element's HTML or the selected text; `text`: a short label for the chip's tooltip
+                """
+            ).strip(),
+            "setTools": dedent(
+                """
+                setTools([{icon, title, pressed?, run()}]): the renderer's buttons in the tab's header, replaced
+                on every call
+                """
+            ).strip(),
         },
     },
 ]
