@@ -13,19 +13,8 @@ SKIPPED = {".git", "node_modules", "__pycache__", ".venv"}
 SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox"
 KEY = re.compile(r"[A-Za-z0-9_-]{2,}")
 
-# Runs inside a previewed document, whose frame cannot be read from outside.
-# | part     | effect                                                                 |
-# |----------|------------------------------------------------------------------------|
-# | `shown`  | tells the page that holds the frame that the document was loaded       |
-# | scroll   | keeps the scroll position across reloads, in `window.name`             |
-CLIENT = (
-    b"<script>(()=>{try{if(parent!==window)parent.postMessage({pyxisPreview:'shown'},'*');"
-    b"const k='pyh-scroll:';const n=window.name||'';"
-    b"if(n.startsWith(k)){const m=n.slice(k.length).split(',');"
-    b"addEventListener('load',()=>scrollTo(+m[0]||0,+m[1]||0));}"
-    b"let t;addEventListener('scroll',()=>{clearTimeout(t);"
-    b"t=setTimeout(()=>{window.name=k+scrollX+','+scrollY;},100);},{passive:true});}catch(e){}})();</script>"
-)
+# Runs inside a previewed document, whose frame cannot be read from outside (`preview_client.js`).
+CLIENT = b"<script data-pyxis-preview>" + Path(__file__).with_name("preview_client.js").read_bytes() + b"</script>"
 
 
 def root_key(root: str | None) -> str:

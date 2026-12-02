@@ -19,7 +19,8 @@
 | `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
 | `routes_workspaces.py` | 工作区注册表与文件 |
-| `preview.py` | 文件预览：工作区的 key、CSP、变更戳、注入文档的脚本 |
+| `preview.py` | 文件预览：工作区的 key、CSP、变更戳 |
+| `preview_client.js` | 注入被预览文档的脚本 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | `@path` 引用 |
 | `highlight.py` | Pygments 高亮 |
@@ -121,7 +122,7 @@
 |---|---|
 | `key` | `_`：默认工作区；其余：工作区根路径的 URL 安全 base64（`root_key`、`root_of`） |
 | 类型 | 按扩展名；文本类带 `charset=utf-8` |
-| HTML 文档 | `</body>` 之前注入 `CLIENT`：向外层页面报告已加载，保持滚动位置 |
+| HTML 文档 | `</body>` 之前注入 `CLIENT`（`preview_client.js`） |
 | 上限 | `MAX_BYTES`（50 MB） |
 | HEAD | 同样的头，无正文 |
 
@@ -140,6 +141,24 @@
 | `script-src`、`style-src`、`img-src`、`font-src`、`media-src`、`frame-src` | `base`、`https:`，以及各自的内联、`data:`、`blob:` |
 | `connect-src` | `base`、`https:`、`data:`、`blob:`；文档的源独立，对 `base` 的 `fetch` 仍受同源策略拦截 |
 | `form-action 'none'`、`base-uri 'none'` | 表单不提交；`<base>` 不改写链接 |
+
+### 文档内的脚本（`preview_client.js`）
+
+在被预览的文档里运行；文档不是顶层页面时与外层页面以 `postMessage` 通信，消息为 `{pyxisPreview: <类型>, ...}`。
+
+| 方向 | 类型 | 内容 | 效果 |
+|---|---|---|---|
+| 文档 → 页面 | `shown` | | 文档已加载 |
+| 页面 → 文档 | `pick` | `on` | 进入、退出选取：悬停的元素加框并标出标签与尺寸，点击选定；页面自身的点击、提交不生效 |
+| 文档 → 页面 | `picked` | `element`、`text`、`excerpt` | 选定的元素：CSS 选择器、文字（200 字符）、HTML（4000 字符）；随后退出选取 |
+| 文档 → 页面 | `pick` | `on: false` | 文档内按 Esc 退出了选取 |
+| 页面 → 文档 | `reveal` | `element` | 滚动到该选择器的元素并加框 1.2 秒 |
+
+| 项 | 规则 |
+|---|---|
+| 选择器 | 自元素向上逐级：唯一的 `#id` 处停止；其余为标签、前两个 class、同名兄弟中的 `:nth-of-type` |
+| 滚动位置 | 存于 `window.name`，重新加载后恢复 |
+| 脚本自己的节点 | 带 `data-pyxis-preview`；不进入 `excerpt` |
 
 ## 设置路由（`routes_settings.py`）
 
