@@ -1,0 +1,196 @@
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import os
+import shutil
+import sys
+import tempfile
+from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
+from typing import Any
+
+import websockets
+
+from pyxis_harness import package_toml
+
+LIMITS: dict[str, Any] = package_toml(__file__)["browser"]
+
+# Chromium-family browsers, in order of preference.
+APPLICATIONS = ("Google Chrome", "Chromium", "Microsoft Edge", "Brave Browser")
+COMMANDS = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser")
+WINDOWS = (
+    r"Google\Chrome\Application\chrome.exe",
+    r"Microsoft\Edge\Application\msedge.exe",
+    r"Chromium\Application\chrome.exe",
+)
+ARGUMENTS = (
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-background-networking",
+    "--disable-sync",
+    "--hide-scrollbars",
+    "--mute-audio",
+    "--use-mock-keychain",  # macOS: the throwaway profile never asks for the user's keychain
+    "--password-store=basic",  # Linux: nor for a keyring
+)
+
+
+class ExportError(RuntimeError):
+    """An export that cannot be made; the message is shown to the user and to the agent."""
+
+
+class NoBrowser(ExportError):
+    """No Chromium-family browser on this machine."""
+
+
+def find_browser(configured: str | None = None) -> str | None:
+    """
+    Executable of a Chromium-family browser.
+
+    | platform | looked for                                                              |
+    |----------|-------------------------------------------------------------------------|
+    | any      | ``configured``: a path or a command, and nothing else when it is given  |
+    | macOS    | ``APPLICATIONS`` under ``/Applications`` and ``~/Applications``         |
+    | Windows  | ``WINDOWS`` under the Program Files and local application directories   |
+    | any      | ``COMMANDS`` on ``PATH``                                                |
+    """
+    if configured:
+        return configured if Path(configured).is_file() else shutil.which(configured)
+    candidates: list[Path] = []
+    if sys.platform == "darwin":
+        for base in (Path("/Applications"), Path.home() / "Applications"):
+            candidates += [base / f"{name}.app" / "Contents" / "MacOS" / name for name in APPLICATIONS]
+    elif sys.platform == "win32":
+        bases = [os.environ.get(key) for key in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA")]
+        candidates += [Path(base) / tail for base in bases if base for tail in WINDOWS]
+    for candidate in candidates:
+        if candidate.is_file():
+            return str(candidate)
+    return next((found for found in map(shutil.which, COMMANDS) if found), None)
+
+
+class Tab:
+    """A tab of the browser, driven over the DevTools protocol."""
+
+    def __init__(self, socket: Any, session: str) -> None:
+        self._socket = socket
+        self.session = session  # the target commands go to; empty: the browser itself
+        self._next = 0
+        self._replies: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._handlers: dict[str, list[Callable[[dict[str, Any]], Awaitable[None] | None]]] = {}
+        self._tasks: set[asyncio.Task[None]] = set()
+        self._reader = asyncio.create_task(self._read())
+
+    async def _read(self) -> None:
+        try:
+            async for raw in self._socket:
+                message = json.loads(raw)
+                reply = self._replies.pop(message.get("id", -1), None)
+                if reply is not None and not reply.done():
+                    reply.set_result(message)
+                    continue
+                for handler in self._handlers.get(message.get("method", ""), []):
+                    outcome = handler(message.get("params") or {})
+                    if asyncio.iscoroutine(outcome):
+                        task = asyncio.create_task(outcome)
+                        self._tasks.add(task)
+                        task.add_done_callback(self._tasks.discard)
+        except websockets.ConnectionClosed:
+            pass
+        finally:
+            for reply in self._replies.values():
+                if not reply.done():
+                    reply.set_exception(ExportError("the browser closed"))
+
+    def on(self, event: str, handler: Callable[[dict[str, Any]], Awaitable[None] | None]) -> None:
+        self._handlers.setdefault(event, []).append(handler)
+
+    async def call(self, method: str, **params: Any) -> dict[str, Any]:
+        self._next += 1
+        reply: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self._replies[self._next] = reply
+        message = {"id": self._next, "method": method, "params": params}
+        if self.session:
+            message["sessionId"] = self.session
+        await self._socket.send(json.dumps(message))
+        try:
+            answer = await asyncio.wait_for(reply, LIMITS["CALL_TIMEOUT"])
+        except TimeoutError:
+            raise ExportError(f"the browser did not answer {method}") from None
+        if "error" in answer:
+            raise ExportError(f"{method}: {answer['error'].get('message')}")
+        return answer.get("result") or {}
+
+    async def evaluate(self, expression: str) -> Any:
+        """Value of a JavaScript expression in the page; a promise is awaited."""
+        result = await self.call("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True)
+        if "exceptionDetails" in result:
+            raise ExportError(f"the page raised: {result['exceptionDetails'].get('text')}")
+        return (result.get("result") or {}).get("value")
+
+    async def close(self) -> None:
+        self._reader.cancel()
+        for task in list(self._tasks):
+            task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await self._reader
+
+
+async def _endpoint(directory: Path, process: asyncio.subprocess.Process) -> str:
+    """WebSocket URL of the browser, read from the file it writes once its debugging port is open."""
+    port_file = directory / "DevToolsActivePort"
+    deadline = asyncio.get_running_loop().time() + LIMITS["START_TIMEOUT"]
+    while asyncio.get_running_loop().time() < deadline:
+        if process.returncode is not None:
+            raise ExportError(f"the browser exited with code {process.returncode}")
+        with contextlib.suppress(OSError, ValueError):
+            port, path = port_file.read_text(encoding="utf-8").split("\n")[:2]
+            if int(port) and path:
+                return f"ws://127.0.0.1:{int(port)}{path}"
+        await asyncio.sleep(0.05)
+    raise ExportError("the browser did not open its debugging port")
+
+
+@contextlib.asynccontextmanager
+async def open_tab(executable: str, *, scratch: Path | None = None) -> AsyncIterator[Tab]:
+    """
+    A blank tab of a browser started for it: headless, with a profile of its own, removed afterwards.
+
+    ``scratch``: directory the browser's profile is made under; the system's temporary directory by default.
+    """
+    if scratch is not None:
+        scratch.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="browser-", dir=scratch))
+    process = await asyncio.create_subprocess_exec(
+        executable,
+        *ARGUMENTS,
+        f"--user-data-dir={directory}",
+        "about:blank",
+        stdin=asyncio.subprocess.DEVNULL,
+        stdout=asyncio.subprocess.DEVNULL,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        async with websockets.connect(await _endpoint(directory, process), max_size=None, proxy=None) as socket:
+            tab = Tab(socket, "")
+            target = (await tab.call("Target.createTarget", url="about:blank"))["targetId"]
+            tab.session = (await tab.call("Target.attachToTarget", targetId=target, flatten=True))["sessionId"]
+            try:
+                yield tab
+            finally:
+                await tab.close()
+    finally:
+        with contextlib.suppress(ProcessLookupError):
+            process.terminate()
+        try:
+            await asyncio.wait_for(process.wait(), 5)
+        except TimeoutError:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+            await process.wait()
+        await asyncio.to_thread(shutil.rmtree, directory, True)

@@ -111,6 +111,8 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | GET | `/workspaces/file?path=&root=&limit=` | | 工作区内文本文件的内容（默认至多 512 KB）；`binary`、`truncated` 标记 |
 | GET | `/workspaces/file/raw?path=&root=` | | 工作区内文件的原始字节（预览图片用，至多 20 MB），按扩展名猜测类型 |
 | GET、HEAD | `/workspaces/preview/{key}/{path}` | | 工作区内文件，供隔离框架加载：`key` 为 `_`（默认工作区）或工作区根路径的 URL 安全 base64；带沙箱 CSP 与 `X-Preview-Stamp`（文档所在目录的变更戳） |
+| GET | `/export/formats` | | 导出格式（`pdf`、`png`、`pptx`、`html`）与本机是否有可用于渲染的浏览器 |
+| GET | `/export?path=&format=&root=` | | 工作区内的 HTML 文件导出为该格式的文件（`Content-Disposition: attachment`）；不能导出 422，没有浏览器 503 |
 | GET | `/sessions/{id}/changes` | | 各轮改动文件摘要（`GET /sessions/{id}` 也带 `changes`） |
 | GET | `/sessions/{id}/turns` | | 各轮记录：`stats`（步骤、token、墙钟时间）与 `records`（轨迹：user / step / tool / end）；`GET /sessions/{id}` 也带 `turns` 与 `context_window` |
 | GET | `/sessions/{id}/changes/{run}/diff?index=` | | 所列文件的 hunk，行带高亮 HTML；重启后 `available: false` |

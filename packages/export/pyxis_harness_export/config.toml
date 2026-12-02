@@ -1,0 +1,25 @@
+# Limits and defaults of exports.
+[browser]
+START_TIMEOUT = 30.0     # seconds for the browser to open its debugging port
+LOAD_TIMEOUT = 30.0      # seconds for the document to load
+IDLE_TIMEOUT = 5.0       # seconds waited for the network to go quiet after the load
+CALL_TIMEOUT = 60.0      # seconds per command to the browser
+ORIGIN = "https://workspace.invalid"  # where the browser sees the workspace; never resolved
+MAX_FILE_BYTES = 50000000    # a workspace file served to the document
+
+[page]
+WIDTH = 1280             # CSS pixels of the window a page is laid out in
+HEIGHT = 800
+SCALE = 2                # device pixels per CSS pixel in images
+MAX_HEIGHT = 20000       # CSS pixels of a page image; a longer page is cut there
+PAPER = [8.27, 11.69]    # inches of a PDF page (A4) when the document names no size
+MARGIN = 0.4             # inches of a PDF page's margins when the document names none
+
+[slides]
+SELECTOR = "section.slide, [data-slide]"  # a slide of a deck
+WIDTH = 1280             # CSS pixels of the window a deck is laid out in
+HEIGHT = 720
+MAX = 200                # slides of a presentation
+
+[standalone]
+MAX_ASSET_BYTES = 20000000   # a file inlined into a single-file page

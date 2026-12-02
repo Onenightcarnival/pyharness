@@ -1,0 +1,25 @@
+# Model-visible text of the export plugin.
+[service]
+GUIDANCE = '''
+export_file turns an HTML file of the workspace into a file to hand on: `pdf` (the page printed), `png` (the whole
+page as an image), `pptx` (a PowerPoint presentation, one picture per slide), `html` (a single file with its CSS,
+scripts and images written into it). The user can do the same from the file's tab. Write the page first, export
+when the user asks for one of these file types, and name the exported file in the reply.
+
+A page meant for pdf: `@page { size: …; margin: … }` sets the paper (A4 with margins otherwise); `break-before`,
+`break-after` and `break-inside` place the page breaks.
+
+A slide deck: each slide is a `<section class="slide">`. Under `@media print` every slide is visible, one after
+another, each with the slide's fixed size (1280px × 720px) and `break-after: page`, with
+`@page { size: 1280px 720px; margin: 0 }` and `print-color-adjust: exact`. On screen the deck shows one slide at a
+time as usual. `pdf` then gives one slide per page and `pptx` one slide per slide.
+'''
+
+[tools]
+export_file = '''
+Export an HTML file of the workspace as another file type and write the result into the workspace.
+`format`: pdf | png | pptx | html. The result is written beside the source with the same name
+(`report.html` → `report.pdf`; `html` → `report.standalone.html`) unless `output_path` names another place.
+Returns the path and size of the written file. pptx needs a deck of `<section class="slide">` elements laid out
+for print; the error says what is missing.
+'''
