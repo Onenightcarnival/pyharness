@@ -78,6 +78,30 @@ SLOTS: list[dict[str, Any]] = [
             ).strip(),
         },
     },
+    {
+        "name": "file.renderers",
+        "kind": "keyed",
+        "entry": dedent(
+            """
+            a way to show a workspace file in the `preview` tab: {key, label, order?, match(name)} + mount(el, props),
+            which returns a disposer or {dispose, reload?}; the renderers that match a file come first in the tab's
+            renderer menu, by order, ahead of the built-in Markdown, code, plain-text and image ones; `html` is built in
+            """
+        ).strip(),
+        "props": {
+            "path": "path of the file in the workspace",
+            "root": "workspace root of the session",
+            "name": "file name",
+            "session": "current session record or null",
+            "raw": "URL of the file's bytes (HTML is served as text there)",
+            "url": dedent(
+                """
+                URL that serves the file as a browser loads it, relative links resolving beside it; sandboxed:
+                load it in an <iframe sandbox> and never as part of this page
+                """
+            ).strip(),
+        },
+    },
 ]
 
 

@@ -27,6 +27,7 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         webui = h.get("webui")
         assert "uiplugin" in [c["entry"] for c in webui.clients()]  # beside built-in modules such as the terminal tab
         assert {s["name"] for s in webui.slots()} >= {"main", "sidebar.panellist", "rightbar.tabs", "settings.sections"}
+        assert next(s for s in webui.slots() if s["name"] == "file.renderers")["kind"] == "keyed"
         async with client(h) as c:
             page = (await c.get("/")).text
             boot = page.split("window.__PYH_BOOT__ = ", 1)[1].split(";</script>", 1)[0]

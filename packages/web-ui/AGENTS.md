@@ -114,6 +114,29 @@ window.__PyhModules__.load({
 
 页签图标：`<head>` 里的内联 SVG，与侧栏的标志相同。
 
+## 文件预览
+
+右侧栏的预览页签按渲染器显示一个工作区文件。
+
+| 渲染器 | 文件 | 显示 |
+|---|---|---|
+| `file.renderers` 槽位中 `match(name)` 为真的 | 由注册方决定 | 排在内置渲染器之前，按 `order` |
+| `html`（内置，注册在 `file.renderers`） | `.html`、`.htm` | 隔离的 `<iframe>`，地址为 `GET /api/workspaces/preview/{key}/{path}` |
+| Markdown、代码、纯文本、图片 | 其余 | 页面内 |
+
+`file.renderers` 的条目与 props：`SLOTS`（`service.py`）。
+
+HTML 渲染器：
+
+| 项 | 行为 |
+|---|---|
+| 隔离 | `<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox">`，无 `allow-same-origin`；应答的 CSP 见 `pyxis-harness-api` 的 `preview.py` |
+| 相对链接 | 按文档所在目录解析，取自同一工作区 |
+| 刷新 | 每个 `tool_result` 与 `done` 事件后 `HEAD` 一次；`X-Preview-Stamp` 变化时重新加载 |
+| 滚动位置 | 文档内的脚本存于 `window.name`，重新加载后恢复 |
+| 未显示 | 文档加载后向页面发 `{pyxisPreview: "shown"}`；4 秒内未收到时显示提示与「在新标签页打开」 |
+| 自动打开 | `write_file`、`edit_file` 写入 `.html` 文件且成功后，打开其预览页签；已打开时不重复 |
+
 | 页面中的 `ctx` | 成员 |
 |---|---|
 | `slots` | `register(spec, mount?)` |
