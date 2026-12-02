@@ -4,9 +4,9 @@ import asyncio
 import mimetypes
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Request, Response
 
-from . import references
+from . import preview, references
 from .models import WorkspacePath
 
 SEARCH_LIMIT = 500  # entries of one ``/workspaces/search`` response
@@ -176,6 +176,46 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
             "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
         }
         return Response(real.read_bytes(), media_type=media, headers=headers)
+
+    @router.api_route("/workspaces/preview/{key}/{path:path}", methods=["GET", "HEAD"])
+    async def preview_file(key: str, path: str, request: Request) -> Response:
+        """
+        A file of a workspace as a browser loads it: for the preview frame of the right sidebar.
+
+        | part of the answer           | value                                                               |
+        |------------------------------|---------------------------------------------------------------------|
+        | URL                          | ``key``: :func:`preview.root_key` of the workspace; ``path`` under it, |
+        |                              | so that the relative links of a document resolve                    |
+        | ``Content-Security-Policy``  | :func:`preview.policy`: sandboxed, limited to the workspace and https |
+        | ``X-Preview-Stamp``          | :func:`preview.stamp` of the file's directory: changes with its files |
+        | an HTML document             | carries a script that keeps its scroll position across reloads      |
+        """
+        workspaces = ctx.get("workspace", None)
+        if workspaces is None or not hasattr(workspaces, "open"):
+            raise HTTPException(503, "workspace registry unavailable")
+        try:
+            real = workspaces.open(preview.root_of(key)).resolve("/" + path)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        if not real.is_file():
+            raise HTTPException(404, f"/{path} is not a file")
+        if real.stat().st_size > preview.MAX_BYTES:
+            raise HTTPException(413, f"/{path} is larger than {preview.MAX_BYTES} bytes")
+        base = str(request.url_for("preview_file", key=key, path=""))
+        headers = {
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": preview.policy(base),
+            "X-Preview-Stamp": await asyncio.to_thread(preview.stamp, real.parent),
+        }
+        media = preview.media_type(real)
+        if request.method == "HEAD":
+            return Response(b"", media_type=media, headers=headers)
+        data = real.read_bytes()
+        return Response(
+            preview.document(data) if media.startswith("text/html") else data, media_type=media, headers=headers
+        )
 
     @router.post("/workspaces/browse")
     async def browse_workspaces(body: WorkspacePath) -> dict[str, Any]:

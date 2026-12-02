@@ -10,6 +10,7 @@ import json
 import httpx
 
 from pyxis_harness import Harness, Profile
+from pyxis_harness_api import preview
 from pyxis_harness_web_ui import VENDOR, PrefsStore
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
@@ -117,6 +118,60 @@ async def test_vendored_scripts_are_served_with_a_long_cache(home):
         assert (await c.get("/vendor/nope.js")).status_code == 404
         page = (await c.get("/")).text
         assert "/vendor/katex.min.js" in page
+
+
+async def test_a_previewed_file_is_served_under_a_sandbox(home, workspace, tmp_path):
+    profile = Profile.init("web", home=str(home))
+    site = workspace / "site"
+    (site / "css").mkdir(parents=True)
+    (site / "index.html").write_text("<html><body><h1>Hi</h1><link href='css/a.css'></body></html>")
+    (site / "css" / "a.css").write_text("h1{color:red}")
+    (workspace / "secret.txt").write_text("outside the site, inside the workspace")
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "page.html").write_text("<p>other workspace</p>")
+    async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
+        key = preview.root_key(None)
+        page = await c.get(f"/api/workspaces/preview/{key}/site/index.html")
+        assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
+        # The document reports that it loaded and keeps its scroll position: nothing outside the frame can read it.
+        assert b"pyxisPreview:'shown'" in page.content
+        assert b"pyh-scroll:" in page.content and page.content.index(b"pyh-scroll:") < page.content.index(b"</body>")
+        policy = dict(part.split(" ", 1) for part in page.headers["content-security-policy"].split("; "))
+        base = f"http://t/api/workspaces/preview/{key}/"
+        assert policy["sandbox"] == "allow-scripts allow-popups allow-popups-to-escape-sandbox"  # an origin of its own
+        assert policy["default-src"] == "'none'" and policy["form-action"] == "'none'"
+        assert policy["connect-src"] == f"data: blob: https: {base}"  # the workspace and https; not the harness API
+        assert all("'self'" not in value for value in policy.values()) and page.headers["cache-control"] == "no-store"
+
+        # A relative link of the document resolves under the same key.
+        css = await c.get(f"/api/workspaces/preview/{key}/site/css/a.css")
+        assert css.text == "h1{color:red}" and css.headers["content-type"].startswith("text/css")
+        assert "content-security-policy" in css.headers and b"pyh-scroll" not in css.content
+
+        # The stamp changes with any file of the document's directory, and only then.
+        head = await c.head(f"/api/workspaces/preview/{key}/site/index.html")
+        assert head.status_code == 200 and head.content == b""
+        assert head.headers["x-preview-stamp"] == page.headers["x-preview-stamp"]
+        (workspace / "secret.txt").write_text("changed")
+        assert (await c.head(f"/api/workspaces/preview/{key}/site/index.html")).headers[
+            "x-preview-stamp"
+        ] == page.headers["x-preview-stamp"]
+        (site / "css" / "a.css").write_text("h1{color:blue}")
+        assert (await c.head(f"/api/workspaces/preview/{key}/site/index.html")).headers[
+            "x-preview-stamp"
+        ] != page.headers["x-preview-stamp"]
+
+        # Nothing outside the workspace; another workspace has its own key.
+        assert (await c.get(f"/api/workspaces/preview/{key}/site/%2e%2e/%2e%2e/%2e%2e/etc/hosts")).status_code in (
+            404,
+            422,
+        )
+        assert (await c.get(f"/api/workspaces/preview/{key}/site")).status_code == 404
+        assert (await c.get("/api/workspaces/preview/!!/x.html")).status_code == 422
+        elsewhere = await c.get(f"/api/workspaces/preview/{preview.root_key(str(other))}/page.html")
+        assert elsewhere.status_code == 200 and b"other workspace" in elsewhere.content
+    assert preview.root_of(preview.root_key("/a/b c/笔记")) == "/a/b c/笔记" and preview.root_of("_") is None
 
 
 async def test_workspace_files_api(home, workspace, tmp_path):

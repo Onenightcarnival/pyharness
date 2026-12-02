@@ -19,6 +19,7 @@
 | `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
 | `routes_workspaces.py` | 工作区注册表与文件 |
+| `preview.py` | 文件预览：工作区的 key、CSP、变更戳、注入文档的脚本 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | `@path` 引用 |
 | `highlight.py` | Pygments 高亮 |
@@ -109,6 +110,35 @@
 | GET | `/workspaces/search` | `q`、`root`?、`limit`?、`hidden`?、`fuzzy`? | 匹配 `q` 的路径 | `search_files` |
 | GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本 | `read_file` |
 | GET | `/workspaces/file/raw` | `?path=&root=` | 工作区内一个文件的字节（图片） | `read_file_raw` |
+| GET、HEAD | `/workspaces/preview/{key}/{path}` | | 工作区内一个文件，按浏览器加载它的方式给出 | `preview_file` |
+
+### 文件预览（`preview.py`）
+
+`/workspaces/preview/{key}/{path}`：文档的相对链接解析到同一 `key` 之下。
+
+| 项 | 值 |
+|---|---|
+| `key` | `_`：默认工作区；其余：工作区根路径的 URL 安全 base64（`root_key`、`root_of`） |
+| 类型 | 按扩展名；文本类带 `charset=utf-8` |
+| HTML 文档 | `</body>` 之前注入 `CLIENT`：向外层页面报告已加载，保持滚动位置 |
+| 上限 | `MAX_BYTES`（50 MB） |
+| HEAD | 同样的头，无正文 |
+
+| 应答头 | 值 |
+|---|---|
+| `Content-Security-Policy` | `policy(base)`，`base` 为该 `key` 的预览地址前缀 |
+| `X-Preview-Stamp` | `stamp(文档所在目录)`：目录树内任一文件写入、增删后变化；至多遍历 `STAMP_FILES` 个文件，跳过 `SKIPPED` |
+| `Cache-Control` | `no-store` |
+| `X-Content-Type-Options` | `nosniff` |
+| `Referrer-Policy` | `no-referrer` |
+
+| CSP 指令 | 效果 |
+|---|---|
+| `sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox` | 文档的源是独立的：读不到 harness 页面、它的存储与 cookie；作为顶层页面打开时同样生效 |
+| `default-src 'none'` | 未列出的来源一律拒绝：`/api` 的其余地址不可达 |
+| `script-src`、`style-src`、`img-src`、`font-src`、`media-src`、`frame-src` | `base`、`https:`，以及各自的内联、`data:`、`blob:` |
+| `connect-src` | `base`、`https:`、`data:`、`blob:`；文档的源独立，对 `base` 的 `fetch` 仍受同源策略拦截 |
+| `form-action 'none'`、`base-uri 'none'` | 表单不提交；`<base>` 不改写链接 |
 
 ## 设置路由（`routes_settings.py`）
 
