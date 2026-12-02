@@ -1422,6 +1422,7 @@ function inline(text) {
     .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
     .replace(/!\[([^\]]*)\]\(((?:https?:\/\/|data:image\/)[^\s)]+)\)/g, (_, t, u) => `<img src="${u.replace(/"/g, '%22')}" alt="${t}" loading="lazy">`)
     .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, t, u) => `<a href="${u.replace(/"/g, '%22')}" target="_blank" rel="noopener noreferrer">${t}</a>`)
+    .replace(/(?<!!)\[([^\]]+)\]\((?![a-z][a-z0-9+.-]*:|#)([^\s)]+)\)/gi, (_, t, u) => `<a href="#" data-file="${u}">${t}</a>`)
     .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[+i]);
 }
@@ -1489,7 +1490,19 @@ function list(lines, start) {
   const first = ordered ? parseInt(lines[start].match(/^\s*(\d+)/)[1], 10) : 1;  // a list that starts at 3 is numbered from 3
   return [`<${tag}${first !== 1 ? ` start="${first}"` : ''}>${items.map((it) => `<li>${inline(it.text)}${it.children.join('')}</li>`).join('')}</${tag}>`, i];
 }
+// A link to a file of the workspace: relative to the document it stands in, to the workspace root in a conversation.
+function workspacePath(href, dir) {
+  let target = href.replace(/[?#].*$/, '').replace(/:\d+(?::\d+)?$/, '');
+  try { target = decodeURIComponent(target); } catch { /* as written */ }
+  const parts = [];
+  for (const part of (target.startsWith('/') ? target : `${dir || '/'}/${target}`).split('/')) {
+    if (part === '..') parts.pop(); else if (part && part !== '.') parts.push(part);
+  }
+  return '/' + parts.join('/');
+}
 document.addEventListener('click', (e) => {
+  const link = e.target.closest('a[data-file]');
+  if (link) { e.preventDefault(); rbOpenFile(workspacePath(link.dataset.file, link.closest('[data-link-base]')?.dataset.linkBase)); return; }
   const btn = e.target.closest('[data-copy]');
   if (!btn) return;
   const code = btn.closest('.codeBlock')?.querySelector('code')?.textContent ?? '';
@@ -3252,7 +3265,7 @@ function previewTab(el, props) {
     if (st.renderer === 'image') { doc.innerHTML = `<div class="docImage"><img src="/api/workspaces/file/raw${q}&t=${Date.now()}" alt="${esc(name)}"></div>`; return; }
     if (data.binary) { doc.innerHTML = `<div class="docEmpty">${fileIcon(name)}<p>${esc(T.unsupported)}</p></div>`; return; }
     const note = data.truncated ? `<div class="fileNote" data-tone="warn">${esc(T.truncatedNote)}</div>` : '';
-    if (st.renderer === 'markdown') doc.innerHTML = `<div class="md docMd">${markdown(data.text)}</div>${note}`;
+    if (st.renderer === 'markdown') doc.innerHTML = `<div class="md docMd" data-link-base="${esc(path.slice(0, path.lastIndexOf('/')) || '/')}">${markdown(data.text)}</div>${note}`;
     else if (st.renderer === 'code') {
       doc.innerHTML = `<div class="docCode" ${st.wrap ? 'data-wrap' : ''}><div class="codeBlock"><div class="codeBanner"><span class="lang">${esc(codeLang(name))}</span><button type="button" data-copy>${icon('copy')}<span>${esc(T.copy)}</span></button></div><pre><code></code></pre></div></div>${note}`;
       doc.querySelector('code').textContent = data.text;
