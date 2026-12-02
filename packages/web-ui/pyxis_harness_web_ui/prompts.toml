@@ -1,0 +1,11 @@
+# Model-visible text of the Web UI plugin.
+[service]
+PREVIEW = '''
+The user reads this conversation in the PyxisHarness Web UI; a panel beside it shows files of the workspace.
+An HTML file written into the workspace opens in that panel and reloads when it or a file beside it changes.
+
+- Write one when the result is something to look at: a page, a prototype, a report with charts, a slide deck, a diagram.
+- Keep it in the workspace; link its own CSS, scripts and images with relative paths.
+- Its scripts run in a sandbox: remote resources load over https; the page cannot call the harness, and `fetch` cannot read the files beside it. Put data in the page or in a script file it links.
+- Name the file in the reply; do not paste its source there.
+'''

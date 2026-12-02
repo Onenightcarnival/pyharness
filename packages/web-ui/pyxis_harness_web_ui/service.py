@@ -11,9 +11,11 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
 
-from pyxis_harness import Service
+from pyxis_harness import Service, package_prompts
 
 INDEX = Path(__file__).with_name("index.html")
+PREVIEW: str = package_prompts(__file__)["service"]["PREVIEW"]
+PROMPT_ORDER = 140
 VENDOR = Path(__file__).with_name("vendor")
 VENDOR_FILES: dict[str, str] = {"katex.min.js": "application/javascript"}  # file name -> content type
 PREF_IDS = 200  # ids in ``unpinnedPanels``
@@ -199,6 +201,12 @@ class WebUIService(Service):
         if profile is not None and hasattr(profile, "data"):
             self.prefs = PrefsStore(Path(profile.data) / "web-ui" / "prefs.json")
         self.ctx.http.include_router(self._router(), include_in_schema=False)
+        self.ctx.on("app/ready", self._guide)
+
+    def _guide(self) -> None:
+        prompt = self.ctx.get("prompt", None)
+        if prompt is not None:
+            prompt.add("plugin:web-ui", PREVIEW, order=PROMPT_ORDER)
 
     # ------------------------------------------------------------------ registry
     def register_client(

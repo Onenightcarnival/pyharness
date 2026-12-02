@@ -6,7 +6,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 |---|---|
 | 条目 | `web-ui`（`base` bundle） |
 | 服务 | `WebUIService`，`ctx.webui` |
-| 注入 | `http` |
+| 注入 | `http`；`prompt`（可选） |
 | 页面 | `ctx.http` 上的 `config.path` |
 | 数据 | `<profile data>/web-ui/prefs.json` |
 
@@ -17,6 +17,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `__init__.py` | 导出 |
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
 | `index.html` | 页面 |
+| `prompts.toml` | 模型可见的文本：`PREVIEW` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
 ## 服务
@@ -27,6 +28,12 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `clients()` | 已注册的客户端模块：条目 id、修订号、calls |
 | `slots()` | 页面的扩展槽及其种类与 props（`SLOTS`） |
 | `prefs` | profile 的页面偏好（`PrefsStore`） |
+
+## 提示词
+
+| section | 条件 | 内容 |
+|---|---|---|
+| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制 |
 
 ## 路由
 
