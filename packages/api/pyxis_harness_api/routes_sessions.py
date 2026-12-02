@@ -180,13 +180,17 @@ def build_sessions_router(ctx: Any) -> APIRouter:
                 content, refs = references.expand(content, workspaces.open(session.get("workspace")))
             except Exception:
                 ctx.logger.exception("expanding @references failed")
+        if referable and body.selections:
+            selections = [selection.model_dump() for selection in body.selections]
+            content, pointed = references.point(content, selections, workspaces.open(session.get("workspace")))
+            refs += pointed
         try:
             handle = agents.start_run(session_id, content, images=body.images or None)
         except SessionBusy as exc:
             raise HTTPException(409, str(exc)) from None
         except RestartPending as exc:
             raise HTTPException(503, str(exc), headers={"Retry-After": "2"}) from None
-        if refs:  # tells the page which @references travelled with the message
+        if refs:  # tells the page which references travelled with the message
             await handle.publish({"type": "references", "refs": refs})
         return _sse(handle.subscribe())
 

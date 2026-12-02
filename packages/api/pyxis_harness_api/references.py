@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import html
 import os
 import re
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -95,6 +97,49 @@ def expand(text: str, workspace: Any) -> tuple[str, list[dict[str, Any]]]:
     return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
 
 
+def point(text: str, selections: Iterable[Mapping[str, Any]], workspace: Any) -> tuple[str, list[dict[str, Any]]]:
+    """
+    ``(content, references)``: the text with a block appended for every selection whose file resolves.
+
+    | selection | block                                                                          |
+    |-----------|--------------------------------------------------------------------------------|
+    | `element` | `<attached-selection path=… element="<CSS selector>">` holding the element's HTML |
+    | `lines`   | `<attached-selection path=… lines="<first>-<last>">` holding the selected text   |
+    """
+    blocks: list[str] = []
+    refs: list[dict[str, Any]] = []
+    for selection in selections:
+        try:
+            real = workspace.resolve(selection["path"])
+        except ValueError:
+            continue
+        if not real.is_file():
+            continue
+        virtual = "/" + real.relative_to(workspace.root).as_posix()
+        element = " ".join(str(selection.get("element") or "").split())
+        lines = selection.get("lines")
+        attrs = f'path="{html.escape(virtual)}"'
+        if element:
+            attrs += f' element="{html.escape(element)}"'
+        if lines:
+            attrs += f' lines="{int(lines[0])}-{int(lines[1])}"'
+        excerpt = str(selection.get("excerpt") or "")
+        body = excerpt.replace("</attached-", "<\\/attached-")
+        blocks.append(f"<attached-selection {attrs}>\n{body}\n</attached-selection>")
+        refs.append(
+            {
+                "path": virtual,
+                "kind": "selection",
+                "element": element or None,
+                "lines": list(lines) if lines else None,
+                "text": " ".join(excerpt.split())[:80],
+            }
+        )
+    if not blocks:
+        return text, []
+    return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
+
+
 def search(
     root: Path, query: str, limit: int = 50, max_visited: int = 30_000, *, hidden: bool = False, fuzzy: bool = True
 ) -> list[dict[str, Any]]:
@@ -149,11 +194,13 @@ def _score(path: str, name: str, q: str, fuzzy: bool = True) -> int | None:
     return None
 
 
-ATTACHMENT = re.compile(r"\n*<attached-(?:file|directory)\b[^>]*>.*?</attached-(?:file|directory)>", re.DOTALL)
+ATTACHMENT = re.compile(
+    r"\n*<attached-(?:file|directory|selection)\b[^>]*>.*?</attached-(?:file|directory|selection)>", re.DOTALL
+)
 
 
 def strip_attachments(text: str) -> str:
     return ATTACHMENT.sub("", text or "").rstrip()
 
 
-__all__ = ["expand", "search", "strip_attachments", "tokens"]
+__all__ = ["expand", "point", "search", "strip_attachments", "tokens"]

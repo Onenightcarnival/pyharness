@@ -14,7 +14,9 @@ KIND = "auto-review"
 PAIRS = {("low", "allow"), ("medium", "allow"), ("medium", "deny"), ("high", "deny")}  # valid (risk, decision)
 POLICY: str = package_prompts(__file__)["review"]["policy"]
 HISTORY: dict[str, int] = package_toml(__file__)["HISTORY"]
-ATTACHMENT = re.compile(r"\n*<attached-(?:file|directory)\b[^>]*>.*?</attached-(?:file|directory)>", re.DOTALL)
+ATTACHMENT = re.compile(
+    r"\n*<attached-(?:file|directory|selection)\b[^>]*>.*?</attached-(?:file|directory|selection)>", re.DOTALL
+)
 
 
 class ReviewError(ValueError):

@@ -71,7 +71,7 @@
 | GET | `/sessions/{id}/turns` | | 每轮的统计与轨迹记录 | `session_turns` |
 | GET | `/sessions/{id}/changes` | | 每轮的变更文件摘要 | `session_changes` |
 | GET | `/sessions/{id}/changes/{run}/diff` | `?index=` | 所列的一个文件的 hunk；行已高亮 | `session_changes_diff` |
-| POST | `/sessions/{id}/messages` | `{"content", "images"?}` | SSE：运行事件 | `post_message` |
+| POST | `/sessions/{id}/messages` | `{"content", "images"?, "selections"?}` | SSE：运行事件 | `post_message` |
 | POST | `/sessions/{id}/approvals` | `{"decisions": [decision]}` | SSE：运行事件 | `post_approvals` |
 | POST | `/sessions/{id}/compact` | | SSE：一次手动压缩运行（`compact`、`done`） | `post_compact` |
 | POST | `/sessions/{id}/retry` | | SSE：接续失败的上一轮的运行 | `post_retry` |
@@ -85,6 +85,7 @@
 | 单个会话的应答 | 会话记录与 `context_window`：会话模型的上下文窗口（`compaction` 采用的值；无该服务时为模型声明的值） |
 | `/sessions/{id}/messages` 的 `images` | data URL |
 | `/sessions/{id}/messages` 的 `@path` | 引用被展开（`references.py`）；临时会话不展开 |
+| `/sessions/{id}/messages` 的 `selections` | 至多 8 处，各追加一个块（`references.py`）；临时会话不追加 |
 | `/sessions/{id}/answers` | 回答待处理的 `ask_user_question` |
 | `decision` | `{"type": "approve"}` 或 `{"type": "reject"}` |
 | `_sse` | 运行事件，`text/event-stream`；每个事件一行 `data:` |
@@ -193,6 +194,28 @@
 | 可解析的目录 | 追加 `<attached-directory path=...>` 列表 |
 | `@path` 文本本身 | 留在原处 |
 | 无法解析的记号（邮箱地址、handle） | 不处理 |
+
+## 选区（`references.py`）
+
+用户消息的 `selections`：消息所指的工作区文件中的一处，随提示词一起发送（`point`）。
+
+| 字段 | 上限 | 含义 |
+|---|---|---|
+| `path` | 1024 字符 | 会话工作区内的文件 |
+| `element` | 600 字符 | 所指元素的 CSS 选择器；HTML 文档 |
+| `lines` | | 所选文本的首行与末行 |
+| `excerpt` | 8000 字符 | 元素的 HTML，或所选文本 |
+
+| 项 | 契约 |
+|---|---|
+| 可解析的文件 | 追加 `<attached-selection path=… element=…>` 或 `<attached-selection path=… lines="首-末">` 块，正文为 `excerpt` |
+| 属性值 | HTML 转义；空白折叠为单个空格 |
+| 正文中的 `</attached-` | 写作 `<\/attached-` |
+| 无法解析的路径、目录 | 不追加 |
+| 次序 | `@path` 的附件块之后 |
+| `references` 事件 | 每处一项：`path`、`kind: "selection"`、`element`、`lines`、`text`（`excerpt` 的前 80 字符） |
+
+`ATTACHMENT` 匹配三种块（`attached-file`、`attached-directory`、`attached-selection`）：轮次记录与审查方看到的是键入的文本。
 
 ## 高亮（`highlight.py`）
 

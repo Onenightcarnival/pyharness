@@ -47,6 +47,7 @@ class AgentDefaults(BaseModel):
 IMAGE_DATA_URL = re.compile(r"^data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)$")
 MAX_IMAGES = 8
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_SELECTIONS = 8
 
 
 class InstallBody(BaseModel):
@@ -110,10 +111,20 @@ class HighlightRequest(BaseModel):
     items: list[HighlightItem] = Field(max_length=200)
 
 
+class Selection(BaseModel):
+    path: str = Field(min_length=1, max_length=1024, description="A file of the session's workspace.")
+    element: str = Field("", max_length=600, description="CSS selector of the element pointed at; HTML documents.")
+    lines: tuple[int, int] | None = Field(None, description="First and last line of the selected text.")
+    excerpt: str = Field("", max_length=8000, description="The element's HTML, or the selected text.")
+
+
 class NewMessage(BaseModel):
     content: str = Field("", description="Text; may be empty when images are attached.")
     images: list[str] = Field(
         default_factory=list, description="Image data URLs (png, jpeg, gif, webp); at most 8, 8 MB each."
+    )
+    selections: list[Selection] = Field(
+        default_factory=list, max_length=MAX_SELECTIONS, description="Spots of workspace files the message is about."
     )
 
     @field_validator("images")
