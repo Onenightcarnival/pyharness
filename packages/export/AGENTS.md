@@ -33,6 +33,7 @@
 | 字段 | 默认 | 含义 |
 |---|---|---|
 | `browser` | 无 | 浏览器的路径或命令；缺省时在本机查找 |
+| `arguments` | 无 | 追加给浏览器的命令行参数；容器内、root 用户下为 `--no-sandbox` |
 | `agent_tool` | `true` | 为 agent 注册 `export_file` |
 | `approval` | `false` | `export_file` 的审批 |
 | `concurrency` | 2 | 同时渲染的导出数 |
@@ -58,11 +59,12 @@
 | Windows | Program Files 与本地应用目录下的 `WINDOWS` |
 | 任意 | `PATH` 上的 `COMMANDS` |
 
-`open_tab(executable, scratch=)`：
+`open_tab(launch)`，`Launch(executable, arguments, scratch)`：
 
 | 项 | 行为 |
 |---|---|
-| 进程 | 每次导出一个：`--headless=new`，自己的 `--user-data-dir`，结束后终止并删除该目录 |
+| 进程 | 每次导出一个：`ARGUMENTS`（`--headless=new` 等）、`launch.arguments`、`scratch` 下自己的 `--user-data-dir`；结束后终止并删除该目录 |
+| 未能启动 | `ExportError`：退出码与浏览器自己的输出（末尾 `LOG_CHARS` 个字符）；输出提到 sandbox 时附上 `--no-sandbox` 的提示 |
 | 连接 | `DevToolsActivePort` 文件给出的 WebSocket；不经代理 |
 | 钥匙串 | `--use-mock-keychain`、`--password-store=basic`：不访问用户的钥匙串与密钥环 |
 | `Tab` | `call(method, **params)`、`evaluate(expression)`、`on(event, handler)` |

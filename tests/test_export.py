@@ -2,19 +2,25 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shlex
 import struct
+import sys
 
 import httpx
 import pytest
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_export import find_browser, open_tab
+from pyxis_harness_export import Launch, find_browser, open_tab
 from pyxis_harness_export.render import load, virtual_path, workspace_file
 from pyxis_harness_export.standalone import single_file
 from pyxis_harness_workspace import Workspace
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
+# Arguments the browser needs where the tests run, e.g. `--no-sandbox` inside a container.
+ARGUMENTS = shlex.split(os.environ.get("PYH_TEST_BROWSER_ARGUMENTS", ""))
+EXPORT = {"id": "export", "config": {"arguments": ARGUMENTS}}
 PNG = (  # one transparent pixel
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89"
     b"\x00\x00\x00\rIDATx\x9cc\x00\x01\x00\x00\x05\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
@@ -119,7 +125,7 @@ async def test_the_browser_renders_pdf_and_image(home, workspace):
     (workspace / "data" / "note.txt").write_text("beside")
     (workspace / "deck.html").write_text(DECK)
     profile = Profile.init("web", home=str(home))
-    async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
+    async with Harness(profile, patch=[HTTP_OFF, EXPORT]) as h, client(h) as c:
         service = h.get("export")
         ws = service.workspace(None)
         printed = await c.get("/api/export", params={"path": "/deck.html", "format": "pdf"})
@@ -131,7 +137,17 @@ async def test_the_browser_renders_pdf_and_image(home, workspace):
         assert image.startswith(b"\x89PNG") and struct.unpack(">I", image[16:20])[0] == 2560  # 1280 px, twice as dense
         # The document reads the file beside it; a local address is refused; a missing file is a 404.
         scratch = home / "profiles" / "web" / "data" / "export"
-        async with open_tab(service.browser(), scratch=scratch) as tab:
+        async with open_tab(Launch(service.browser(), tuple(ARGUMENTS), scratch)) as tab:
             await load(tab, ws, virtual_path(ws, "/deck.html"), width=1280, height=720)
             assert await tab.evaluate("document.getElementById('out').textContent") == "beside | refused | status 404"
         assert not any(scratch.glob("browser-*"))  # the browser's profile is gone
+
+
+async def test_a_browser_that_does_not_start_says_why(home, workspace):
+    site(workspace)
+    profile = Profile.init("web", home=str(home))
+    not_a_browser = {"id": "export", "config": {"browser": sys.executable}}  # exits at once: it knows no such flags
+    async with Harness(profile, patch=[HTTP_OFF, not_a_browser]) as h, client(h) as c:
+        refused = await c.get("/api/export", params={"path": "/site/page.html", "format": "pdf"})
+        assert refused.status_code == 422 and "the browser exited with code" in refused.json()["detail"]
+        assert "headless" in refused.json()["detail"]  # its own words, quoted

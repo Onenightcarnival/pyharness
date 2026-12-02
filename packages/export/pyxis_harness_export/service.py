@@ -9,7 +9,7 @@ from typing import Any, ClassVar
 from pyxis_harness import Service, package_prompts
 
 from . import render
-from .browser import ExportError, NoBrowser, find_browser
+from .browser import ExportError, Launch, NoBrowser, find_browser
 from .config import Config
 from .routes import build_router
 from .standalone import single_file
@@ -126,8 +126,8 @@ class ExportService(Service):
                 "(install one, or set `browser` in the export plugin's configuration)"
             )
         async with self._slots:
-            render_as = render.pdf if kind == "pdf" else render.png
-            data = await render_as(executable, workspace, virtual, scratch=self._scratch)
+            launch = Launch(executable, tuple(self.config.arguments), self._scratch)
+            data = await (render.pdf if kind == "pdf" else render.png)(launch, workspace, virtual)
         return Exported(name, target.media_type, data)
 
     async def export_into(self, session_id: str | None, path: str, kind: str, output: str | None) -> dict[str, Any]:

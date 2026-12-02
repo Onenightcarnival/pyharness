@@ -8,6 +8,7 @@ import shutil
 import sys
 import tempfile
 from collections.abc import AsyncIterator, Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -141,13 +142,20 @@ class Tab:
             await self._reader
 
 
-async def _endpoint(directory: Path, process: asyncio.subprocess.Process) -> str:
+async def _endpoint(directory: Path, process: asyncio.subprocess.Process, log: Path) -> str:
     """WebSocket URL of the browser, read from the file it writes once its debugging port is open."""
     port_file = directory / "DevToolsActivePort"
     deadline = asyncio.get_running_loop().time() + LIMITS["START_TIMEOUT"]
     while asyncio.get_running_loop().time() < deadline:
         if process.returncode is not None:
-            raise ExportError(f"the browser exited with code {process.returncode}")
+            said = " ".join(log.read_text(encoding="utf-8", errors="replace").split())[-LIMITS["LOG_CHARS"] :]
+            hint = (
+                "; where the browser cannot use its sandbox (a container, the root user), "
+                "add --no-sandbox to `arguments` in the export plugin's configuration"
+                if "sandbox" in said.lower()
+                else ""
+            )
+            raise ExportError(f"the browser exited with code {process.returncode}: {said}{hint}")
         with contextlib.suppress(OSError, ValueError):
             port, path = port_file.read_text(encoding="utf-8").split("\n")[:2]
             if int(port) and path:
@@ -156,27 +164,43 @@ async def _endpoint(directory: Path, process: asyncio.subprocess.Process) -> str
     raise ExportError("the browser did not open its debugging port")
 
 
-@contextlib.asynccontextmanager
-async def open_tab(executable: str, *, scratch: Path | None = None) -> AsyncIterator[Tab]:
+@dataclass(frozen=True)
+class Launch:
     """
-    A blank tab of a browser started for it: headless, with a profile of its own, removed afterwards.
+    How a browser is started for an export.
 
-    ``scratch``: directory the browser's profile is made under; the system's temporary directory by default.
+    | field        | meaning                                                                              |
+    |--------------|--------------------------------------------------------------------------------------|
+    | `executable` | the browser                                                                          |
+    | `arguments`  | command-line arguments after ``ARGUMENTS``                                           |
+    | `scratch`    | directory the browser's profile is made under; the system's temporary one by default |
     """
-    if scratch is not None:
-        scratch.mkdir(parents=True, exist_ok=True)
-    directory = Path(tempfile.mkdtemp(prefix="browser-", dir=scratch))
-    process = await asyncio.create_subprocess_exec(
-        executable,
-        *ARGUMENTS,
-        f"--user-data-dir={directory}",
-        "about:blank",
-        stdin=asyncio.subprocess.DEVNULL,
-        stdout=asyncio.subprocess.DEVNULL,
-        stderr=asyncio.subprocess.DEVNULL,
-    )
+
+    executable: str
+    arguments: tuple[str, ...] = ()
+    scratch: Path | None = None
+
+
+@contextlib.asynccontextmanager
+async def open_tab(launch: Launch) -> AsyncIterator[Tab]:
+    """A blank tab of a browser started for it: headless, with a profile of its own, removed afterwards."""
+    if launch.scratch is not None:
+        launch.scratch.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="browser-", dir=launch.scratch))
+    log = directory / "browser.log"
+    with log.open("wb") as output:
+        process = await asyncio.create_subprocess_exec(
+            launch.executable,
+            *ARGUMENTS,
+            *launch.arguments,
+            f"--user-data-dir={directory}",
+            "about:blank",
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=output,
+        )
     try:
-        async with websockets.connect(await _endpoint(directory, process), max_size=None, proxy=None) as socket:
+        async with websockets.connect(await _endpoint(directory, process, log), max_size=None, proxy=None) as socket:
             tab = Tab(socket, "")
             target = (await tab.call("Target.createTarget", url="about:blank"))["targetId"]
             tab.session = (await tab.call("Target.attachToTarget", targetId=target, flatten=True))["sessionId"]

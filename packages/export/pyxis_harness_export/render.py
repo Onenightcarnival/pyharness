@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 from pyxis_harness import package_toml
 
-from .browser import LIMITS, ExportError, Tab, open_tab
+from .browser import LIMITS, ExportError, Launch, Tab, open_tab
 
 PAGE: dict[str, Any] = package_toml(__file__)["page"]
 ORIGIN: str = LIMITS["ORIGIN"]
@@ -117,9 +117,9 @@ async def load(tab: Tab, workspace: Any, virtual: str, *, width: int, height: in
     await tab.evaluate(SETTLED)
 
 
-async def pdf(executable: str, workspace: Any, virtual: str, *, scratch: Path | None = None) -> bytes:
+async def pdf(launch: Launch, workspace: Any, virtual: str) -> bytes:
     """The document printed: its own page size and margins where it names them, A4 otherwise; backgrounds kept."""
-    async with open_tab(executable, scratch=scratch) as tab:
+    async with open_tab(launch) as tab:
         await load(tab, workspace, virtual, width=PAGE["WIDTH"], height=PAGE["HEIGHT"])
         margins = {f"margin{side}": PAGE["MARGIN"] for side in ("Top", "Bottom", "Left", "Right")}
         printed = await tab.call(
@@ -133,9 +133,9 @@ async def pdf(executable: str, workspace: Any, virtual: str, *, scratch: Path | 
         return base64.b64decode(printed["data"])
 
 
-async def png(executable: str, workspace: Any, virtual: str, *, scratch: Path | None = None) -> bytes:
+async def png(launch: Launch, workspace: Any, virtual: str) -> bytes:
     """The whole page as it shows on a screen ``PAGE.WIDTH`` wide, cut at ``PAGE.MAX_HEIGHT``."""
-    async with open_tab(executable, scratch=scratch) as tab:
+    async with open_tab(launch) as tab:
         await load(tab, workspace, virtual, width=PAGE["WIDTH"], height=PAGE["HEIGHT"])
         size = (await tab.call("Page.getLayoutMetrics"))["cssContentSize"]
         clip = {
