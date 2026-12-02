@@ -8,7 +8,7 @@ from typing import Any, ClassVar
 
 from pyxis_harness import Service, package_prompts
 
-from . import pptx, render
+from . import render
 from .browser import ExportError, NoBrowser, find_browser
 from .config import Config
 from .routes import build_router
@@ -32,7 +32,6 @@ class Format:
 FORMATS: dict[str, Format] = {
     "pdf": Format(".pdf", "application/pdf", True),
     "png": Format(".png", "image/png", True),
-    "pptx": Format(".pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation", True),
     "html": Format(".standalone.html", "text/html; charset=utf-8", False),
 }
 
@@ -45,7 +44,7 @@ class Exported:
 
 
 class ExportService(Service):
-    """Exports of workspace documents: an HTML file as PDF, image, presentation or single file."""
+    """Exports of workspace documents: an HTML file as PDF, image or single file."""
 
     key = "export"
     name = "pyxis-harness-export"
@@ -109,7 +108,6 @@ class ExportService(Service):
         |----------|------------------------------------------------------------|
         | `pdf`    | the browser printing the document                          |
         | `png`    | the browser capturing the whole page                       |
-        | `pptx`   | the browser capturing each slide; ``pptx.presentation``    |
         | `html`   | ``standalone.single_file``: no browser                     |
         """
         target = FORMATS.get(kind)
@@ -124,17 +122,12 @@ class ExportService(Service):
         executable = self.browser()
         if executable is None:
             raise NoBrowser(
-                "no Chrome, Chromium or Edge on this machine: pdf, png and pptx are rendered by one "
+                "no Chrome, Chromium or Edge on this machine: pdf and png are rendered by one "
                 "(install one, or set `browser` in the export plugin's configuration)"
             )
         async with self._slots:
-            if kind == "pdf":
-                data = await render.pdf(executable, workspace, virtual, scratch=self._scratch)
-            elif kind == "png":
-                data = await render.png(executable, workspace, virtual, scratch=self._scratch)
-            else:
-                deck = await render.deck(executable, workspace, virtual, scratch=self._scratch)
-                data = await asyncio.to_thread(pptx.presentation, deck)
+            render_as = render.pdf if kind == "pdf" else render.png
+            data = await render_as(executable, workspace, virtual, scratch=self._scratch)
         return Exported(name, target.media_type, data)
 
     async def export_into(self, session_id: str | None, path: str, kind: str, output: str | None) -> dict[str, Any]:

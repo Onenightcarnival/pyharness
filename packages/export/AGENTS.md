@@ -1,6 +1,6 @@
 # pyxis-harness-export
 
-工作区文档的导出：HTML 文件导出为 PDF、图片、演示文稿、单文件 HTML。
+工作区文档的导出：HTML 文件导出为 PDF、图片、单文件 HTML。
 
 | 项 | 值 |
 |---|---|
@@ -20,8 +20,7 @@
 | `config.py` | `Config` |
 | `config.toml` | 上限与默认值；每个模块一张表 |
 | `browser.py` | 浏览器的查找、启动与 DevTools 协议（`Tab`） |
-| `render.py` | 在浏览器里打开工作区文档；打印、整页截图、逐张幻灯片截图 |
-| `pptx.py` | 由幻灯片图片写出 PowerPoint 文件（Office Open XML） |
+| `render.py` | 在浏览器里打开工作区文档；打印、整页截图 |
 | `standalone.py` | 单文件 HTML：把链接的工作区文件写进文档 |
 | `service.py` | `ExportService`、`FORMATS` |
 | `routes.py` | 路由 |
@@ -46,7 +45,6 @@
 |---|---|---|---|
 | `pdf` | `<名称>.pdf` | 浏览器打印 | 文档自己的 `@page` 纸张与边距；没有时 A4、边距 0.4 英寸；保留背景 |
 | `png` | `<名称>.png` | 浏览器截图 | 整页，窗口宽 1280 CSS 像素，2 倍像素密度；高于 20000 CSS 像素处截断 |
-| `pptx` | `<名称>.pptx` | 浏览器逐张截图，`pptx.presentation` | 每张幻灯片一张图片，图片的替代文字为该页文字 |
 | `html` | `<名称>.standalone.html` | `standalone.single_file` | 单个文件；不需要浏览器 |
 
 ## 浏览器（`browser.py`）
@@ -69,7 +67,7 @@
 | 钥匙串 | `--use-mock-keychain`、`--password-store=basic`：不访问用户的钥匙串与密钥环 |
 | `Tab` | `call(method, **params)`、`evaluate(expression)`、`on(event, handler)` |
 
-没有浏览器：`pdf`、`png`、`pptx` 抛出 `NoBrowser`；`html` 照常。
+没有浏览器：`pdf`、`png` 抛出 `NoBrowser`；`html` 照常。
 
 ## 渲染（`render.py`）
 
@@ -90,24 +88,6 @@
 |---|---|---|
 | `pdf` | 1280×800 的窗口，打印 | PDF |
 | `png` | 1280×800 的窗口，屏幕 | 整页 PNG |
-| `deck` | 1280×720 的窗口，按打印媒体排版 | `Deck`：每张幻灯片的 PNG、尺寸、文字 |
-
-幻灯片（`deck`）：
-
-| 项 | 规则 |
-|---|---|
-| 一张幻灯片 | 匹配 `SLIDES.SELECTOR`（`section.slide, [data-slide]`）的元素；嵌在另一张里的不计 |
-| 没有匹配 | `ExportError`：文档没有幻灯片 |
-| 有幻灯片在打印媒体下不显示 | `ExportError`，给出页码 |
-| 超过 `SLIDES.MAX` 张 | `ExportError` |
-
-## 演示文稿（`pptx.py`）
-
-| 部件 | 内容 |
-|---|---|
-| 幻灯片尺寸 | 第一张幻灯片的尺寸；1 CSS 像素 = 9525 EMU |
-| 幻灯片 | 一张图片，等比缩放并居中；替代文字为该页文字 |
-| 母版、版式、主题 | 空白 |
 
 ## 单文件 HTML（`standalone.py`）
 
@@ -141,7 +121,7 @@
 | 名称 | 内容 |
 |---|---|
 | `export_file(file_path, format, output_path?)` | 导出并写入工作区：默认与来源同目录同名；不覆盖来源；返回路径与字节数，失败时返回原因 |
-| section `plugin:export`（`GUIDANCE`，`order` 141） | 四种格式；PDF 的 `@page` 与分页；幻灯片的结构与打印样式 |
+| section `plugin:export`（`GUIDANCE`，`order` 141） | 三种格式；PDF 的 `@page` 与分页；幻灯片导出 PDF 时的结构与打印样式 |
 
 ## 浏览器模块（`client.js`）
 

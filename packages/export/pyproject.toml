@@ -1,7 +1,7 @@
 [project]
 name = "pyxis-harness-export"
 version = "0.1.1.dev10"
-description = "PyxisHarness plugin: workspace documents exported as PDF, image, presentation or single file"
+description = "PyxisHarness plugin: workspace documents exported as PDF, image or single file"
 license = "MIT"
 requires-python = ">=3.12"
 readme = "AGENTS.md"

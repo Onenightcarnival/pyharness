@@ -4,11 +4,11 @@ window.__PyhModules__.load({
     const { toast, api, locale } = require("pyxis-harness");
     const L = {
       zh: {
-        pdf: "PDF 文档", png: "PNG 图片", pptx: "PowerPoint 演示文稿", html: "单文件 HTML",
+        pdf: "PDF 文档", png: "PNG 图片", html: "单文件 HTML",
         working: (name) => `正在导出 ${name}…`, done: (name) => `已导出 ${name}`, failed: "导出没有完成",
       },
       en: {
-        pdf: "PDF document", png: "PNG image", pptx: "PowerPoint presentation", html: "Single-file HTML",
+        pdf: "PDF document", png: "PNG image", html: "Single-file HTML",
         working: (name) => `Exporting ${name}…`, done: (name) => `Exported ${name}`, failed: "The export did not complete",
       },
     }[locale === "zh" ? "zh" : "en"];

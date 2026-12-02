@@ -1,20 +1,16 @@
-"""Exports of workspace documents: single-file HTML, the presentation writer, the routes, the tool, the browser."""
+"""Exports of workspace documents: single-file HTML, the routes, the tool, the browser."""
 
 from __future__ import annotations
 
-import io
 import re
 import struct
-import zipfile
-from xml.dom import minidom
 
 import httpx
 import pytest
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_export import Deck, ExportError, find_browser
-from pyxis_harness_export.pptx import presentation
-from pyxis_harness_export.render import workspace_file
+from pyxis_harness_export import find_browser, open_tab
+from pyxis_harness_export.render import load, virtual_path, workspace_file
 from pyxis_harness_export.standalone import single_file
 from pyxis_harness_workspace import Workspace
 
@@ -77,25 +73,6 @@ def test_a_single_file_page_holds_the_workspace_files_it_links(tmp_path):
     assert workspace_file(guarded, "/site/img/dot.png") is None
 
 
-def test_a_presentation_holds_one_picture_per_slide():
-    deck = Deck(1280, 720, [PNG, PNG], [(1280, 720), (640, 720)], ['Title & "quotes"', ""])
-    archive = zipfile.ZipFile(io.BytesIO(presentation(deck)))
-    names = archive.namelist()
-    for name in names:
-        if name.endswith((".xml", ".rels")):
-            minidom.parseString(archive.read(name))  # every part is well-formed XML
-    assert [n for n in names if n.startswith("ppt/slides/slide")] == ["ppt/slides/slide1.xml", "ppt/slides/slide2.xml"]
-    assert archive.read("ppt/media/image2.png") == PNG
-    root = archive.read("ppt/presentation.xml").decode()
-    assert '<p:sldSz cx="12192000" cy="6858000"/>' in root and root.count("<p:sldId ") == 2
-    first, second = (archive.read(f"ppt/slides/slide{n}.xml").decode() for n in (1, 2))
-    assert 'descr="Title &amp; &quot;quotes&quot;"' in first or "descr='Title &amp; \"quotes\"'" in first
-    assert '<a:off x="0" y="0"/><a:ext cx="12192000" cy="6858000"/>' in first
-    assert '<a:off x="3048000" y="0"/><a:ext cx="6096000" cy="6858000"/>' in second  # narrower: fitted and centred
-    types = archive.read("[Content_Types].xml").decode()
-    assert types.count("presentationml.slide+xml") == 2 and 'Extension="png"' in types
-
-
 async def test_export_routes_and_the_tool(home, workspace):
     site(workspace)
     (workspace / "notes.md").write_text("# n")
@@ -104,7 +81,7 @@ async def test_export_routes_and_the_tool(home, workspace):
     async with Harness(profile, patch=[HTTP_OFF, no_browser]) as h, client(h) as c:
         described = (await c.get("/api/export/formats")).json()
         assert described["browser"] is False and described["sources"] == [".html", ".htm"]
-        assert [f["id"] for f in described["formats"]] == ["pdf", "png", "pptx", "html"]
+        assert [f["id"] for f in described["formats"]] == ["pdf", "png", "html"]
         got = await c.get("/api/export", params={"path": "/site/page.html", "format": "html"})
         assert got.status_code == 200 and got.headers["content-type"].startswith("text/html")
         assert got.headers["content-disposition"] == "attachment; filename*=UTF-8''page.standalone.html"
@@ -113,7 +90,7 @@ async def test_export_routes_and_the_tool(home, workspace):
         missing = await c.get("/api/export", params={"path": "/site/page.html", "format": "pdf"})
         assert missing.status_code == 503 and "Chrome" in missing.json()["detail"]
         for params in (
-            {"path": "/site/page.html", "format": "docx"},
+            {"path": "/site/page.html", "format": "pptx"},
             {"path": "/notes.md", "format": "html"},
             {"path": "/nope.html", "format": "html"},
             {"path": "/../../etc/hosts", "format": "html"},
@@ -132,11 +109,11 @@ async def test_export_routes_and_the_tool(home, workspace):
             {"file_path": "/site/page.html", "format": "html", "output_path": "/site/page.html"}
         )
         assert "cannot hold the export" in refused and "<link" in (workspace / "site" / "page.html").read_text()
-        assert "pptx" in h.get("prompt").render("standard")
+        assert "export_file" in h.get("prompt").render("standard")
 
 
 @needs_browser
-async def test_the_browser_renders_pdf_image_and_slides(home, workspace):
+async def test_the_browser_renders_pdf_and_image(home, workspace):
     site(workspace)
     (workspace / "data").mkdir()
     (workspace / "data" / "note.txt").write_text("beside")
@@ -147,23 +124,14 @@ async def test_the_browser_renders_pdf_image_and_slides(home, workspace):
         ws = service.workspace(None)
         printed = await c.get("/api/export", params={"path": "/deck.html", "format": "pdf"})
         assert printed.status_code == 200 and printed.content.startswith(b"%PDF-")
+        assert printed.headers["content-disposition"].endswith("deck.pdf")
         assert len(re.findall(rb"/Type\s*/Page\b(?!s)", printed.content)) == 2  # one page per slide
         assert b"/MediaBox [0 0 960 540]" in printed.content  # at the slide's size: 1280 x 720 CSS pixels
         image = (await service.export(ws, "/site/page.html", "png")).data
         assert image.startswith(b"\x89PNG") and struct.unpack(">I", image[16:20])[0] == 2560  # 1280 px, twice as dense
-        deck = await c.get("/api/export", params={"path": "/deck.html", "format": "pptx"})
-        assert deck.headers["content-disposition"].endswith("deck.pptx")
-        archive = zipfile.ZipFile(io.BytesIO(deck.content))
-        assert len([n for n in archive.namelist() if n.startswith("ppt/media/")]) == 2
-        # The document read the file beside it; a local address is refused; a missing file is a 404.
-        second = minidom.parseString(archive.read("ppt/slides/slide2.xml")).getElementsByTagName("p:cNvPr")[1]
-        assert second.getAttribute("descr").split() == ["Two", "beside", "|", "refused", "|", "status", "404"]
-        # A page without slides, and a deck whose slides do not show in print, say what is missing.
-        with pytest.raises(ExportError, match="no slides"):
-            await service.export(ws, "/site/page.html", "pptx")
-        (workspace / "screen-only.html").write_text(DECK.replace("display: block !important;", ""))
-        with pytest.raises(ExportError, match=r"slides \[2\] do not show"):
-            await service.export(ws, "/screen-only.html", "pptx")
-        assert not any(
-            (home / "profiles" / "web" / "data" / "export").glob("browser-*")
-        )  # the browser's profile is gone
+        # The document reads the file beside it; a local address is refused; a missing file is a 404.
+        scratch = home / "profiles" / "web" / "data" / "export"
+        async with open_tab(service.browser(), scratch=scratch) as tab:
+            await load(tab, ws, virtual_path(ws, "/deck.html"), width=1280, height=720)
+            assert await tab.evaluate("document.getElementById('out').textContent") == "beside | refused | status 404"
+        assert not any(scratch.glob("browser-*"))  # the browser's profile is gone

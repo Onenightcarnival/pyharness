@@ -4,7 +4,6 @@ import asyncio
 import base64
 import contextlib
 import mimetypes
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
@@ -14,7 +13,6 @@ from pyxis_harness import package_toml
 from .browser import LIMITS, ExportError, Tab, open_tab
 
 PAGE: dict[str, Any] = package_toml(__file__)["page"]
-SLIDES: dict[str, Any] = package_toml(__file__)["slides"]
 ORIGIN: str = LIMITS["ORIGIN"]
 
 # Every image of the document loaded, fonts ready, then a moment for scripts that draw after the load.
@@ -28,27 +26,6 @@ SETTLED = """
   await new Promise((done) => setTimeout(done, 100));
 })()
 """
-# Box (document coordinates) and text of each slide; a slide inside another one is part of it.
-SLIDE_BOXES = """
-(() => {
-  const all = [...document.querySelectorAll(%s)];
-  return all.filter((el) => !all.some((other) => other !== el && other.contains(el))).map((el) => {
-    const box = el.getBoundingClientRect();
-    return [box.left + scrollX, box.top + scrollY, box.width, box.height, (el.innerText || '').trim().slice(0, 2000)];
-  });
-})()
-"""
-
-
-@dataclass(frozen=True)
-class Deck:
-    """The slides of a document: CSS pixels of the first one; per slide a PNG, its CSS pixels and its text."""
-
-    width: float
-    height: float
-    images: list[bytes]
-    sizes: list[tuple[float, float]]
-    texts: list[str]
 
 
 def virtual_path(workspace: Any, path: str) -> str:
@@ -170,41 +147,3 @@ async def png(executable: str, workspace: Any, virtual: str, *, scratch: Path | 
         }
         shot = await tab.call("Page.captureScreenshot", format="png", clip=clip, captureBeyondViewport=True)
         return base64.b64decode(shot["data"])
-
-
-async def deck(executable: str, workspace: Any, virtual: str, *, scratch: Path | None = None) -> Deck:
-    """
-    The slides of the document, each as an image.
-
-    | step | effect                                                                              |
-    |------|-------------------------------------------------------------------------------------|
-    | 1    | the document is laid out for print in a window of the slide's size: every slide shows |
-    | 2    | each element matching ``SLIDES.SELECTOR`` is captured at its box                     |
-    """
-    async with open_tab(executable, scratch=scratch) as tab:
-        await load(tab, workspace, virtual, width=SLIDES["WIDTH"], height=SLIDES["HEIGHT"], media="print")
-        boxes = await tab.evaluate(SLIDE_BOXES % repr(SLIDES["SELECTOR"]))
-        if not boxes:
-            raise ExportError(
-                'the document has no slides: a slide is a <section class="slide"> (or an element with data-slide)'
-            )
-        if len(boxes) > SLIDES["MAX"]:
-            raise ExportError(f"the document has {len(boxes)} slides; a presentation holds at most {SLIDES['MAX']}")
-        hidden = [index + 1 for index, box in enumerate(boxes) if box[2] < 1 or box[3] < 1]
-        if hidden:
-            raise ExportError(
-                f"slides {hidden} do not show when the document is printed: "
-                "under @media print every slide must be visible, one after another"
-            )
-        images = []
-        for left, top, width, height, _ in boxes:
-            clip = {"x": left, "y": top, "width": width, "height": height, "scale": 1}
-            shot = await tab.call("Page.captureScreenshot", format="png", clip=clip, captureBeyondViewport=True)
-            images.append(base64.b64decode(shot["data"]))
-        return Deck(
-            width=boxes[0][2],
-            height=boxes[0][3],
-            images=images,
-            sizes=[(box[2], box[3]) for box in boxes],
-            texts=[box[4] for box in boxes],
-        )

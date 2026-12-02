@@ -24,7 +24,7 @@ class ExportArgs(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
     file_path: str = Field(description="The HTML file of the workspace to export.")
-    format_: Literal["pdf", "png", "pptx", "html"] = Field(alias="format", description="File type of the export.")
+    format_: Literal["pdf", "png", "html"] = Field(alias="format", description="File type of the export.")
     output_path: str | None = Field(None, description="Where to write the export; beside the source by default.")
 
 

@@ -23,7 +23,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-compaction` | service | compaction | agentLoop, llm | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-config-center` | service | configCenter | http, webui, agentLoop | yes | MCP page, skills and the managed runtime. |
 | `pyxis-harness-dev-context` | function |  | prompt | yes | Prompt section ``dev-context``: where this harness runs. |
-| `pyxis-harness-export` | service | export |  | yes | Exports of workspace documents: an HTML file as PDF, image, presentation or single file. |
+| `pyxis-harness-export` | service | export |  | yes | Exports of workspace documents: an HTML file as PDF, image or single file. |
 | `pyxis-harness-gateway` | service | gateway | llm, http, webui | yes | Local LLM API gateway over the routes of ``ctx.llm``. |
 | `pyxis-harness-http` | service | http |  | yes | FastAPI root application and uvicorn server. |
 | `pyxis-harness-http-client` | service | httpClient | tools, prompt, http, webui | yes | HTTP API request tool: targets, saved requests, history, the ``http_*`` tools and the HTTP page. |
