@@ -117,6 +117,22 @@ SLOTS: list[dict[str, Any]] = [
             ).strip(),
         },
     },
+    {
+        "name": "file.exports",
+        "kind": "list",
+        "entry": dedent(
+            """
+            a way to export a workspace file, listed in the export menu of the `preview` tab's header:
+            {id, label, order?, match?(name), run(props)}; the menu button shows while an entry matches the file
+            """
+        ).strip(),
+        "props": {
+            "path": "path of the file in the workspace",
+            "root": "workspace root of the session",
+            "name": "file name",
+            "session": "current session record or null",
+        },
+    },
 ]
 
 

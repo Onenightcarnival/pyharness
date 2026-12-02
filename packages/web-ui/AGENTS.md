@@ -133,6 +133,8 @@ window.__PyhModules__.load({
 
 `file.renderers` 的条目与 props：`SLOTS`（`service.py`）。
 
+导出菜单：页签头的导出按钮列出 `file.exports` 槽位中 `match(name)` 为真的项，选中后调用其 `run({path, root, name, session})`；没有匹配项时不显示按钮。条目由 `pyxis-harness-export` 的浏览器模块注册。
+
 HTML 渲染器：
 
 | 项 | 行为 |
