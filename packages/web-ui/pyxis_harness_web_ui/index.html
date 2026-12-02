@@ -990,6 +990,7 @@ textarea.input { height: auto; padding: 8px 12px; line-height: 20px; resize: ver
     <symbol id="i-compass" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25"/><path d="M10.6 5.4 9.2 9.2 5.4 10.6l1.4-3.8z"/></symbol>
     <symbol id="i-maximize" viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></symbol>
     <symbol id="i-minimize" viewBox="0 0 16 16"><path d="M6 2.5V6H2.5M10 2.5V6h3.5M2.5 10H6v3.5M13.5 10H10v3.5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 16 16"><path d="M9.5 2.75h3.75V6.5M13 3 8 8M11.25 9.25v3a1 1 0 0 1-1 1h-6.5a1 1 0 0 1-1-1v-6.5a1 1 0 0 1 1-1h3"/></symbol>
     <symbol id="i-export" viewBox="0 0 16 16"><path d="M8 10V2.5M5 5.25 8 2.25l3 3M2.75 9.5v2.75a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V9.5"/></symbol>
     <symbol id="i-pick" viewBox="0 0 16 16"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M5.5 13.5h-3v-3"/><path d="M7.5 7.5l6 2.2-2.6 1.2-1.2 2.6z"/></symbol>
     <symbol id="i-wrap" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h8.5a2 2 0 0 1 0 4H8.5M10 10l-1.5 2 1.5 2M2.5 12h3"/></symbol>
@@ -3277,7 +3278,7 @@ function previewTab(el, props) {
   const path = props.tab.params.path || '/'; const root = props.workspace || ''; const st = props.tab.store; const name = path.split('/').pop() || path;
   const kind = fileKind(name);
   const plugged = slotList('file.renderers').filter((r) => { try { return !!r.match?.(name); } catch { return false; } });  // by order
-  const renderers = [...plugged.map((r) => 'x:' + r.key), ...(kind === 'md' ? ['markdown', 'plain'] : kind === 'image' ? ['image'] : ['code', 'plain'])];
+  const renderers = [...plugged.map((r) => 'x:' + r.key), ...(kind === 'md' ? ['markdown', 'plain'] : kind === 'image' ? ['image'] : kind === 'bin' && plugged.length ? [] : ['code', 'plain'])];
   const pluggedOf = (r) => plugged.find((e) => 'x:' + e.key === r);
   const labelOf = (r) => (r.startsWith('x:') ? pluggedOf(r).label || r.slice(2) : T.renderer[r]);
   st.renderer = renderers.includes(st.renderer) ? st.renderer : renderers[0]; st.wrap ??= true;
@@ -3400,6 +3401,24 @@ function htmlRenderer(el, props) {
   return { reload: () => check(true), dispose: () => { off(); clearTimeout(timer); clearTimeout(waiting); window.removeEventListener('message', heard); window.removeEventListener('keydown', onKey); window.removeEventListener('pyh:reveal', reveal); } };
 }
 slotRegister('web-ui', { slot: 'file.renderers', key: 'html', label: T.renderer.html, order: 10, match: (name) => /\.html?$/i.test(name) }, htmlRenderer);
+/* ---------- PDF preview: the browser's own viewer in a frame, reloaded when the file is written again ---------- */
+function pdfRenderer(el, props) {
+  el.innerHTML = `<iframe class="docFrame" title="${esc(props.name)}"></iframe>`;
+  const frame = el.querySelector('iframe'); let seen = null; let timer = null;
+  const folder = props.path.slice(0, props.path.lastIndexOf('/')) || '/';
+  const listing = `/workspaces/files?path=${encodeURIComponent(folder)}${props.root ? '&root=' + encodeURIComponent(props.root) : ''}`;
+  async function check(force) {
+    let now = seen;
+    try { const entry = (await json(listing)).entries.find((e) => e.path === props.path); if (entry) now = `${entry.mtime}:${entry.size}`; } catch { /* the harness restarts: the next event checks again */ }
+    // The viewer's own bar stays hidden: the page fits the panel's width, the tab's header holds the tools.
+    if (force || now !== seen) { seen = now; frame.src = `${props.raw}&t=${Date.now()}#toolbar=0&navpanes=0&view=FitH`; }
+  }
+  props.setTools?.([{ icon: 'external', title: T.renderer.openTab, run: () => window.open(props.raw, '_blank', 'noopener') }]);
+  check(true);
+  const off = onPlugin('run', (ev) => { if (ev.type !== 'tool_result' && ev.type !== 'done') return; clearTimeout(timer); timer = setTimeout(() => check(false), 300); });
+  return { reload: () => check(true), dispose: () => { off(); clearTimeout(timer); } };
+}
+slotRegister('web-ui', { slot: 'file.renderers', key: 'pdf', label: 'PDF', order: 10, match: (name) => /\.pdf$/i.test(name) }, pdfRenderer);
 // An HTML file the agent writes opens beside the conversation once; an open one refreshes itself.
 const htmlWrites = new Map();
 onPlugin('run', async (ev) => {

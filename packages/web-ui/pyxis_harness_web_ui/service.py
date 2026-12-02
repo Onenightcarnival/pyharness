@@ -87,7 +87,8 @@ SLOTS: list[dict[str, Any]] = [
             """
             a way to show a workspace file in the `preview` tab: {key, label, order?, match(name)} + mount(el, props),
             which returns a disposer or {dispose, reload?}; the renderers that match a file come first in the tab's
-            renderer menu, by order, ahead of the built-in Markdown, code, plain-text and image ones; `html` is built in
+            renderer menu, by order, ahead of the built-in Markdown, code, plain-text and image ones; `html` and `pdf`
+            are built in
             """
         ).strip(),
         "props": {

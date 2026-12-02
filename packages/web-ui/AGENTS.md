@@ -129,11 +129,21 @@ window.__PyhModules__.load({
 |---|---|---|
 | `file.renderers` 槽位中 `match(name)` 为真的 | 由注册方决定 | 排在内置渲染器之前，按 `order` |
 | `html`（内置，注册在 `file.renderers`） | `.html`、`.htm` | 隔离的 `<iframe>`，地址为 `GET /api/workspaces/preview/{key}/{path}` |
+| `pdf`（内置，注册在 `file.renderers`） | `.pdf` | `<iframe>` 里浏览器自带的 PDF 查看器，地址为 `GET /api/workspaces/file/raw`（至多 20 MB） |
 | Markdown、代码、纯文本、图片 | 其余 | 页面内 |
 
 `file.renderers` 的条目与 props：`SLOTS`（`service.py`）。
 
 导出菜单：页签头的导出按钮列出 `file.exports` 槽位中 `match(name)` 为真的项，选中后调用其 `run({path, root, name, session})`；没有匹配项时不显示按钮。条目由 `pyxis-harness-export` 的浏览器模块注册。
+
+PDF 渲染器：
+
+| 项 | 行为 |
+|---|---|
+| 版面 | `#toolbar=0&navpanes=0&view=FitH`：查看器自己的工具条隐藏，页面按面板宽度 |
+| 工具 | 页签头：在新标签页打开 |
+| 刷新 | 每个 `tool_result` 与 `done` 事件后读所在目录的条目；文件的修改时间或大小变化时重新加载 |
+| 其它二进制文件 | 没有匹配的渲染器：提示不支持 |
 
 HTML 渲染器：
 
