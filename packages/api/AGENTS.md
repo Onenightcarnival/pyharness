@@ -23,7 +23,7 @@
 | `preview_client.js` | 注入被预览文档的脚本 |
 | `edits.py` | 用户手改：带版本的整文件写入；HTML 页面上的一段文字在源码中的位置 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
-| `references.py` | `@path` 引用 |
+| `references.py` | 随消息发送的引用：`@path`、选区、手改 |
 | `highlight.py` | Pygments 高亮 |
 | `config.toml` | `pyxis_harness_api` 的数据；每个模块一张表；`package_toml(__file__)` 读取 |
 
@@ -73,7 +73,7 @@
 | GET | `/sessions/{id}/turns` | | 每轮的统计与轨迹记录 | `session_turns` |
 | GET | `/sessions/{id}/changes` | | 每轮的变更文件摘要 | `session_changes` |
 | GET | `/sessions/{id}/changes/{run}/diff` | `?index=` | 所列的一个文件的 hunk；行已高亮 | `session_changes_diff` |
-| POST | `/sessions/{id}/messages` | `{"content", "images"?, "selections"?}` | SSE：运行事件 | `post_message` |
+| POST | `/sessions/{id}/messages` | `{"content", "images"?, "selections"?, "edits"?}` | SSE：运行事件 | `post_message` |
 | POST | `/sessions/{id}/approvals` | `{"decisions": [decision]}` | SSE：运行事件 | `post_approvals` |
 | POST | `/sessions/{id}/compact` | | SSE：一次手动压缩运行（`compact`、`done`） | `post_compact` |
 | POST | `/sessions/{id}/retry` | | SSE：接续失败的上一轮的运行 | `post_retry` |
@@ -88,6 +88,7 @@
 | `/sessions/{id}/messages` 的 `images` | data URL |
 | `/sessions/{id}/messages` 的 `@path` | 引用被展开（`references.py`）；临时会话不展开 |
 | `/sessions/{id}/messages` 的 `selections` | 至多 8 处，各追加一个块（`references.py`）；临时会话不追加 |
+| `/sessions/{id}/messages` 的 `edits` | 至多 20 个文件，各追加一个块（`references.py`）；临时会话不追加 |
 | `/sessions/{id}/answers` | 回答待处理的 `ask_user_question` |
 | `decision` | `{"type": "approve"}` 或 `{"type": "reject"}` |
 | `_sse` | 运行事件，`text/event-stream`；每个事件一行 `data:` |
@@ -263,7 +264,22 @@
 | 次序 | `@path` 的附件块之后 |
 | `references` 事件 | 每处一项：`path`、`kind: "selection"`、`element`、`lines`、`text`（`excerpt` 的前 80 字符） |
 
-`ATTACHMENT` 匹配三种块（`attached-file`、`attached-directory`、`attached-selection`）：轮次记录与审查方看到的是键入的文本。
+`ATTACHMENT` 匹配四种块（`attached-file`、`attached-directory`、`attached-selection`、`attached-edit`）：轮次记录与审查方看到的是键入的文本。
+
+## 手改的告知（`references.py`）
+
+用户消息的 `edits`：自上一条消息以来用户直接改过的工作区文件，随提示词一起发送（`note_edits`）。
+
+| 字段 | 上限 | 含义 |
+|---|---|---|
+| `path` | 1024 字符 | 会话工作区内的文件 |
+| `changes` | 50 项，`old`、`new` 各 2000 字符 | 被替换的文字；整文件改写时为空 |
+
+| 项 | 契约 |
+|---|---|
+| 可解析的文件 | 追加 `<attached-edit path=…>` 块；每处改动一行：`"old" → "new"`（JSON 字符串，空白折叠） |
+| 次序 | 选区的块之后 |
+| `references` 事件 | 每个文件一项：`path`、`kind: "edit"`、`changes`（处数） |
 
 ## 高亮（`highlight.py`）
 

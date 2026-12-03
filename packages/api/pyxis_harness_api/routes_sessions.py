@@ -184,6 +184,10 @@ def build_sessions_router(ctx: Any) -> APIRouter:
             selections = [selection.model_dump() for selection in body.selections]
             content, pointed = references.point(content, selections, workspaces.open(session.get("workspace")))
             refs += pointed
+        if referable and body.edits:
+            edits = [edit.model_dump() for edit in body.edits]
+            content, noted = references.note_edits(content, edits, workspaces.open(session.get("workspace")))
+            refs += noted
         try:
             handle = agents.start_run(session_id, content, images=body.images or None)
         except SessionBusy as exc:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import html
+import json
 import os
 import re
 from collections.abc import Iterable, Mapping
@@ -140,6 +141,39 @@ def point(text: str, selections: Iterable[Mapping[str, Any]], workspace: Any) ->
     return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
 
 
+def note_edits(text: str, edits: Iterable[Mapping[str, Any]], workspace: Any) -> tuple[str, list[dict[str, Any]]]:
+    """
+    ``(content, references)``: the text with a block appended for every file the user changed by hand.
+
+    | edit                   | block                                                                      |
+    |------------------------|----------------------------------------------------------------------------|
+    | with `changes`         | `<attached-edit path=…>` holding one `"old" → "new"` line per change       |
+    | without                | `<attached-edit path=…>`, empty: the source was rewritten                  |
+    """
+    blocks: list[str] = []
+    refs: list[dict[str, Any]] = []
+    for edit in edits:
+        try:
+            real = workspace.resolve(edit["path"])
+        except ValueError:
+            continue
+        if not real.is_file():
+            continue
+        virtual = "/" + real.relative_to(workspace.root).as_posix()
+        changes = list(edit.get("changes") or [])
+        lines = [
+            f"{json.dumps(' '.join(str(change['old']).split()), ensure_ascii=False)} → "
+            f"{json.dumps(' '.join(str(change['new']).split()), ensure_ascii=False)}"
+            for change in changes
+        ]
+        body = "\n".join(lines).replace("</attached-", "<\\/attached-")
+        blocks.append(f'<attached-edit path="{html.escape(virtual)}">\n{body}\n</attached-edit>')
+        refs.append({"path": virtual, "kind": "edit", "changes": len(changes)})
+    if not blocks:
+        return text, []
+    return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
+
+
 def search(
     root: Path, query: str, limit: int = 50, max_visited: int = 30_000, *, hidden: bool = False, fuzzy: bool = True
 ) -> list[dict[str, Any]]:
@@ -195,7 +229,7 @@ def _score(path: str, name: str, q: str, fuzzy: bool = True) -> int | None:
 
 
 ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection)\b[^>]*>.*?</attached-(?:file|directory|selection)>", re.DOTALL
+    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
 )
 
 
@@ -203,4 +237,4 @@ def strip_attachments(text: str) -> str:
     return ATTACHMENT.sub("", text or "").rstrip()
 
 
-__all__ = ["expand", "point", "search", "strip_attachments", "tokens"]
+__all__ = ["expand", "note_edits", "point", "search", "strip_attachments", "tokens"]

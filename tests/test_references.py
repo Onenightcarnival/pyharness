@@ -7,7 +7,7 @@ from textwrap import dedent
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_api.references import expand, point, search, strip_attachments, tokens
+from pyxis_harness_api.references import expand, note_edits, point, search, strip_attachments, tokens
 from pyxis_harness_workspace import Workspace
 from test_agent import scripted_patch, sse_events
 from testkit import scripted
@@ -112,6 +112,45 @@ def test_a_selection_travels_as_a_block_of_its_file(tmp_path):
     assert point("hi", [], ws) == ("hi", [])
 
 
+def test_hand_edits_travel_as_a_block_of_their_file(tmp_path):
+    (tmp_path / "report.html").write_text("<h1>New</h1>")
+    (tmp_path / "a.py").write_text("x = 2\n")
+    ws = Workspace(tmp_path.resolve(), True)
+    content, refs = note_edits(
+        "now the subtitle",
+        [
+            {
+                "path": "/report.html",
+                "changes": [
+                    {"old": "\n  Old  title\n", "new": "\n  New\n"},
+                    {"old": 'a "b"', "new": "</attached-edit>"},
+                ],
+            },
+            {"path": "a.py", "changes": []},  # the source was rewritten
+            {"path": "/missing.html", "changes": []},
+        ],
+        ws,
+    )
+    assert content == dedent(
+        """\
+        now the subtitle
+
+        <attached-edit path="/report.html">
+        "Old title" → "New"
+        "a \\"b\\"" → "<\\/attached-edit>"
+        </attached-edit>
+
+        <attached-edit path="/a.py">
+
+        </attached-edit>"""
+    )
+    assert refs == [
+        {"path": "/report.html", "kind": "edit", "changes": 2},
+        {"path": "/a.py", "kind": "edit", "changes": 0},
+    ]
+    assert strip_attachments(content) == "now the subtitle" and note_edits("hi", [], ws) == ("hi", [])
+
+
 async def test_message_route_attaches_selections(home, workspace):
     (workspace / "report.html").write_text("<h1>Q2</h1>")
     (workspace / "notes.md").write_text("remember the milk\n")
@@ -123,17 +162,19 @@ async def test_message_route_attaches_selections(home, workspace):
     ):
         sid = (await c.post("/api/sessions", json={})).json()["id"]
         selection = {"path": "/report.html", "element": "body > h1", "excerpt": "<h1>Q2</h1>"}
-        body = {"content": "rename this, see @notes.md", "selections": [selection]}
+        hand = {"path": "/report.html", "changes": [{"old": "Q1", "new": "Q2"}]}
+        body = {"content": "rename this, see @notes.md", "selections": [selection], "edits": [hand]}
         events = sse_events((await c.post(f"/api/sessions/{sid}/messages", json=body)).text)
         assert events[-1]["outcome"] == "completed"
         assert [(r["path"], r["kind"]) for r in next(e for e in events if e["type"] == "references")["refs"]] == [
             ("/notes.md", "file"),
             ("/report.html", "selection"),
+            ("/report.html", "edit"),
         ]
         human = next(m for call in scripted.CALLS if "messages" in call for m in call["messages"] if m[0] == "human")
         assert human[1].endswith(
             '</attached-file>\n\n<attached-selection path="/report.html" element="body &gt; h1">\n'
-            "<h1>Q2</h1>\n</attached-selection>"
+            '<h1>Q2</h1>\n</attached-selection>\n\n<attached-edit path="/report.html">\n"Q1" → "Q2"\n</attached-edit>'
         )
         assert events[-1]["extras"]["turn"]["records"][0]["preview"] == "rename this, see @notes.md"
         # A message is text or images; at most 8 selections; an excerpt of at most 8000 characters.

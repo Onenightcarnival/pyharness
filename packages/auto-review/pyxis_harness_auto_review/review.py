@@ -15,7 +15,7 @@ PAIRS = {("low", "allow"), ("medium", "allow"), ("medium", "deny"), ("high", "de
 POLICY: str = package_prompts(__file__)["review"]["policy"]
 HISTORY: dict[str, int] = package_toml(__file__)["HISTORY"]
 ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection)\b[^>]*>.*?</attached-(?:file|directory|selection)>", re.DOTALL
+    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
 )
 
 

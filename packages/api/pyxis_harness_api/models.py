@@ -48,6 +48,8 @@ IMAGE_DATA_URL = re.compile(r"^data:image/(png|jpeg|gif|webp);base64,([A-Za-z0-9
 MAX_IMAGES = 8
 MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_SELECTIONS = 8
+MAX_EDITS = 20
+MAX_CHANGES = 50
 MAX_FILE_TEXT = 2 * 1024 * 1024
 
 
@@ -119,6 +121,18 @@ class Selection(BaseModel):
     excerpt: str = Field("", max_length=8000, description="The element's HTML, or the selected text.")
 
 
+class TextChange(BaseModel):
+    old: str = Field(max_length=2000)
+    new: str = Field(max_length=2000)
+
+
+class HandEdit(BaseModel):
+    path: str = Field(min_length=1, max_length=1024, description="A file of the session's workspace.")
+    changes: list[TextChange] = Field(
+        default_factory=list, max_length=MAX_CHANGES, description="Text the user replaced; none for a rewritten source."
+    )
+
+
 class FileText(BaseModel):
     path: str = Field(min_length=1, max_length=1024)
     root: str | None = None
@@ -143,6 +157,10 @@ class NewMessage(BaseModel):
     selections: list[Selection] = Field(
         default_factory=list, max_length=MAX_SELECTIONS, description="Spots of workspace files the message is about."
     )
+    edits: list[HandEdit] = Field(
+        default_factory=list, max_length=MAX_EDITS, description="Files the user changed by hand since the last message."
+    )
+
     @field_validator("images")
     @classmethod
     def _images(cls, value: list[str]) -> list[str]:

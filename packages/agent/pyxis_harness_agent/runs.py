@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage
 from .messages import _iter_messages, _text
 
 _ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection)\b[^>]*>.*?</attached-(?:file|directory|selection)>", re.DOTALL
+    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
 )
 TURNS = ("pyharness", "turns")  # + (session_id,): one record per turn — stats and trajectory
 
