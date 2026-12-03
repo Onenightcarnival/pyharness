@@ -7,8 +7,9 @@ from textwrap import dedent
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_api.references import expand, note_edits, point, search, strip_attachments, tokens
+from pyxis_harness_api.references import expand, note_edits, point, strip_attachments, tokens
 from pyxis_harness_workspace import Workspace
+from pyxis_harness_workspace.files import search
 from test_agent import scripted_patch, sse_events
 from testkit import scripted
 

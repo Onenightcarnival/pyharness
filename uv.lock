@@ -2604,12 +2604,16 @@ version = "0.1.1.dev10"
 source = { editable = "packages/workspace" }
 dependencies = [
     { name = "deepagents" },
+    { name = "fastapi" },
+    { name = "pydantic" },
     { name = "pyxis-harness-core" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "deepagents", specifier = "==0.7.32" },
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
 ]
 

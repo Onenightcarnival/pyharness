@@ -18,7 +18,6 @@
 | `models.py` | 请求体（pydantic 模型）、图片附件的上限 |
 | `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
-| `routes_workspaces.py` | 工作区注册表与文件 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | 随消息发送的引用：`@path`、选区、手改 |
 | `highlight.py` | Pygments 高亮 |
@@ -96,29 +95,6 @@
 | 409 | 有运行中的轮次；审批待处理，或没有待处理的审批 |
 | 422 | 向不接受图片输入的模型发送图片；没有 `ctx.temporary` 时创建临时会话；临时会话带工作区、权限模式或预设，或对它设置模式、预设 |
 | 503 | 重启待执行（`Retry-After: 2`） |
-
-## 工作区路由（`routes_workspaces.py`）
-
-| 方法 | 路径 | 请求 | 应答 | 处理函数 |
-|---|---|---|---|---|
-| GET | `/workspaces` | | 默认与最近的工作区、选择器种类 | `list_workspaces` |
-| POST | `/workspaces/pick` | `{"path"?: prompt}` | 本机的系统文件夹对话框；null = 已取消 | `pick_workspace` |
-| POST | `/workspaces` | `{"path"}` | 校验并记住一个工作区 | `add_workspace` |
-| PUT | `/workspaces` | `{"path", "name"}` | 工作区的显示名 | `rename_workspace` |
-| DELETE | `/workspaces` | `?path=` | 忘记一个工作区 | `forget_workspace` |
-| POST | `/workspaces/browse` | `{"path"?}` | 一层目录；供选择器使用 | `browse_workspaces` |
-| GET | `/workspaces/files` | `?path=&root=` | 工作区内的目录条目 | `list_files` |
-| GET | `/workspaces/search` | `q`、`root`?、`limit`?、`hidden`?、`fuzzy`? | 匹配 `q` 的路径 | `search_files` |
-| GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本与 `version` | `read_file` |
-| PUT | `/workspaces/file` | `{"path", "root"?, "text", "version"?}` | 写入整个文本；`{"path", "size", "version"}` | `write_file` |
-| GET | `/workspaces/file/raw` | `?path=&root=` | 工作区内一个文件的字节（图片） | `read_file_raw` |
-
-`PUT /workspaces/file`：用户在界面上改写工作区根之内已存在的文件，经 `pyxis-harness-workspace` 的 `files`。
-
-| 结果 | 条件 |
-|---|---|
-| 409 | `version` 与文件当前的不同；缺省 `version` 时直接写入 |
-| 422、404 | 不在工作区根之内；不是已存在的文件 |
 
 ## 设置路由（`routes_settings.py`）
 

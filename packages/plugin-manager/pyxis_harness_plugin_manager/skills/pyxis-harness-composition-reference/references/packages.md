@@ -42,7 +42,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-tools` | service | tools |  | no | Tool registry and the ``tools/execute`` → ``tools/result`` pipeline. |
 | `pyxis-harness-web-tools` | service | web | tools | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-web-ui` | service | webui | http | yes | The Web UI page and the client-module registry. |
-| `pyxis-harness-workspace` | function |  | tools | yes | Workspace provider: ``ctx.workspace`` (workspace registry) and ``ctx.backend`` (default deepagents backend). |
+| `pyxis-harness-workspace` | function |  | tools | yes | Workspace provider: ``ctx.workspace`` (workspace registry), ``ctx.backend`` (default deepagents backend) and the HTTP routes of workspaces and their files. |
 | `pyxis-harness-workspace-changes` | service | workspaceChanges | agents, workspace, store | yes | Per-turn changed-file summaries and diffs. |
 
 ## Bundles

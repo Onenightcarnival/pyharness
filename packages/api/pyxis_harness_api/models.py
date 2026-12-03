@@ -23,11 +23,6 @@ class SessionPreset(BaseModel):
     preset: str
 
 
-class WorkspacePath(BaseModel):
-    path: str | None = None
-    name: str | None = None
-
-
 class SessionTitle(BaseModel):
     title: str | None = None
 
@@ -50,7 +45,6 @@ MAX_IMAGE_BYTES = 8 * 1024 * 1024
 MAX_SELECTIONS = 8
 MAX_EDITS = 20
 MAX_CHANGES = 50
-MAX_FILE_TEXT = 2 * 1024 * 1024
 
 
 class InstallBody(BaseModel):
@@ -131,13 +125,6 @@ class HandEdit(BaseModel):
     changes: list[TextChange] = Field(
         default_factory=list, max_length=MAX_CHANGES, description="Text the user replaced; none for a rewritten source."
     )
-
-
-class FileText(BaseModel):
-    path: str = Field(min_length=1, max_length=1024)
-    root: str | None = None
-    text: str = Field(max_length=MAX_FILE_TEXT, description="The whole text of the file.")
-    version: str | None = Field(None, description="Version the text was read at; a newer file is not overwritten.")
 
 
 class NewMessage(BaseModel):

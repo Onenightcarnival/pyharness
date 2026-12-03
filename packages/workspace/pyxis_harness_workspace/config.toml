@@ -1,0 +1,25 @@
+# Limits and defaults of the workspace plugin.
+[files]
+# files.SKIP_DIRS: directory names left out of listings and search.
+SKIP_DIRS = [
+    ".git",
+    "node_modules",
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".pytest_cache",
+    "dist",
+    "build",
+    ".idea",
+    ".next",
+    "target",
+    ".tox",
+]
+
+[routes]
+SEARCH_ENTRIES = 500     # entries of one /workspaces/search answer
+READ_BYTES = 524288      # bytes of a file's text read by default
+RAW_BYTES = 20971520     # a file served as bytes
+WRITE_CHARS = 2097152    # characters of a text written by hand

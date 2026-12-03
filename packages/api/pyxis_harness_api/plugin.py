@@ -8,7 +8,6 @@ from pydantic import BaseModel, Field
 from .routes_harness import build_harness_router
 from .routes_sessions import build_sessions_router
 from .routes_settings import build_settings_router
-from .routes_workspaces import build_workspaces_router
 
 name = "pyxis-harness-api"
 doc = "REST and SSE API over ``ctx.agents``, under ``/api`` on ``ctx.http``."
@@ -24,7 +23,6 @@ def build_router(ctx: Any) -> APIRouter:
     router = APIRouter()
     router.include_router(build_harness_router(ctx))
     router.include_router(build_sessions_router(ctx))
-    router.include_router(build_workspaces_router(ctx))
     return router
 
 

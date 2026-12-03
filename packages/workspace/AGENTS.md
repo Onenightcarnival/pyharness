@@ -1,13 +1,14 @@
 # pyxis-harness-workspace
 
-工作区提供者：工作区注册表与默认的 deepagents backend。
+工作区提供者：工作区注册表、默认的 deepagents backend、工作区及其文件的 HTTP 路由。
 
 | 项 | 值 |
 |---|---|
 | 条目 | `workspace`（`base` bundle） |
 | 插件 | `apply`（函数插件） |
 | 提供 | `ctx.workspace`（`Workspaces`）、`ctx.backend` |
-| 注入 | `tools` |
+| 注入 | `tools`；`http`（可选） |
+| 路由 | `/api/workspaces` |
 | 数据 | 记住的工作区：`ctx.store` |
 
 ## 文件
@@ -16,11 +17,13 @@
 |---|---|
 | `__init__.py` | 导出 |
 | `config.py` | `Config` |
-| `plugin.py` | `apply`：提供 `ctx.workspace` 与 `ctx.backend` |
+| `plugin.py` | `apply`：提供 `ctx.workspace` 与 `ctx.backend`；挂载路由 |
 | `workspace.py` | `Workspace`、`WorkspaceError`、`DEFAULT_WORKSPACE` |
 | `registry.py` | `Workspaces`：打开、backend、最近使用、选择器、浏览 |
 | `picker.py` | 系统文件夹对话框：`Dialog`、`dialogs`、`run` |
-| `files.py` | 工作区内的文件：位置的判定、版本、带版本的写入 |
+| `files.py` | 工作区内的文件：位置的判定、版本、带版本的写入、搜索 |
+| `routes.py` | 路由：注册表、目录、搜索、读、写 |
+| `config.toml` | 上限与默认值；每个模块一张表 |
 
 ## 默认工作区
 
@@ -101,3 +104,37 @@
 | `inside(workspace, path)` | 工作区路径的真实路径；不在工作区根之内时 `ValueError` |
 | `version(real)` | 修改时间与大小；文件被写入后变化 |
 | `write_text(real, text, expected)` | 经同目录的临时文件替换已存在文件的文本；保留权限位；`expected` 与当前版本不同时 `StaleFile` |
+| `search(root, query, limit, hidden=, fuzzy=)` | 路径匹配 `query` 的文件与目录：子串优先，其次子序列；跳过 `SKIP_DIRS` |
+| `SKIP_DIRS` | 列目录与搜索时跳过的目录名（`config.toml` 的 `[files]`） |
+
+## 路由（`routes.py`）
+
+有 HTTP 服务时挂在 `/api` 下。
+
+| 方法 | 路径 | 请求 | 应答 | 处理函数 |
+|---|---|---|---|---|
+| GET | `/workspaces` | | 默认与最近的工作区、选择器种类 | `list_workspaces` |
+| POST | `/workspaces/pick` | `{"path"?: prompt}` | 本机的系统文件夹对话框；null = 已取消 | `pick_workspace` |
+| POST | `/workspaces` | `{"path"}` | 校验并记住一个工作区 | `add_workspace` |
+| PUT | `/workspaces` | `{"path", "name"}` | 工作区的显示名 | `rename_workspace` |
+| DELETE | `/workspaces` | `?path=` | 忘记一个工作区 | `forget_workspace` |
+| POST | `/workspaces/browse` | `{"path"?}` | 一层目录；供选择器使用 | `browse_workspaces` |
+| GET | `/workspaces/files` | `?path=&root=` | 工作区内的目录条目 | `list_files` |
+| GET | `/workspaces/search` | `q`、`root`?、`limit`?、`hidden`?、`fuzzy`? | 匹配 `q` 的路径 | `search_files` |
+| GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本与 `version` | `read_file` |
+| PUT | `/workspaces/file` | `{"path", "root"?, "text", "version"?}` | 写入整个文本；`{"path", "size", "version"}` | `write_file` |
+| GET | `/workspaces/file/raw` | `?path=&root=` | 工作区内一个文件的字节（图片） | `read_file_raw` |
+
+`PUT /workspaces/file`：用户在界面上改写工作区根之内已存在的文件（`files.inside`、`files.write_text`）。
+
+| 结果 | 条件 |
+|---|---|
+| 409 | `version` 与文件当前的不同；缺省 `version` 时直接写入 |
+| 422、404 | 不在工作区根之内；不是已存在的文件 |
+
+| 上限（`config.toml` 的 `[routes]`） | 值 |
+|---|---|
+| `SEARCH_ENTRIES` | 一次搜索至多 500 项 |
+| `READ_BYTES` | 读取文本默认至多 512 KB |
+| `RAW_BYTES` | 按字节给出的文件至多 20 MB |
+| `WRITE_CHARS` | 写入的文本至多 2 097 152 个字符 |

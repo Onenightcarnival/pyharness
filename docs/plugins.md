@@ -13,14 +13,14 @@
 | `pyxis-harness-checkpoint-sqlite` | `checkpoint` | `checkpointer`、`store` | SQLite 持久化 |
 | `pyxis-harness-checkpoint-postgres` | `checkpoint` | `checkpointer`、`store` | Postgres 持久化；共享连接池 |
 | `pyxis-harness-checkpoint-memory` | `checkpoint-temporary` | `temporary` | 临时会话的持久化：进程内存中的 checkpointer 与 store |
-| `pyxis-harness-workspace` | `workspace` | `workspace`、`backend` | 工作区注册表：默认工作区、每会话工作区、最近列表、目录浏览；deepagents `FilesystemBackend` / `LocalShellBackend` |
+| `pyxis-harness-workspace` | `workspace` | `workspace`、`backend` | 工作区注册表：默认工作区、每会话工作区、最近列表、目录浏览；deepagents `FilesystemBackend` / `LocalShellBackend`；`/api/workspaces` 下的路由：注册表、目录、搜索、文件的读与写 |
 | `pyxis-harness-agent-loop-deepagents` | `agent-loop` | `agentLoop` | deepagents 图，按工作区 × 权限模式 × 预设构建；`add_subagent`、`add_middleware`、`add_skills`、`add_preset`、`add_mode` |
 | `pyxis-harness-agent` | `agents` | `agents` | 会话、后台运行、审批、重启续跑；每轮记录（stats + 轨迹）写入 store，`turns(session_id)`；失败轮次记下失败代码，`failure(session_id)` 与 `retry_run(session_id)`（从失败的那一步继续，不加消息） |
 | `pyxis-harness-auto-review` | `auto-review` | — | 权限模式「自动审查」（`auto-review`）：带审批门的工具调用先由模型按固定的三档风险策略审查，放行的直接执行，拒绝或审查失败的照常弹出审批；结论记在 AI 消息上并作为 `tool_review` 运行事件发布 |
 | `pyxis-harness-compaction` | `compaction` | `compaction` | 上下文压缩：模型调用前，上下文达到阈值（`threshold_ratio` × 窗口）时把较早的历史换成一份结构化检查点（保留 `retain_ratio` × 窗口的最近内容）；`/compact` 手动压缩整段历史；度量取最近一次模型回复的用量加之后消息的估算；窗口取模型声明的 `context_window`，否则 `default_context_window` |
 | `pyxis-harness-workspace-changes` | `workspace-changes` | `workspaceChanges` | 每轮改动的文件：轮次起止各做一次 git 工作树快照（私有对象目录，不碰仓库），摘要写入 `done` 事件与 store；逐文件 diff |
 | `pyxis-harness-http` | `http` | `http` | FastAPI 根应用 + uvicorn；`include_router`、`mount` |
-| `pyxis-harness-api` | `api` | — | `/api`：REST + SSE |
+| `pyxis-harness-api` | `api` | — | `/api`：REST + SSE：会话与运行、设置、harness 管理 |
 | `pyxis-harness-web-ui` | `web-ui` | `webui` | `/`：Web 界面；`register_client(path, calls=)` 登记插件的浏览器模块，`/plugins/{entry}/client.js` 与 `/plugins/{entry}/call/{method}` |
 | `pyxis-harness-terminal` | `terminal` | `terminal` | shell 工具（`bash`；Windows 上为 `pwsh`）：每次调用一个新进程，从工作区根目录或 `workdir` 开始，stdin 为空，超时则转为后台任务；`run_in_background` 参数与 `job_output` / `job_list` / `job_kill` 后台任务（输出写日志文件）；右侧栏「终端」tab 的 PTY（WebSocket `/api/terminals/{id}/ws`）与「后台任务」tab；`shell` 标签的工具在只读模式下不给 agent，shell 工具在工作区写入模式下需审批 |
 | `pyxis-harness-inspect` | `inspect` | — | `harness_inspect` 工具 |

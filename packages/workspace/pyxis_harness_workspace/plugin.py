@@ -5,10 +5,14 @@ from typing import Any
 
 from .config import Config
 from .registry import Workspaces
+from .routes import build_router
 from .workspace import DEFAULT_WORKSPACE, Workspace
 
 name = "pyxis-harness-workspace"
-doc = "Workspace provider: ``ctx.workspace`` (workspace registry) and ``ctx.backend`` (default deepagents backend)."
+doc = (
+    "Workspace provider: ``ctx.workspace`` (workspace registry), ``ctx.backend`` (default deepagents backend) "
+    "and the HTTP routes of workspaces and their files."
+)
 inject = ["tools"]
 
 
@@ -32,3 +36,10 @@ async def apply(ctx: Any, config: Config) -> None:
         ctx.tools.require_approval("execute", {"allowed_decisions": ["approve", "reject"]})
     ctx.provide("workspace", workspaces)
     ctx.provide("backend", workspaces.backend_for(None))
+
+    def mount() -> None:
+        http = ctx.get("http", None)
+        if http is not None and hasattr(http, "include_router"):
+            http.include_router(build_router(workspaces), prefix="/api", tags=[name])
+
+    ctx.on("app/ready", mount)
