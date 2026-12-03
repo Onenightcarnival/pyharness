@@ -9,6 +9,7 @@ LOAD_TIMEOUT = 30.0      # seconds for the document to load
 IDLE_TIMEOUT = 5.0       # seconds waited for the network to go quiet after the load
 CALL_TIMEOUT = 60.0      # seconds per command to the browser
 LOG_CHARS = 600          # characters of the browser's own output quoted when it does not start
+REMOVE_TRIES = 30        # attempts, 0.1 s apart, to delete the browser's profile after it exits
 ORIGIN = "https://workspace.invalid"  # where the browser sees the workspace; never resolved
 MAX_FILE_BYTES = 50000000    # a workspace file served to the document
 

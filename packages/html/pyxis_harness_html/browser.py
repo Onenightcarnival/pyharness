@@ -158,6 +158,15 @@ async def _endpoint(directory: Path, process: asyncio.subprocess.Process, log: P
     raise HtmlError("the browser did not open its debugging port")
 
 
+async def _remove(directory: Path) -> None:
+    """Delete the browser's profile; its helper processes may still write there for a moment after it exits."""
+    for _ in range(LIMITS["REMOVE_TRIES"]):
+        await asyncio.to_thread(shutil.rmtree, directory, True)
+        if not directory.exists():
+            return
+        await asyncio.sleep(0.1)
+
+
 @dataclass(frozen=True)
 class Launch:
     """
@@ -211,4 +220,4 @@ async def open_tab(launch: Launch) -> AsyncIterator[Tab]:
             with contextlib.suppress(ProcessLookupError):
                 process.kill()
             await process.wait()
-        await asyncio.to_thread(shutil.rmtree, directory, True)
+        await _remove(directory)
