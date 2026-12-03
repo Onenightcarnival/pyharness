@@ -1652,20 +1652,30 @@ function closeRowMenu() {
   rowMenu.anchorRow?.removeAttribute('data-menu-open');
   rowMenu.remove(); rowMenu = null;
   document.removeEventListener('mousedown', onRowMenuOutside, true); document.removeEventListener('keydown', onRowMenuKey, true);
+  document.removeEventListener('scroll', onRowMenuOutside, true); window.removeEventListener('resize', closeRowMenu);
 }
 function onRowMenuOutside(e) { if (rowMenu && !rowMenu.contains(e.target)) closeRowMenu(); }
 function onRowMenuKey(e) { if (rowMenu && e.key === 'Escape') closeRowMenu(); }
+// Below the anchor; above it when only that side has the room; scrolling inside what the taller side has.
+function placeMenu(menu, anchor, gap = 4, edge = 8) {
+  const r = anchor.getBoundingClientRect();
+  const below = window.innerHeight - r.bottom - gap - edge; const above = r.top - gap - edge;
+  const up = menu.offsetHeight > below && above > below;
+  menu.style.maxHeight = `${Math.max(Math.min(up ? above : below, 360), 0)}px`;
+  menu.style.top = `${up ? r.top - gap - menu.offsetHeight : r.bottom + gap}px`;
+  menu.style.left = `${Math.max(edge, Math.min(r.left, window.innerWidth - menu.offsetWidth - edge))}px`;
+}
 function openRowMenu(button, items, onPick) {
   closeRowMenu();
   const row = button.closest('.projectRow, .sessionRow'); row?.setAttribute('data-menu-open', '');
   rowMenu = document.createElement('div'); rowMenu.className = 'menu rowMenu'; rowMenu.setAttribute('role', 'menu'); rowMenu.anchorRow = row;
-  rowMenu.innerHTML = items.map((it) => `<button type="button" class="menuRow" data-pick="${esc(it.id)}" ${it.danger ? 'data-danger' : ''}>${icon(it.icon, 'ico lead')}<span class="label">${esc(it.label)}</span></button>`).join('');
-  const r = button.getBoundingClientRect();
-  rowMenu.style.left = `${Math.min(r.left, window.innerWidth - 220)}px`; rowMenu.style.top = `${r.bottom + 4}px`;
+  rowMenu.innerHTML = typeof items === 'string' ? items : items.map((it) => `<button type="button" class="menuRow" data-pick="${esc(it.id)}" ${it.danger ? 'data-danger' : ''}>${icon(it.icon, 'ico lead')}<span class="label">${esc(it.label)}</span></button>`).join('');
   $('sidebar').appendChild(rowMenu);
+  placeMenu(rowMenu, button);
   rowMenu.onclick = async (e) => { const pick = e.target.closest('[data-pick]')?.dataset.pick; if (!pick) return; closeRowMenu(); await onPick(pick); };
   document.addEventListener('mousedown', onRowMenuOutside, true); document.addEventListener('keydown', onRowMenuKey, true);
-  rowMenu.querySelector('.menuRow')?.focus();
+  document.addEventListener('scroll', onRowMenuOutside, true); window.addEventListener('resize', closeRowMenu);
+  rowMenu.querySelector('.menuRow')?.focus({ preventScroll: true });
 }
 function promptDialog(title, value, confirmLabel) {
   return new Promise((resolve) => {
@@ -1731,9 +1741,7 @@ $('searchInput').onkeydown = (e) => { if (e.key === 'Escape') $('searchToggle').
 $('viewOptions').onclick = () => {
   const group = sidebarView.group || 'workspace'; const order = sidebarView.order || 'updated';
   const row = (id, label, checked, lead) => `<button type="button" class="menuRow" role="menuitemradio" aria-checked="${checked}" data-pick="${id}">${icon(lead, 'ico lead')}${icon('check', 'ico check')}<span class="label">${esc(label)}</span></button>`;
-  openRowMenu($('viewOptions'), [], () => {});
-  rowMenu.innerHTML = `<div class="menuGroup">${esc(T.groupBy)}</div>${row('group:workspace', T.groupWorkspace, group === 'workspace', 'folder')}${row('group:none', T.groupNone, group === 'none', 'list')}<div class="menuGroup">${esc(T.orderBy)}</div>${row('order:updated', T.orderUpdated, order === 'updated', 'refresh')}${row('order:created', T.orderCreated, order === 'created', 'plus-circle')}`;
-  rowMenu.onclick = (e) => { const pick = e.target.closest('[data-pick]')?.dataset.pick; if (!pick) return; const [k, v] = pick.split(':'); sidebarView[k] = v; saveSidebarView(); closeRowMenu(); renderSessions(); };
+  openRowMenu($('viewOptions'), `<div class="menuGroup">${esc(T.groupBy)}</div>${row('group:workspace', T.groupWorkspace, group === 'workspace', 'folder')}${row('group:none', T.groupNone, group === 'none', 'list')}<div class="menuGroup">${esc(T.orderBy)}</div>${row('order:updated', T.orderUpdated, order === 'updated', 'refresh')}${row('order:created', T.orderCreated, order === 'created', 'plus-circle')}`, (pick) => { const [k, v] = pick.split(':'); sidebarView[k] = v; saveSidebarView(); renderSessions(); });
 };
 $('sessions').addEventListener('keydown', (e) => { const row = e.target.closest('.sessionRow'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(row.dataset.id); } });
 
