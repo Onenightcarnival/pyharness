@@ -153,7 +153,8 @@
 
 | 项 | 行为 |
 |---|---|
-| 进程 | 每次导出一个：`ARGUMENTS`（`--headless=new` 等）、`launch.arguments`、`scratch` 下自己的 `--user-data-dir`；结束后终止并删除该目录，目录仍被其子进程写入时重试（至多 `REMOVE_TRIES` 次） |
+| 进程 | 每次导出一个：`ARGUMENTS`（`--headless=new` 等）、`launch.arguments`、`scratch` 下自己的 `--user-data-dir`；POSIX 上是自己进程组的组长 |
+| 结束 | 依次：`Browser.close` 让浏览器自行退出（等至多 `CLOSE_TIMEOUT` 秒）；POSIX 上结束整个进程组（浏览器与它启动的全部子进程），Windows 上结束浏览器进程；删除 profile 目录，删不掉时重试（至多 `REMOVE_TRIES` 次） |
 | 未能启动 | `HtmlError`：退出码与浏览器自己的输出（末尾 `LOG_CHARS` 个字符）；输出提到 sandbox 时附上 `--no-sandbox` 的提示 |
 | 连接 | `DevToolsActivePort` 文件给出的 WebSocket；不经代理 |
 | 钥匙串 | `--use-mock-keychain`、`--password-store=basic`：不访问用户的钥匙串与密钥环 |

@@ -5,6 +5,7 @@ import contextlib
 import json
 import os
 import shutil
+import signal
 import sys
 import tempfile
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -41,6 +42,8 @@ ARGUMENTS = (
     "--use-mock-keychain",  # macOS: the throwaway profile never asks for the user's keychain
     "--password-store=basic",  # Linux: nor for a keyring
 )
+# The browser leads a process group of its own, so that it can be ended together with its helper processes.
+GROUP: dict[str, Any] = {"process_group": 0} if os.name == "posix" else {}
 
 
 def find_browser(configured: str | None = None) -> str | None:
@@ -128,6 +131,12 @@ class Tab:
             raise HtmlError(f"the page raised: {result['exceptionDetails'].get('text')}")
         return (result.get("result") or {}).get("value")
 
+    async def quit(self) -> None:
+        """Ask the browser to exit: it closes its pages and ends its helper processes itself."""
+        self.session = ""
+        with contextlib.suppress(HtmlError, TimeoutError, websockets.ConnectionClosed, OSError):
+            await asyncio.wait_for(self.call("Browser.close"), LIMITS["CLOSE_TIMEOUT"])
+
     async def close(self) -> None:
         self._reader.cancel()
         for task in list(self._tasks):
@@ -158,8 +167,44 @@ async def _endpoint(directory: Path, process: asyncio.subprocess.Process, log: P
     raise HtmlError("the browser did not open its debugging port")
 
 
+async def _exited(process: asyncio.subprocess.Process) -> bool:
+    """Whether the browser exits within ``CLOSE_TIMEOUT``."""
+    try:
+        await asyncio.wait_for(process.wait(), LIMITS["CLOSE_TIMEOUT"])
+    except TimeoutError:
+        return False
+    return True
+
+
+async def _end(process: asyncio.subprocess.Process) -> None:
+    """
+    Nothing of the browser runs afterwards.
+
+    | platform | ended                                                                             |
+    |----------|-----------------------------------------------------------------------------------|
+    | POSIX    | the browser's process group: the browser and every helper process it started      |
+    | Windows  | the browser's process                                                             |
+    """
+    if GROUP:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(process.pid, signal.SIGKILL)
+    elif process.returncode is None:
+        with contextlib.suppress(ProcessLookupError):
+            process.kill()
+    await process.wait()
+    if not GROUP:
+        return
+    deadline = asyncio.get_running_loop().time() + LIMITS["CLOSE_TIMEOUT"]
+    while asyncio.get_running_loop().time() < deadline:
+        try:
+            os.killpg(process.pid, 0)
+        except (ProcessLookupError, PermissionError):  # no process is left in the group
+            return
+        await asyncio.sleep(0.02)
+
+
 async def _remove(directory: Path) -> None:
-    """Delete the browser's profile; its helper processes may still write there for a moment after it exits."""
+    """Delete the browser's profile; on Windows its helper processes may still write there for a moment."""
     for _ in range(LIMITS["REMOVE_TRIES"]):
         await asyncio.to_thread(shutil.rmtree, directory, True)
         if not directory.exists():
@@ -201,6 +246,7 @@ async def open_tab(launch: Launch) -> AsyncIterator[Tab]:
             stdin=asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.DEVNULL,
             stderr=output,
+            **GROUP,
         )
     try:
         async with websockets.connect(await _endpoint(directory, process, log), max_size=None, proxy=None) as socket:
@@ -210,14 +256,9 @@ async def open_tab(launch: Launch) -> AsyncIterator[Tab]:
             try:
                 yield tab
             finally:
+                await tab.quit()
                 await tab.close()
+                await _exited(process)
     finally:
-        with contextlib.suppress(ProcessLookupError):
-            process.terminate()
-        try:
-            await asyncio.wait_for(process.wait(), 5)
-        except TimeoutError:
-            with contextlib.suppress(ProcessLookupError):
-                process.kill()
-            await process.wait()
+        await _end(process)
         await _remove(directory)

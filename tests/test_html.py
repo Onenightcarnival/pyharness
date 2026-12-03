@@ -251,7 +251,8 @@ async def test_the_browser_renders_pdf_and_image(home, workspace):
         async with open_tab(Launch(service.browser(), tuple(ARGUMENTS), scratch)) as tab:
             await load(tab, ws, virtual_path(ws, "/deck.html"), width=1280, height=720)
             assert await tab.evaluate("document.getElementById('out').textContent") == "beside | refused | status 404"
-        assert not any(scratch.glob("browser-*"))  # the browser's profile is gone
+        # Every browser's profile is gone; a failure names what is left.
+        assert sorted(p.relative_to(scratch).as_posix() for p in scratch.rglob("*")) == []
 
 
 async def test_a_browser_that_does_not_start_says_why(home, workspace):
