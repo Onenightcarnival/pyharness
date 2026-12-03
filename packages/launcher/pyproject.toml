@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-launcher"
-version = "0.1.1.dev10"
+version = "0.1.1.dev11"
 description = "PyxisHarness launcher: the pyh command, the profile's uv project and environments, the supervisor"
 license = "MIT"
 requires-python = ">=3.12"
