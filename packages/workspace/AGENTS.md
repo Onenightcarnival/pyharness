@@ -20,6 +20,7 @@
 | `workspace.py` | `Workspace`、`WorkspaceError`、`DEFAULT_WORKSPACE` |
 | `registry.py` | `Workspaces`：打开、backend、最近使用、选择器、浏览 |
 | `picker.py` | 系统文件夹对话框：`Dialog`、`dialogs`、`run` |
+| `files.py` | 工作区内的文件：位置的判定、版本、带版本的写入 |
 
 ## 默认工作区
 
@@ -92,3 +93,11 @@
 | `resolve(path)` | agent 路径的真实路径；在根之外或在 home 之内 → `ValueError` |
 | `permissions()` | deepagents 的 `FilesystemPermission` 规则：拒绝受保护路径 |
 | `describe()` | `{root, name, virtual_mode, protected}` |
+
+## 文件（`files.py`）
+
+| 函数 | 契约 |
+|---|---|
+| `inside(workspace, path)` | 工作区路径的真实路径；不在工作区根之内时 `ValueError` |
+| `version(real)` | 修改时间与大小；文件被写入后变化 |
+| `write_text(real, text, expected)` | 经同目录的临时文件替换已存在文件的文本；保留权限位；`expected` 与当前版本不同时 `StaleFile` |

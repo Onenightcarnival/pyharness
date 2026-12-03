@@ -1870,6 +1870,7 @@ dependencies = [
     { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-workspace" },
 ]
 
 [package.metadata]
@@ -1879,6 +1880,7 @@ requires-dist = [
     { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
 ]
 
 [[package]]

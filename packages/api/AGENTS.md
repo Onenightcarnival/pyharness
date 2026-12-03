@@ -21,7 +21,7 @@
 | `routes_workspaces.py` | 工作区注册表与文件 |
 | `preview.py` | 文件预览：工作区的 key、CSP、变更戳 |
 | `preview_client.js` | 注入被预览文档的脚本 |
-| `edits.py` | 用户手改：带版本的整文件写入；HTML 页面上的一段文字在源码中的位置 |
+| `edits.py` | 用户手改：HTML 页面上的一段文字在源码中的位置 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | 随消息发送的引用：`@path`、选区、手改 |
 | `highlight.py` | Pygments 高亮 |
@@ -148,7 +148,7 @@
 
 ### 手改（`edits.py`）
 
-用户在界面上直接改工作区文件；只写工作区根之内已存在的文件。
+用户在界面上直接改工作区文件；只写工作区根之内已存在的文件，经 `pyxis-harness-workspace` 的 `files`（位置判定、版本、写入）。
 
 | 路由 | 结果 |
 |---|---|
@@ -158,8 +158,6 @@
 
 | 函数 | 契约 |
 |---|---|
-| `version(real)` | 修改时间与大小；文件被写入后变化 |
-| `write_text(real, text, expected)` | 经同目录的临时文件替换；保留文件的权限位；`expected` 与当前版本不同时 `EditError` |
 | `text_runs(source)` | HTML 源码中的文字段：位置、所在元素的标签、浏览器由它得到的文字（字符引用已解码，换行为 `\n`）；`script`、`style` 的内容不计 |
 | `replace_text(source, old, new, occurrence, parent)` | 替换一段文字；`new` 中的 `&`、`<`、`>` 转义；保留文件的换行风格 |
 

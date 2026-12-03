@@ -12,6 +12,7 @@ import httpx
 from pyxis_harness import Harness, Profile
 from pyxis_harness_api import edits, preview
 from pyxis_harness_web_ui import VENDOR, PrefsStore
+from pyxis_harness_workspace import files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
 UI_PLUGIN = {"id": "uiplugin", "name": "testkit.uiplugin", "after": "web-ui", "config": {"greeting": "hello"}}
@@ -262,13 +263,13 @@ async def test_workspace_files_are_written_by_hand(home, workspace, tmp_path):
     (tmp_path / "outside.txt").write_text("out")
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
         read = (await c.get("/api/workspaces/file", params={"path": "/page.html"})).json()
-        assert read["version"] == edits.version(page)
+        assert read["version"] == files.version(page)
         # The whole text, at the version it was read: a file written since is not overwritten.
         saved = await c.put(
             "/api/workspaces/file",
             json={"path": "/page.html", "text": "<h1>A</h1>\n<p>A</p>\n", "version": read["version"]},
         )
-        assert saved.status_code == 200 and saved.json()["version"] == edits.version(page) != read["version"]
+        assert saved.status_code == 200 and saved.json()["version"] == files.version(page) != read["version"]
         assert page.read_text() == "<h1>A</h1>\n<p>A</p>\n" and page.stat().st_mode & 0o777 == 0o640
         stale = await c.put(
             "/api/workspaces/file", json={"path": "/page.html", "text": "x", "version": read["version"]}

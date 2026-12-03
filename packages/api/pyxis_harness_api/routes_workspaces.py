@@ -7,6 +7,8 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
+from pyxis_harness_workspace import files
+
 from . import edits, preview, references
 from .models import FileText, TextEdit, WorkspacePath
 
@@ -158,7 +160,7 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
             "truncated": size > limit,
             "binary": binary,
             "text": "" if binary else text,
-            "version": edits.version(real),
+            "version": files.version(real),
         }
 
     def writable(root: str | None, path: str) -> Path:
@@ -167,9 +169,7 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
         if workspaces is None or not hasattr(workspaces, "open"):
             raise HTTPException(503, "workspace registry unavailable")
         try:
-            ws = workspaces.open(root)
-            real = ws.resolve(path)
-            real.relative_to(Path(ws.root).resolve())
+            real = files.inside(workspaces.open(root), path)
         except ValueError:
             raise HTTPException(422, f"{path} is not a path of the workspace") from None
         if not real.is_file():
@@ -177,15 +177,15 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
         return real
 
     def written(path: str, real: Path) -> dict[str, Any]:
-        return {"path": path, "size": real.stat().st_size, "version": edits.version(real)}
+        return {"path": path, "size": real.stat().st_size, "version": files.version(real)}
 
     @router.put("/workspaces/file")
     async def write_file(body: FileText) -> dict[str, Any]:
         """Replace the text of a workspace file; 409 when it was written again since ``version``."""
         real = writable(body.root, body.path)
         try:
-            await asyncio.to_thread(edits.write_text, real, body.text, body.version)
-        except edits.EditError as exc:
+            await asyncio.to_thread(files.write_text, real, body.text, body.version)
+        except files.StaleFile as exc:
             raise HTTPException(409, str(exc)) from None
         return written(body.path, real)
 
@@ -196,7 +196,7 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
         try:
             source = real.read_bytes().decode("utf-8")
             changed = edits.replace_text(source, body.old, body.new, body.occurrence, body.parent)
-            await asyncio.to_thread(edits.write_text, real, changed)
+            await asyncio.to_thread(files.write_text, real, changed)
         except UnicodeDecodeError:
             raise HTTPException(409, f"{body.path} is not UTF-8 text") from None
         except edits.EditError as exc:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from . import files
 from .config import Config
 from .picker import Dialog, dialogs
 from .plugin import apply, doc, inject, name
@@ -16,6 +17,7 @@ __all__ = [
     "apply",
     "dialogs",
     "doc",
+    "files",
     "inject",
     "name",
 ]

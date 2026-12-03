@@ -1,11 +1,8 @@
 from __future__ import annotations
 
 import html
-import os
-import tempfile
 from dataclasses import dataclass
 from html.parser import HTMLParser
-from pathlib import Path
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 RAW = {"script", "style"}  # elements whose content is not text of the page
@@ -13,36 +10,6 @@ RAW = {"script", "style"}  # elements whose content is not text of the page
 
 class EditError(ValueError):
     """An edit that cannot be made; the message is shown to the user."""
-
-
-def version(real: Path) -> str:
-    """Changes when the file is written: its modification time and size."""
-    stat = real.stat()
-    return f"{stat.st_mtime_ns:x}-{stat.st_size:x}"
-
-
-def write_text(real: Path, text: str, expected: str | None = None) -> str:
-    """
-    Replace the text of an existing file; returns its new ``version``.
-
-    | case                                         | outcome                              |
-    |----------------------------------------------|--------------------------------------|
-    | ``expected`` given, the file's version differs | ``EditError``: written by someone else since |
-    | otherwise                                    | written through a temporary file beside it; the file's mode kept |
-    """
-    if expected is not None and version(real) != expected:
-        raise EditError(f"{real.name} was written again since it was read; read it again")
-    mode = real.stat().st_mode
-    handle, temporary = tempfile.mkstemp(prefix=f".{real.name}.", dir=real.parent)
-    try:
-        with os.fdopen(handle, "w", encoding="utf-8", newline="") as out:
-            out.write(text)
-        Path(temporary).chmod(mode & 0o7777)
-        Path(temporary).replace(real)
-    except BaseException:
-        Path(temporary).unlink(missing_ok=True)
-        raise
-    return version(real)
 
 
 @dataclass(frozen=True)
