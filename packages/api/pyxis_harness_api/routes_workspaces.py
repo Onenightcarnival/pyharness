@@ -2,12 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import mimetypes
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 
-from . import preview, references
-from .models import WorkspacePath
+from . import edits, preview, references
+from .models import FileText, TextEdit, WorkspacePath
 
 SEARCH_LIMIT = 500  # entries of one ``/workspaces/search`` response
 
@@ -151,7 +152,56 @@ def build_workspaces_router(ctx: Any) -> APIRouter:
             binary = "\x00" in text
         except UnicodeDecodeError:
             text, binary = "", True
-        return {"path": path, "size": size, "truncated": size > limit, "binary": binary, "text": "" if binary else text}
+        return {
+            "path": path,
+            "size": size,
+            "truncated": size > limit,
+            "binary": binary,
+            "text": "" if binary else text,
+            "version": edits.version(real),
+        }
+
+    def writable(root: str | None, path: str) -> Path:
+        """An existing file inside the workspace root, to be written by the user's hand."""
+        workspaces = ctx.get("workspace", None)
+        if workspaces is None or not hasattr(workspaces, "open"):
+            raise HTTPException(503, "workspace registry unavailable")
+        try:
+            ws = workspaces.open(root)
+            real = ws.resolve(path)
+            real.relative_to(Path(ws.root).resolve())
+        except ValueError:
+            raise HTTPException(422, f"{path} is not a path of the workspace") from None
+        if not real.is_file():
+            raise HTTPException(404, f"{path} is not a file")
+        return real
+
+    def written(path: str, real: Path) -> dict[str, Any]:
+        return {"path": path, "size": real.stat().st_size, "version": edits.version(real)}
+
+    @router.put("/workspaces/file")
+    async def write_file(body: FileText) -> dict[str, Any]:
+        """Replace the text of a workspace file; 409 when it was written again since ``version``."""
+        real = writable(body.root, body.path)
+        try:
+            await asyncio.to_thread(edits.write_text, real, body.text, body.version)
+        except edits.EditError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return written(body.path, real)
+
+    @router.post("/workspaces/file/text")
+    async def replace_text(body: TextEdit) -> dict[str, Any]:
+        """Replace one text node of an HTML file in its source; 409 when the source does not hold it."""
+        real = writable(body.root, body.path)
+        try:
+            source = real.read_bytes().decode("utf-8")
+            changed = edits.replace_text(source, body.old, body.new, body.occurrence, body.parent)
+            await asyncio.to_thread(edits.write_text, real, changed)
+        except UnicodeDecodeError:
+            raise HTTPException(409, f"{body.path} is not UTF-8 text") from None
+        except edits.EditError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return written(body.path, real)
 
     @router.get("/workspaces/file/raw")
     async def read_file_raw(path: str, root: str | None = None) -> Response:

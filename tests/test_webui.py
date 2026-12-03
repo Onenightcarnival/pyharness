@@ -10,7 +10,7 @@ import json
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_api import preview
+from pyxis_harness_api import edits, preview
 from pyxis_harness_web_ui import VENDOR, PrefsStore
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
@@ -215,6 +215,90 @@ async def test_workspace_files_api(home, workspace, tmp_path):
         (other / "note.md").write_text("n")
         d = (await c.get("/api/workspaces/files", params={"root": str(other)})).json()
         assert [e["name"] for e in d["entries"]] == ["note.md"]
+
+
+def test_a_text_of_a_page_is_replaced_in_its_source():
+    source = (
+        "<!doctype html>\r\n<html><head><title>T &amp; t</title><style>p { color: red; }</style></head>\r\n"
+        '<body>\r\n  <h1 class="a">\r\n    Q2 &lt;report&gt;\r\n  </h1>\r\n'
+        "  <p>one<br>two <b>bold</b> tail</p><!-- c --><p>one</p>\r\n"
+        '  <script>var x = "<p>one</p>";</script>\r\n  <ul><li>one<li>caf&eacute;</ul>\r\n</body></html>'
+    )
+    shown = [(run.parent, run.text) for run in edits.text_runs(source) if run.text.strip()]
+    assert shown == [
+        ("title", "T & t"),
+        ("h1", "\n    Q2 <report>\n  "),  # as a browser holds it: references decoded, line ends as \n
+        ("p", "one"),
+        ("p", "two "),
+        ("b", "bold"),
+        ("p", " tail"),
+        ("p", "one"),
+        ("li", "one"),
+        ("li", "café"),
+    ]  # the script's text is not text of the page
+    changed = edits.replace_text(source, "one", "ONE & <1>", 1, "p")
+    assert changed == source.replace("<!-- c --><p>one</p>", "<!-- c --><p>ONE &amp; &lt;1&gt;</p>")
+    heading = edits.replace_text(source, "\n    Q2 <report>\n  ", "\n    Q3\n  ", 0, "h1")
+    assert '<h1 class="a">\r\n    Q3\r\n  </h1>' in heading  # the file's line ends kept
+    assert "<li>tea</ul>" in edits.replace_text(source, "café", "tea", 0, "li")
+    # A text under an element the browser added is found when it stands once in the file.
+    assert "<td>X</td>" in edits.replace_text("<table><tr><td>x</td></tr></table>", "x", "X", 0, "td")
+    assert edits.replace_text("<p>a<div>b</div> tail", " tail", " end", 0, "body").endswith("</div> end")
+    for old, occurrence, parent in (("one", 2, "p"), ("absent", 0, "p"), ('var x = "<p>one</p>";', 0, "script")):
+        try:
+            edits.replace_text(source, old, "x", occurrence, parent)
+        except edits.EditError as exc:
+            assert "a script of the page wrote it" in str(exc)
+        else:
+            raise AssertionError(old)
+
+
+async def test_workspace_files_are_written_by_hand(home, workspace, tmp_path):
+    profile = Profile.init("web", home=str(home))
+    page = workspace / "page.html"
+    page.write_text("<h1>Old title</h1>\n<p>Old title</p>\n")
+    page.chmod(0o640)
+    (tmp_path / "outside.txt").write_text("out")
+    async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
+        read = (await c.get("/api/workspaces/file", params={"path": "/page.html"})).json()
+        assert read["version"] == edits.version(page)
+        # The whole text, at the version it was read: a file written since is not overwritten.
+        saved = await c.put(
+            "/api/workspaces/file",
+            json={"path": "/page.html", "text": "<h1>A</h1>\n<p>A</p>\n", "version": read["version"]},
+        )
+        assert saved.status_code == 200 and saved.json()["version"] == edits.version(page) != read["version"]
+        assert page.read_text() == "<h1>A</h1>\n<p>A</p>\n" and page.stat().st_mode & 0o777 == 0o640
+        stale = await c.put(
+            "/api/workspaces/file", json={"path": "/page.html", "text": "x", "version": read["version"]}
+        )
+        assert (
+            stale.status_code == 409 and "written again" in stale.json()["detail"] and "<h1>A</h1>" in page.read_text()
+        )
+        assert (
+            await c.put("/api/workspaces/file", json={"path": "/page.html", "text": "<h1>A</h1>\n<p>A</p>\n"})
+        ).status_code == 200
+        assert not [p.name for p in workspace.iterdir() if p.name.startswith(".page.html.")]  # no temporary file left
+        # One text of the page, in its source.
+        done = await c.post(
+            "/api/workspaces/file/text",
+            json={"path": "/page.html", "old": "A", "new": "B & C", "occurrence": 0, "parent": "p"},
+        )
+        assert done.status_code == 200 and page.read_text() == "<h1>A</h1>\n<p>B &amp; C</p>\n"
+        made = await c.post(
+            "/api/workspaces/file/text", json={"path": "/page.html", "old": "made by a script", "new": "x"}
+        )
+        assert made.status_code == 409 and "a script of the page wrote it" in made.json()["detail"]
+        # Only existing files inside the workspace.
+        assert (await c.put("/api/workspaces/file", json={"path": "/new.txt", "text": "x"})).status_code == 404
+        assert (await c.put("/api/workspaces/file", json={"path": "/../../outside.txt", "text": "x"})).status_code in (
+            404,
+            422,
+        )
+        assert (
+            await c.post("/api/workspaces/file/text", json={"path": "/nope.html", "old": "a", "new": "b"})
+        ).status_code == 404
+        assert (tmp_path / "outside.txt").read_text() == "out"
 
 
 async def test_plugin_management_routes(home):

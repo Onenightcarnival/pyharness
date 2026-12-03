@@ -21,6 +21,7 @@
 | `routes_workspaces.py` | 工作区注册表与文件 |
 | `preview.py` | 文件预览：工作区的 key、CSP、变更戳 |
 | `preview_client.js` | 注入被预览文档的脚本 |
+| `edits.py` | 用户手改：带版本的整文件写入；HTML 页面上的一段文字在源码中的位置 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | `@path` 引用 |
 | `highlight.py` | Pygments 高亮 |
@@ -110,7 +111,9 @@
 | POST | `/workspaces/browse` | `{"path"?}` | 一层目录；供选择器使用 | `browse_workspaces` |
 | GET | `/workspaces/files` | `?path=&root=` | 工作区内的目录条目 | `list_files` |
 | GET | `/workspaces/search` | `q`、`root`?、`limit`?、`hidden`?、`fuzzy`? | 匹配 `q` 的路径 | `search_files` |
-| GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本 | `read_file` |
+| GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本与 `version` | `read_file` |
+| PUT | `/workspaces/file` | `{"path", "root"?, "text", "version"?}` | 写入整个文本；`{"path", "size", "version"}` | `write_file` |
+| POST | `/workspaces/file/text` | `{"path", "root"?, "old", "new", "occurrence"?, "parent"?}` | 在 HTML 文件的源码里替换页面上的一段文字 | `replace_text` |
 | GET | `/workspaces/file/raw` | `?path=&root=` | 工作区内一个文件的字节（图片） | `read_file_raw` |
 | GET、HEAD | `/workspaces/preview/{key}/{path}` | | 工作区内一个文件，按浏览器加载它的方式给出 | `preview_file` |
 
@@ -141,6 +144,32 @@
 | `script-src`、`style-src`、`img-src`、`font-src`、`media-src`、`frame-src` | `base`、`https:`，以及各自的内联、`data:`、`blob:` |
 | `connect-src` | `base`、`https:`、`data:`、`blob:`；文档的源独立，对 `base` 的 `fetch` 仍受同源策略拦截 |
 | `form-action 'none'`、`base-uri 'none'` | 表单不提交；`<base>` 不改写链接 |
+
+### 手改（`edits.py`）
+
+用户在界面上直接改工作区文件；只写工作区根之内已存在的文件。
+
+| 路由 | 结果 |
+|---|---|
+| `PUT /workspaces/file` | `version` 与文件当前的不同 → 409；缺省 `version` 时直接写入 |
+| `POST /workspaces/file/text` | 源码中没有这段文字（页面的脚本生成的）、文件不是 UTF-8 → 409 |
+| 两者 | 不在工作区根之内 → 422；不是已存在的文件 → 404 |
+
+| 函数 | 契约 |
+|---|---|
+| `version(real)` | 修改时间与大小；文件被写入后变化 |
+| `write_text(real, text, expected)` | 经同目录的临时文件替换；保留文件的权限位；`expected` 与当前版本不同时 `EditError` |
+| `text_runs(source)` | HTML 源码中的文字段：位置、所在元素的标签、浏览器由它得到的文字（字符引用已解码，换行为 `\n`）；`script`、`style` 的内容不计 |
+| `replace_text(source, old, new, occurrence, parent)` | 替换一段文字；`new` 中的 `&`、`<`、`>` 转义；保留文件的换行风格 |
+
+`replace_text` 的定位：
+
+| 步骤 | 规则 |
+|---|---|
+| 候选 | 文字与 `old` 相同、所在元素为 `parent` 的文字段，按源码顺序 |
+| 选中 | 第 `occurrence` 个：页面上同样文字、同样父元素的文本节点中的序号，自 0 起 |
+| 没有候选而全文只有一处相同文字 | 取这一处：浏览器在文字与其标签之间补了元素 |
+| 其余 | `EditError` |
 
 ### 文档内的脚本（`preview_client.js`）
 

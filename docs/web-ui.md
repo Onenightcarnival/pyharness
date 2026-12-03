@@ -108,7 +108,9 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | DELETE | `/workspaces?path=` | | 从最近列表移除；文件夹与会话保留 |
 | POST | `/workspaces/browse` | `{"path"?}` | 一级目录列表（仅目录，隐藏目录标记） |
 | GET | `/workspaces/files?path=&root=` | | 工作区内目录的条目（名称、虚拟路径、目录、大小、隐藏、修改时间）；`root` 缺省为默认工作区 |
-| GET | `/workspaces/file?path=&root=&limit=` | | 工作区内文本文件的内容（默认至多 512 KB）；`binary`、`truncated` 标记 |
+| GET | `/workspaces/file?path=&root=&limit=` | | 工作区内文本文件的内容（默认至多 512 KB）；`binary`、`truncated` 标记；`version`（文件被写入后变化） |
+| PUT | `/workspaces/file` | `{"path", "root"?, "text", "version"?}` | 写入工作区内已存在文件的整个文本；`version` 为读取时的版本，文件已被改写时 409 |
+| POST | `/workspaces/file/text` | `{"path", "root"?, "old", "new", "occurrence"?, "parent"?}` | 在 HTML 文件的源码里替换页面上的一段文字；源码中没有时 409 |
 | GET | `/workspaces/file/raw?path=&root=` | | 工作区内文件的原始字节（预览图片用，至多 20 MB），按扩展名猜测类型 |
 | GET、HEAD | `/workspaces/preview/{key}/{path}` | | 工作区内文件，供隔离框架加载：`key` 为 `_`（默认工作区）或工作区根路径的 URL 安全 base64；带沙箱 CSP 与 `X-Preview-Stamp`（文档所在目录的变更戳） |
 | GET | `/export/formats` | | 导出格式（`pdf`、`png`、`html`）与本机是否有可用于渲染的浏览器 |
