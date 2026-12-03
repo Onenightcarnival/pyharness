@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 
-from pyxis_harness_agent import NotContinuable, RestartPending, SessionBusy
+from pyxis_harness_agent import NotContinuable, RestartPending, SessionBusy, attachments
 
 from . import references
 from .highlight import escaped_lines, lines as highlighted_lines
@@ -172,22 +172,17 @@ def build_sessions_router(ctx: Any) -> APIRouter:
                     "choose a model with image input or edit its input types in Settings",
                 )
         content = body.content
-        refs: list[dict[str, Any]] = []
         workspaces = ctx.get("workspace", None)
-        referable = workspaces is not None and hasattr(workspaces, "open") and not session.get("temporary")
-        if referable and "@" in content:
+        if workspaces is not None and hasattr(workspaces, "open") and not session.get("temporary"):
             try:
-                content, refs = references.expand(content, workspaces.open(session.get("workspace")))
+                workspace = workspaces.open(session.get("workspace"))
+                if "@" in content:
+                    content = references.expand(content, workspace)
+                content = references.point(content, [s.model_dump() for s in body.selections], workspace)
+                content = references.note_edits(content, [e.model_dump() for e in body.edits], workspace)
             except Exception:
-                ctx.logger.exception("expanding @references failed")
-        if referable and body.selections:
-            selections = [selection.model_dump() for selection in body.selections]
-            content, pointed = references.point(content, selections, workspaces.open(session.get("workspace")))
-            refs += pointed
-        if referable and body.edits:
-            edits = [edit.model_dump() for edit in body.edits]
-            content, noted = references.note_edits(content, edits, workspaces.open(session.get("workspace")))
-            refs += noted
+                ctx.logger.exception("attaching the message's references failed")
+        refs = attachments.describe(content)[1]
         try:
             handle = agents.start_run(session_id, content, images=body.images or None)
         except SessionBusy as exc:

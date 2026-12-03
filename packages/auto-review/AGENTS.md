@@ -62,7 +62,7 @@
 
 | 会话消息 | `history` 的条目 |
 |---|---|
-| 用户输入的消息 | `user-instruction`；去掉附件块 |
+| 用户输入的消息 | `user-instruction`；键入的文本（`pyxis-harness-agent` 的 `attachments.strip`） |
 | 子 agent 的第一条消息 | `parent-instruction` |
 | harness 写入的消息（压缩检查点、重启续跑） | `checkpoint` |
 | AI 消息的工具调用 | `fact` |

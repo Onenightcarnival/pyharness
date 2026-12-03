@@ -125,7 +125,7 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | GET | `/highlight.css` | | 浅色与深色主题的 token 配色 |
 | POST | `/workspaces/pick` | `{"path"?: 提示语}` | 本机系统文件夹对话框；取消为 `{"path": null}`；`GET /workspaces` 的 `picker` 为 `native` 或 `browse` |
 | GET | `/sessions/{id}` | | 会话、运行状态、消息、待批准项及其期限 `approval_deadline`（无时限时 `null`）；上一轮以错误结束时 `failure`：`{"run_id", "code", "message", "continuable"}`，否则 `null` |
-| POST | `/sessions/{id}/messages` | `{"content", "images"?}` | SSE 运行事件；`images` 为 data URL，模型未声明图像输入时 422；`@path` 引用展开成附件块；`selections`（至多 8 处：`path`、`element` 或 `lines`、`excerpt`）各追加一个 `<attached-selection>` 块；`edits`（用户手改过的文件及改动）各追加一个 `<attached-edit>` 块 |
+| POST | `/sessions/{id}/messages` | `{"content", "images"?}` | SSE 运行事件；`images` 为 data URL，模型未声明图像输入时 422；`@path` 引用展开成附件块；`selections`（至多 8 处：`path`、`element` 或 `lines`、`excerpt`）各追加一个 `<attached-selection>` 块；`edits`（用户手改过的文件及改动）各追加一个 `<attached-edit>` 块；随消息发送的内容由 `references` 事件描述（每项：`kind`、`path` 等属性、`preview`、`rows`），`GET /sessions/{id}` 的用户消息带 `text`（键入的文本）与 `attachments`（同一描述） |
 | GET | `/workspaces/search` | `q`, `root`?, `limit`?, `hidden`?, `fuzzy`? | 工作区里匹配 `q` 的文件与目录（`@` 引用菜单与文件页搜索用）：`limit` 1–500，`hidden=true` 包含点开头的文件与目录（依赖目录始终跳过），`fuzzy=false` 只留子串匹配；`{"entries", "truncated"}` |
 | GET / PUT | `/webui/prefs` | `{"unpinnedPanels": [入口 id]}` | 页面偏好：取消固定的左侧栏入口；写入 `<profile data>/web-ui/prefs.json`，非法请求 400 |
 | GET | `/jobs` | | 后台任务列表（`session` 可筛选） |

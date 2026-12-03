@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from langchain_core.messages import AIMessage, BaseMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+
+from . import attachments
 
 
 def _text(content: Any) -> str:
@@ -88,6 +90,8 @@ def serialize_message(message: BaseMessage) -> dict[str, Any]:
     data: dict[str, Any] = {"id": message.id, "role": message.type, "content": _text(message.content)}
     if images := _images(message.content):
         data["images"] = images
+    if isinstance(message, HumanMessage):  # what the user typed, apart from what travelled with it
+        data["text"], data["attachments"] = attachments.describe(data["content"])
     if isinstance(message, AIMessage) and (reasoning := _reasoning(message)):
         data["reasoning"] = reasoning
     marker = (getattr(message, "additional_kwargs", None) or {}).get("pyharness")

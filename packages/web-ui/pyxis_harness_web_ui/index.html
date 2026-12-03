@@ -1886,30 +1886,25 @@ function scrollToEnd(force) {
   const el = $('scroll');
   if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
 }
-const ATTACHMENT_RE = /\n*<attached-(file|directory|selection|edit)\b([^>]*)>([\s\S]*?)<\/attached-(?:file|directory|selection|edit)>/g;
-function splitAttachments(text) {
-  const attr = (attrs, name) => { const m = new RegExp(`\\b${name}="([^"]*)"`).exec(attrs); return m ? m[1].replace(/&(lt|gt|quot|#x27|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', '#x27': "'", amp: '&' }[e])) : null; };
-  const refs = []; const shown = (text || '').replace(ATTACHMENT_RE, (_, kind, attrs, body) => {
-    const path = attr(attrs, 'path'); const lines = /^(\d+)-(\d+)$/.exec(attr(attrs, 'lines') || '');
-    if (path) refs.push({ path, kind, element: attr(attrs, 'element'), lines: lines ? [+lines[1], +lines[2]] : null, text: kind === 'selection' ? body.trim().slice(0, 80) : '', changes: kind === 'edit' ? body.split('\n').filter((line) => line.trim()).length : 0 });
-    return '';
-  }).replace(/\s+$/, '');
-  return { shown, refs };
+// What travelled with a message, as the server describes it: {kind, path, element?, lines?: "first-last", preview, rows}.
+function referenceOf(a) {
+  const lines = /^(\d+)-(\d+)$/.exec(a.lines || '');
+  return { path: a.path, kind: a.kind, element: a.element || '', lines: lines ? [+lines[1], +lines[2]] : null, text: a.preview || '', changes: a.rows || 0 };
 }
-function addUser(text, images) {
+function addUser(text, images, attachments) {
   const row = document.createElement('div'); row.className = 'userRow';
   if (images && images.length) {
     const grid = document.createElement('div'); grid.className = 'bubbleImages';
     for (const url of images) { const img = document.createElement('img'); img.src = url; img.alt = ''; grid.appendChild(img); }
     row.appendChild(grid);
   }
-  const { shown, refs } = splitAttachments(text);
-  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = shown; row.appendChild(b);
-  attachRefs(row, refs);
+  const b = document.createElement('div'); b.className = 'bubble'; b.textContent = text || ''; row.appendChild(b);
+  attachRefs(row, attachments);
   log().appendChild(row); return row;
 }
-function attachRefs(row, refs) {
-  if (!row || !refs || !refs.length) return;
+function attachRefs(row, attachments) {
+  const refs = (attachments || []).filter((a) => a && a.path).map(referenceOf);
+  if (!row || !refs.length) return;
   row.querySelector('.refChips')?.remove();
   const chips = document.createElement('div'); chips.className = 'refChips';
   chips.innerHTML = refs.map((r) => `<button type="button" class="refChip" data-ref="${esc(r.path)}" data-kind="${r.kind}"${r.element ? ` data-element="${esc(r.element)}"` : ''}>${icon(r.kind === 'directory' ? 'folder' : r.kind === 'selection' ? 'pick' : r.kind === 'edit' ? 'pencil' : 'file')}<span>${esc(r.kind === 'selection' ? selectionLabel(r) : r.kind === 'edit' ? `${r.path.split('/').pop()} · ${T.edit.changed(r.changes || 0)}` : r.path.replace(/^\//, ''))}</span></button>`).join('');
@@ -2043,7 +2038,7 @@ function renderHistory(messages, changes, turns) {
     if (m.role === 'human') { closeTurn(i); }
     if (m.role === 'human' && m.harness && m.harness.kind === 'compact-checkpoint') { addCompact(m.harness, compactSummary(m.content)); beginTurn({ startedAt: (byAfter[i + 1]?.at || 0) * 1000 || Date.now() }); }
     else if (m.role === 'human' && m.harness) { addSystem(m.harness); beginTurn({ startedAt: (byAfter[i + 1]?.at || 0) * 1000 || Date.now() }); }
-    else if (m.role === 'human') { addUser(m.content, m.images); beginTurn({ startedAt: (byAfter[i + 1]?.at || 0) * 1000 || Date.now() }); }
+    else if (m.role === 'human') { addUser(m.text ?? m.content, m.images, m.attachments); beginTurn({ startedAt: (byAfter[i + 1]?.at || 0) * 1000 || Date.now() }); }
     else if (m.role === 'ai') {
       if (m.reasoning) addReasoning(m.reasoning);
       if (m.content || (m.images && m.images.length)) addImages(addAI(m.content), m.images);

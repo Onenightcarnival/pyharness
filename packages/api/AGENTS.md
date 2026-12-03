@@ -19,7 +19,7 @@
 | `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
-| `references.py` | 随消息发送的引用：`@path`、选区、手改 |
+| `references.py` | 随消息发送的引用的内容：`@path`、选区、手改；块的格式由 `pyxis-harness-agent` 的 `attachments` 定义 |
 | `highlight.py` | Pygments 高亮 |
 | `config.toml` | `pyxis_harness_api` 的数据；每个模块一张表；`package_toml(__file__)` 读取 |
 
@@ -136,7 +136,18 @@
 
 已保存的设置：下一次模型请求起生效，无需重启。
 
-## `@path` 引用（`references.py`）
+## 随消息发送的引用（`references.py`）
+
+`POST /sessions/{id}/messages` 的 `@path`、`selections`、`edits` 依次写成附带内容，接在键入的文本之后（`expand`、`point`、`note_edits`）。
+
+| 项 | 契约 |
+|---|---|
+| 块的格式 | `pyxis-harness-agent` 的 `attachments.block`、`attachments.append` |
+| `references` 事件 | `attachments.describe(content)` 的附带内容；没有时不发 |
+| `GET /sessions/{id}` 的用户消息 | `content`：全文；`text`：键入的文本；`attachments`：同一描述 |
+| 临时会话 | 不附带 |
+
+### `@path`
 
 用户消息中的 `@path` 引用：被引用的文件与目录随提示词一起发送。
 
@@ -145,12 +156,13 @@
 | 记号 | `@path` 或 `@"path with spaces"` |
 | 位置 | 文本开头，或空白、开括号、逗号、顿号之后 |
 | 指向 | 会话工作区内的文件或目录；`/` 起始，或相对其根 |
-| 可解析的文件 | 追加 `<attached-file path=...>` 块：文本，截断 |
-| 可解析的目录 | 追加 `<attached-directory path=...>` 列表 |
+| 可解析的文本文件 | 追加 `file` 块（`path`、`truncated`?）：文本，截断 |
+| 可解析的二进制文件 | 追加 `file` 块（`path`、`binary`、`bytes`）：无正文 |
+| 可解析的目录 | 追加 `directory` 块（`path`）：条目列表 |
 | `@path` 文本本身 | 留在原处 |
 | 无法解析的记号（邮箱地址、handle） | 不处理 |
 
-## 选区（`references.py`）
+### 选区
 
 用户消息的 `selections`：消息所指的工作区文件中的一处，随提示词一起发送（`point`）。
 
@@ -163,16 +175,12 @@
 
 | 项 | 契约 |
 |---|---|
-| 可解析的文件 | 追加 `<attached-selection path=… element=…>` 或 `<attached-selection path=… lines="首-末">` 块，正文为 `excerpt` |
-| 属性值 | HTML 转义；空白折叠为单个空格 |
-| 正文中的 `</attached-` | 写作 `<\/attached-` |
+| 可解析的文件 | 追加 `selection` 块（`path`，`element` 或 `lines="首-末"`），正文为 `excerpt` |
+| `element` 的值 | 空白折叠为单个空格 |
 | 无法解析的路径、目录 | 不追加 |
-| 次序 | `@path` 的附件块之后 |
-| `references` 事件 | 每处一项：`path`、`kind: "selection"`、`element`、`lines`、`text`（`excerpt` 的前 80 字符） |
+| 次序 | `@path` 的块之后 |
 
-`ATTACHMENT` 匹配四种块（`attached-file`、`attached-directory`、`attached-selection`、`attached-edit`）：轮次记录与审查方看到的是键入的文本。
-
-## 手改的告知（`references.py`）
+### 手改
 
 用户消息的 `edits`：自上一条消息以来用户直接改过的工作区文件，随提示词一起发送（`note_edits`）。
 
@@ -183,9 +191,8 @@
 
 | 项 | 契约 |
 |---|---|
-| 可解析的文件 | 追加 `<attached-edit path=…>` 块；每处改动一行：`"old" → "new"`（JSON 字符串，空白折叠） |
+| 可解析的文件 | 追加 `edit` 块（`path`）；每处改动一行：`"old" → "new"`（JSON 字符串，空白折叠）；整文件改写时无正文 |
 | 次序 | 选区的块之后 |
-| `references` 事件 | 每个文件一项：`path`、`kind: "edit"`、`changes`（处数） |
 
 ## 高亮（`highlight.py`）
 

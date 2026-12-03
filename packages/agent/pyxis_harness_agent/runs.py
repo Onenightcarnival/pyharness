@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -11,11 +10,9 @@ from typing import Any
 
 from langchain_core.messages import AIMessage
 
+from . import attachments
 from .messages import _iter_messages, _text
 
-_ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
-)
 TURNS = ("pyharness", "turns")  # + (session_id,): one record per turn — stats and trajectory
 
 
@@ -126,7 +123,7 @@ class TurnRecorder:
         }
         if turn.input is not None:
             # @references travel as attachment blocks; the record keeps the typed text
-            shown = _ATTACHMENT.sub("", turn.input).rstrip()
+            shown = attachments.strip(turn.input)
             self.records.append(
                 {"t": "user", "at": self.started, "chars": len(turn.input), "kind": turn.kind, "preview": shown[:160]}
             )

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import html
 import json
 import re
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
+from pyxis_harness_agent import attachments
 from pyxis_harness_workspace.files import SKIP_DIRS
 
 TOKEN = re.compile(r'(?:(?<=\s)|(?<=[(\[{,，、])|^)@(?:"(?P<quoted>[^"\n]+)"|(?P<bare>[^\s"@,;:!?)\]}]+))')
@@ -37,12 +37,19 @@ def _read_text(real: Path, limit: int) -> tuple[str, bool, bool]:
     return text[:limit], len(text) > limit or real.stat().st_size > limit * 4, False
 
 
-def expand(text: str, workspace: Any) -> tuple[str, list[dict[str, Any]]]:
-    """``(content, references)``: the text with attachment blocks appended for every reference that resolves."""
+def expand(text: str, workspace: Any) -> str:
+    """
+    The text with an attachment after it for every ``@path`` that resolves.
+
+    | path                 | attachment                                                              |
+    |----------------------|-------------------------------------------------------------------------|
+    | a text file          | `file` (`path`, `truncated`?): its text, up to ``FILE_CHARS``           |
+    | a binary file        | `file` (`path`, `binary`, `bytes`): no body                             |
+    | a directory          | `directory` (`path`): its entries, up to ``DIR_ENTRIES``                |
+    """
     blocks: list[str] = []
-    refs: list[dict[str, Any]] = []
     budget = TOTAL_CHARS
-    for token, path in tokens(text):
+    for _, path in tokens(text):
         try:
             real = workspace.resolve(path)
         except ValueError:
@@ -62,8 +69,7 @@ def expand(text: str, workspace: Any) -> tuple[str, list[dict[str, Any]]]:
             listing = "\n".join(names[:DIR_ENTRIES]) + (
                 f"\n… ({len(names) - DIR_ENTRIES} more)" if len(names) > DIR_ENTRIES else ""
             )
-            blocks.append(f'<attached-directory path="{virtual}">\n{listing}\n</attached-directory>')
-            refs.append({"token": token, "path": virtual, "kind": "directory", "entries": len(names)})
+            blocks.append(attachments.block("directory", {"path": virtual}, listing))
             continue
         if not real.is_file():
             continue
@@ -72,41 +78,25 @@ def expand(text: str, workspace: Any) -> tuple[str, list[dict[str, Any]]]:
         except OSError:
             continue
         if binary:
-            blocks.append(
-                f'<attached-file path="{virtual}" binary="true" bytes="{real.stat().st_size}"></attached-file>'
-            )
-            refs.append({"token": token, "path": virtual, "kind": "binary"})
+            blocks.append(attachments.block("file", {"path": virtual, "binary": True, "bytes": real.stat().st_size}))
             continue
         budget -= len(body)
-        note = ' truncated="true"' if truncated or budget < 0 else ""
-        blocks.append(f'<attached-file path="{virtual}"{note}>\n{body}\n</attached-file>')
-        refs.append(
-            {
-                "token": token,
-                "path": virtual,
-                "kind": "file",
-                "chars": len(body),
-                "truncated": bool(truncated or budget < 0),
-            }
-        )
+        blocks.append(attachments.block("file", {"path": virtual, "truncated": bool(truncated or budget < 0)}, body))
         if budget <= 0:
             break
-    if not blocks:
-        return text, []
-    return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
+    return attachments.append(text, blocks)
 
 
-def point(text: str, selections: Iterable[Mapping[str, Any]], workspace: Any) -> tuple[str, list[dict[str, Any]]]:
+def point(text: str, selections: Iterable[Mapping[str, Any]], workspace: Any) -> str:
     """
-    ``(content, references)``: the text with a block appended for every selection whose file resolves.
+    The text with a `selection` attachment after it for every selection whose file resolves.
 
-    | selection | block                                                                          |
-    |-----------|--------------------------------------------------------------------------------|
-    | `element` | `<attached-selection path=… element="<CSS selector>">` holding the element's HTML |
-    | `lines`   | `<attached-selection path=… lines="<first>-<last>">` holding the selected text   |
+    | selection | attachment                                                    |
+    |-----------|---------------------------------------------------------------|
+    | `element` | `path`, `element` (a CSS selector): the element's HTML        |
+    | `lines`   | `path`, `lines` (`<first>-<last>`): the selected text         |
     """
     blocks: list[str] = []
-    refs: list[dict[str, Any]] = []
     for selection in selections:
         try:
             real = workspace.resolve(selection["path"])
@@ -114,42 +104,26 @@ def point(text: str, selections: Iterable[Mapping[str, Any]], workspace: Any) ->
             continue
         if not real.is_file():
             continue
-        virtual = "/" + real.relative_to(workspace.root).as_posix()
-        element = " ".join(str(selection.get("element") or "").split())
         lines = selection.get("lines")
-        attrs = f'path="{html.escape(virtual)}"'
-        if element:
-            attrs += f' element="{html.escape(element)}"'
-        if lines:
-            attrs += f' lines="{int(lines[0])}-{int(lines[1])}"'
-        excerpt = str(selection.get("excerpt") or "")
-        body = excerpt.replace("</attached-", "<\\/attached-")
-        blocks.append(f"<attached-selection {attrs}>\n{body}\n</attached-selection>")
-        refs.append(
-            {
-                "path": virtual,
-                "kind": "selection",
-                "element": element or None,
-                "lines": list(lines) if lines else None,
-                "text": " ".join(excerpt.split())[:80],
-            }
-        )
-    if not blocks:
-        return text, []
-    return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
+        attributes = {
+            "path": "/" + real.relative_to(workspace.root).as_posix(),
+            "element": " ".join(str(selection.get("element") or "").split()) or None,
+            "lines": f"{int(lines[0])}-{int(lines[1])}" if lines else None,
+        }
+        blocks.append(attachments.block("selection", attributes, str(selection.get("excerpt") or "")))
+    return attachments.append(text, blocks)
 
 
-def note_edits(text: str, edits: Iterable[Mapping[str, Any]], workspace: Any) -> tuple[str, list[dict[str, Any]]]:
+def note_edits(text: str, edits: Iterable[Mapping[str, Any]], workspace: Any) -> str:
     """
-    ``(content, references)``: the text with a block appended for every file the user changed by hand.
+    The text with an `edit` attachment after it for every file the user changed by hand.
 
-    | edit                   | block                                                                      |
-    |------------------------|----------------------------------------------------------------------------|
-    | with `changes`         | `<attached-edit path=…>` holding one `"old" → "new"` line per change       |
-    | without                | `<attached-edit path=…>`, empty: the source was rewritten                  |
+    | edit           | attachment                                              |
+    |----------------|---------------------------------------------------------|
+    | with `changes` | `path`: one `"old" → "new"` line per change             |
+    | without        | `path`, no body: the source was rewritten               |
     """
     blocks: list[str] = []
-    refs: list[dict[str, Any]] = []
     for edit in edits:
         try:
             real = workspace.resolve(edit["path"])
@@ -157,28 +131,15 @@ def note_edits(text: str, edits: Iterable[Mapping[str, Any]], workspace: Any) ->
             continue
         if not real.is_file():
             continue
-        virtual = "/" + real.relative_to(workspace.root).as_posix()
-        changes = list(edit.get("changes") or [])
         lines = [
             f"{json.dumps(' '.join(str(change['old']).split()), ensure_ascii=False)} → "
             f"{json.dumps(' '.join(str(change['new']).split()), ensure_ascii=False)}"
-            for change in changes
+            for change in edit.get("changes") or []
         ]
-        body = "\n".join(lines).replace("</attached-", "<\\/attached-")
-        blocks.append(f'<attached-edit path="{html.escape(virtual)}">\n{body}\n</attached-edit>')
-        refs.append({"path": virtual, "kind": "edit", "changes": len(changes)})
-    if not blocks:
-        return text, []
-    return text.rstrip() + "\n\n" + "\n\n".join(blocks), refs
+        blocks.append(
+            attachments.block("edit", {"path": "/" + real.relative_to(workspace.root).as_posix()}, "\n".join(lines))
+        )
+    return attachments.append(text, blocks)
 
 
-ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
-)
-
-
-def strip_attachments(text: str) -> str:
-    return ATTACHMENT.sub("", text or "").rstrip()
-
-
-__all__ = ["expand", "note_edits", "point", "strip_attachments", "tokens"]
+__all__ = ["expand", "note_edits", "point", "tokens"]

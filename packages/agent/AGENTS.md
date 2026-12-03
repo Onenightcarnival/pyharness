@@ -17,6 +17,7 @@
 | `service.py` | `AgentService`、`AgentConfig`、会话记录的命名空间：会话记录、每个会话的图、运行、重启后的续跑 |
 | `runs.py` | 一次运行：`RunHandle`、`Turn`、`TurnRecorder`、`SessionBusy`、`RestartPending`、`NotContinuable` |
 | `messages.py` | 消息内容辅助函数：LangChain 消息的文本、图片、推理；`serialize_message`：供 API 的序列化 |
+| `attachments.py` | 随用户消息发送的附带内容：块的语法，写入、剥离、解析 |
 | `prompts.toml` | 模型可见的文本 |
 
 ## 概念
@@ -147,3 +148,29 @@
 | 表名 | 使用该表的模块名 |
 | 加载 | `pyxis_harness.package_prompts`；每个字符串值去除首尾空白 |
 | 占位符 | `string.Template` 语法：`${name}` |
+
+## 附带内容（`attachments.py`）
+
+随用户消息发送的内容，接在键入的文本之后；这一格式只在本模块定义。
+
+```
+<attached-KIND name="value" …>
+正文
+</attached-KIND>
+```
+
+| 函数 | 契约 |
+|---|---|
+| `block(kind, attributes, body)` | 一个块：属性值 HTML 转义，`True` 写作 `true`，`None` 与 `False` 省略；正文里的 `</attached-` 写作 `<\/attached-`；没有正文时两个标签相连 |
+| `append(text, blocks)` | 键入的文本，空一行，各块之间空一行；没有块时为文本本身 |
+| `strip(content)` | 键入的文本 |
+| `describe(content)` | `(键入的文本, 附带内容)`；每项：`kind`、各属性、`preview`（正文前 80 个字符，空白折叠）、`rows`（正文的非空行数） |
+
+| 使用方 | 用途 |
+|---|---|
+| `runs.py` | 轮次记录的 `preview` 取键入的文本 |
+| `serialize_message` | 用户消息带 `text`（键入的文本）与 `attachments`（`describe` 的结果）；`content` 为模型读到的全文 |
+| `pyxis-harness-api` | `@path`、选区、手改各写成一种 `kind`；`references` 事件取 `describe` 的结果 |
+| `pyxis-harness-auto-review` | 审查方读到键入的文本 |
+
+`kind` 不设清单：`[a-z][a-z0-9-]*` 都被识别。

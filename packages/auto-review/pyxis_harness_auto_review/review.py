@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -9,14 +8,12 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from pyxis_harness import package_prompts, package_toml
+from pyxis_harness_agent import attachments
 
 KIND = "auto-review"
 PAIRS = {("low", "allow"), ("medium", "allow"), ("medium", "deny"), ("high", "deny")}  # valid (risk, decision)
 POLICY: str = package_prompts(__file__)["review"]["policy"]
 HISTORY: dict[str, int] = package_toml(__file__)["HISTORY"]
-ATTACHMENT = re.compile(
-    r"\n*<attached-(?:file|directory|selection|edit)\b[^>]*>.*?</attached-(?:file|directory|selection|edit)>", re.DOTALL
-)
 
 
 class ReviewError(ValueError):
@@ -68,7 +65,7 @@ def _clip(text: str, chars: int) -> str:
 
 
 def _text(message: BaseMessage) -> str:
-    return ATTACHMENT.sub("", str(message.text)).strip()
+    return attachments.strip(str(message.text)).strip()
 
 
 def history(messages: list[BaseMessage], *, subagent: bool = False) -> list[dict[str, Any]]:
