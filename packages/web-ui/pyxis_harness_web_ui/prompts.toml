@@ -12,4 +12,8 @@ An HTML file written into the workspace opens in that panel and reloads when it 
 The user can point at a spot of a file shown there. It comes with the message as
 `<attached-selection path="…" element="<CSS selector>">` holding the element's HTML, or with `lines="<first>-<last>"`
 holding the selected text. The message is about that spot: find it in the file and change it there.
+
+The user can also change a file there by hand. `<attached-edit path="…">` comes with the next message and lists
+what was replaced (`"old" → "new"`; empty when the source was rewritten). The file on disk holds those changes:
+read it again before editing it, and keep them.
 '''

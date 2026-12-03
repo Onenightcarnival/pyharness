@@ -121,10 +121,139 @@
     }
   };
 
+  const SKIPPED = new Set(['script', 'style', 'noscript', 'textarea', 'title']);
+  const textAt = (x, y) => {
+    const caret = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
+    const range = caret ? null : document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
+    const node = caret ? caret.offsetNode : range && range.startContainer;
+    if (!node || node.nodeType !== 3 || !node.data.trim() || !node.parentElement) return null;
+    if (SKIPPED.has(node.parentElement.localName) || node.parentElement.closest(`[${MARK}]`)) return null;
+    const spot = document.createRange();
+    spot.selectNodeContents(node);
+    const inside = [...spot.getClientRects()].some((r) => x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2);
+    return inside ? node : null;
+  };
+  const boxOf = (node) => {
+    const spot = document.createRange();
+    spot.selectNodeContents(node);
+    return spot.getBoundingClientRect();
+  };
+  const occurrenceOf = (node) => {
+    const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
+    let count = 0;
+    for (let other = walker.nextNode(); other && other !== node; other = walker.nextNode()) {
+      if (other.data === node.data && other.parentElement && other.parentElement.localName === node.parentElement.localName) count += 1;
+    }
+    return count;
+  };
+
+  // The colour behind an element: its own background, or the nearest one that is not transparent.
+  const ground = (el) => {
+    for (let cur = el; cur; cur = cur.parentElement) {
+      const colour = getComputedStyle(cur).backgroundColor;
+      if (colour && colour !== 'transparent' && !/,\s*0\)$/.test(colour)) return colour;
+    }
+    return '#fff';
+  };
+  let field = null;
+  const waiting = new Map();
+  let serial = 0;
+  const close = () => { field?.remove(); field = null; };
+  const settle = (node) => {
+    if (!field) return;
+    const typed = field.value;
+    const kept = /^(\s*)[\s\S]*?(\s*)$/.exec(node.data);
+    const before = node.data;
+    const after = field.dataset.as === 'written' ? typed : kept[1] + typed.trim() + kept[2];
+    close();
+    if (!typed.trim() || after === before) return;
+    const id = ++serial;
+    const occurrence = occurrenceOf(node);
+    node.data = after;
+    waiting.set(id, { node, before });
+    say('edited', { id, old: before, new: after, occurrence, parent: node.parentElement.localName });
+  };
+  const write = (node) => {
+    close();
+    clear();
+    const box = boxOf(node);
+    const look = getComputedStyle(node.parentElement);
+    field = document.createElement('textarea');
+    field.setAttribute(MARK, '');
+    // White space is the source's layout, except where the element shows it as written.
+    field.dataset.as = look.whiteSpace.startsWith('pre') ? 'written' : 'flowed';
+    field.value = field.dataset.as === 'written' ? node.data : node.data.trim().replace(/\s+/g, ' ');
+    field.style.cssText = 'position:fixed;z-index:2147483647;box-sizing:content-box;margin:0;resize:none;overflow:hidden;'
+      + 'border:2px solid #2f6fed;border-radius:3px;outline:none;padding:2px 4px;'
+      + `background:${ground(node.parentElement)};color:${look.color};`
+      + `left:${Math.max(box.left - 6, 0)}px;top:${Math.max(box.top - 4, 0)}px;`
+      + `width:${Math.max(box.width + 24, 120)}px;height:${Math.max(box.height, 20)}px;`
+      + `font:${look.font};letter-spacing:${look.letterSpacing};text-align:${look.textAlign};`;
+    field.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); settle(node); }
+      if (event.key === 'Escape') { event.preventDefault(); close(); }
+    });
+    field.addEventListener('input', () => { field.style.height = '0'; field.style.height = field.scrollHeight + 'px'; });
+    field.addEventListener('blur', () => settle(node));
+    for (const type of ['mousedown', 'mouseup', 'click', 'pointerdown', 'pointerup']) field.addEventListener(type, (event) => event.stopPropagation());
+    document.documentElement.append(field);
+    field.focus();
+    field.select();
+  };
+  const offer = (event) => {
+    if (field) return;
+    const node = textAt(event.clientX, event.clientY);
+    if (!node) { clear(); return; }
+    if (node === target) return;
+    clearTimeout(fading);
+    target = node;
+    const box = boxOf(node);
+    outline({ getBoundingClientRect: () => box }, node.parentElement.localName);
+  };
+  const begin = (event) => {
+    if (field && field.contains(event.target)) return;
+    swallow(event);
+    if (field) { field.blur(); return; }
+    const node = textAt(event.clientX, event.clientY);
+    if (node) write(node);
+  };
+  const leave = (event) => {
+    if (event.key !== 'Escape' || field) return;
+    swallow(event);
+    edit(false);
+    clear();
+    say('edit', { on: false });
+  };
+  const hold = (event) => { if (!field || !field.contains(event.target)) swallow(event); };
+  const HELD = ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dblclick', 'contextmenu', 'submit'];
+  const edit = (on) => {
+    const listen = on ? addEventListener : removeEventListener;
+    listen('mousemove', offer, true);
+    listen('click', begin, true);
+    listen('keydown', leave, true);
+    for (const type of HELD) listen(type, hold, true);
+    if (!on) close();
+    cursor?.remove();
+    cursor = null;
+    if (on) {
+      cursor = document.createElement('style');
+      cursor.setAttribute(MARK, '');
+      cursor.textContent = '*{cursor:text!important}';
+      document.documentElement.append(cursor);
+    }
+  };
+
   addEventListener('message', (event) => {
     const message = event.data;
     if (event.source !== parent || !message || typeof message !== 'object') return;
-    if (message.pyxisPreview === 'pick') { pick(false); clear(); if (message.on) pick(true); }
+    if (message.pyxisPreview === 'pick') { edit(false); pick(false); clear(); if (message.on) pick(true); }
+    if (message.pyxisPreview === 'edit') { pick(false); edit(false); clear(); if (message.on) edit(true); }
+    if (message.pyxisPreview === 'saved') {
+      const held = waiting.get(message.id);
+      waiting.delete(message.id);
+      if (held && !message.ok) held.node.data = held.before;
+    }
     if (message.pyxisPreview === 'reveal') {
       let el = null;
       try { el = document.querySelector(String(message.element)); } catch (e) { /* not a selector of this document */ }

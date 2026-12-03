@@ -139,6 +139,7 @@ async def test_a_previewed_file_is_served_under_a_sandbox(home, workspace, tmp_p
         assert page.status_code == 200 and page.headers["content-type"].startswith("text/html")
         # The document reports that it loaded and keeps its scroll position: nothing outside the frame can read it.
         assert b"say('shown')" in page.content and b"<script data-pyxis-preview>" in page.content
+        assert b"say('picked'" in page.content and b"say('edited'" in page.content  # pointing at and editing the page
         assert b"pyh-scroll:" in page.content and page.content.index(b"pyh-scroll:") < page.content.index(b"</body>")
         policy = dict(part.split(" ", 1) for part in page.headers["content-security-policy"].split("; "))
         base = f"http://t/api/workspaces/preview/{key}/"

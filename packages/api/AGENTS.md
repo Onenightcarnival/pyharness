@@ -183,12 +183,18 @@
 | 文档 → 页面 | `picked` | `element`、`text`、`excerpt` | 选定的元素：CSS 选择器、文字（200 字符）、HTML（4000 字符）；随后退出选取 |
 | 文档 → 页面 | `pick` | `on: false` | 文档内按 Esc 退出了选取 |
 | 页面 → 文档 | `reveal` | `element` | 滚动到该选择器的元素并加框 1.2 秒 |
+| 页面 → 文档 | `edit` | `on` | 进入、退出改字：悬停的文字加框，点击后在原处出现输入框；Enter 或失焦提交，Esc 放弃 |
+| 文档 → 页面 | `edited` | `id`、`old`、`new`、`occurrence`、`parent` | 一个文本节点改前与改后的全文、它在同文字同父元素的节点中的序号、父元素的标签；页面上已先行改动 |
+| 页面 → 文档 | `saved` | `id`、`ok` | 文件是否接受了这次改动；`ok` 为假时文档撤回它 |
+| 文档 → 页面 | `edit` | `on: false` | 文档内按 Esc 退出了改字 |
 
 | 项 | 规则 |
 |---|---|
 | 选择器 | 自元素向上逐级：唯一的 `#id` 处停止；其余为标签、前两个 class、同名兄弟中的 `:nth-of-type` |
 | 滚动位置 | 存于 `window.name`，重新加载后恢复 |
 | 脚本自己的节点 | 带 `data-pyxis-preview`；不进入 `excerpt` |
+| 改字的范围 | 一个文本节点；`script`、`style`、`noscript`、`textarea`、`title` 内的不改 |
+| 改字时的空白 | 节点首尾的空白保留，中间的连续空白显示为一个空格；`white-space: pre*` 的元素原样编辑 |
 
 ## 设置路由（`routes_settings.py`）
 

@@ -33,7 +33,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | section | 条件 | 内容 |
 |---|---|---|
-| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制；`<attached-selection>` 块的含义 |
+| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制；`<attached-selection>`、`<attached-edit>` 块的含义 |
 
 ## 路由
 
@@ -173,6 +173,23 @@ HTML 渲染器：
 | 发送 | `POST /api/sessions/{id}/messages` 的 `selections`；消息仍需文本或图片 |
 | 已发送的消息 | 气泡下的胶囊；带 `element` 的点击后打开该文件并让页面滚动到该元素、加框 |
 | 页面与文档之间 | `postMessage`，见 `pyxis-harness-api` 的 `preview_client.js` |
+
+## 直接修改
+
+| 渲染器 | 操作 | 写入 |
+|---|---|---|
+| `html` | 页签头的改字按钮（`props.setTools`）；点页面上的一段文字，在原处输入，Enter 或失焦提交，Esc 放弃 | `POST /api/workspaces/file/text`：源码里的那一段文字；页面不重新加载 |
+| 代码、纯文本、Markdown | 页签头的编辑按钮；文本框里改源文件，保存（⌘S / Ctrl+S）或取消（Esc） | `PUT /api/workspaces/file`：整个文本，带读取时的 `version` |
+| `file.renderers` 中的其余渲染器 | 由渲染器决定 | 写入后调用 `props.edited({old, new}?)` |
+
+| 项 | 行为 |
+|---|---|
+| 写不进去的文字（页面的脚本生成的） | 页面上的改动撤回，提示原因 |
+| 保存时文件已被改写（409） | 询问是否覆盖 |
+| 编辑中的草稿 | 存于标签页的状态；轮次结束时不重新读取文件 |
+| 截断显示的文件、二进制文件 | 不能编辑 |
+| 手改记录 | 每个文件一项，存于 `localStorage`（`pyh.handedits.v1.<会话>`）；输入框上方的胶囊；随下一条消息的 `edits` 发送后清空 |
+| 已发送的消息 | 气泡下的胶囊：`文件名 · 手动改了 N 处` |
 
 文件链接：
 

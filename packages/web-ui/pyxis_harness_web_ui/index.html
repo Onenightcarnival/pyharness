@@ -506,6 +506,11 @@ html[data-work='compact'] .processBody .reasoning { display: none; }
 .selStrip .refChip button:hover { color: var(--label-primary); }
 .quoteButton { position: fixed; z-index: 40; background: var(--menu-fill); backdrop-filter: var(--menu-blur); -webkit-backdrop-filter: var(--menu-blur); }
 .quoteButton[hidden] { display: none; }
+.rbBody > .docBody[data-editing] { display: flex; flex-direction: column; overflow: hidden; }
+.docEdit { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; margin: 0; padding: 12px 14px; border: none; outline: none; resize: none; background: transparent; color: var(--label-primary); font: 12px/19px var(--mono); tab-size: 4; white-space: pre; overflow: auto; }
+.docEdit[data-wrap] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.docEditBar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 0.5px solid var(--border-l2); font-size: 12px; color: var(--label-tertiary); }
+.docEditBar .spacer { flex: 1; }
 .attachThumb { position: relative; width: 64px; height: 64px; border-radius: var(--r-md); overflow: hidden; box-shadow: 0 0 0 0.5px var(--border-l3); }
 .attachThumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .attachThumb button { position: absolute; top: 3px; right: 3px; width: 18px; height: 18px; border: none; border-radius: 50%; corner-shape: round; background: rgba(0, 0, 0, 0.6); color: #fff; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
@@ -1160,6 +1165,7 @@ const T = zh ? {
 Object.assign(T, zh ? {
   settings: '设置', settingsIntro: '保存后立即生效，无需重启；密钥写入 profile 的凭据文件，配置文件只记录引用名。',
   rightbarOpen: '打开右侧栏', rightbarClose: '收起右侧栏', tabFiles: '文件', tabInfo: '会话', start: '开始', newTab: '新标签页', closeTab: '关闭', fullscreen: '全屏', exitFullscreen: '退出全屏', reload: '重新读取', reading: '读取中…', emptyDir: '空目录', guideFiles: '工作区文件', guideFilesDesc: '浏览此会话工作区中的文件', guideInfo: '会话信息', guideInfoDesc: '工作区、预设、权限与模型', unsupported: '此文件类型不支持预览', truncatedNote: '文件过大，只显示开头部分', retry: '重试', wrap: '自动换行', exportAs: '导出为…',
+  edit: { text: '直接修改页面上的文字', source: '编辑源文件', save: '保存', cancel: '取消', saved: '已保存', hint: (key) => `${key} 保存 · Esc 取消`, changed: (n) => (n ? `手动改了 ${n} 处` : '已手动修改'), stale: '这个文件在你编辑期间被改写了。', overwrite: '覆盖', staleTitle: '文件已变化', tooLarge: '文件过大，不能在这里编辑' },
   point: { pick: '选取页面元素，交给 agent', quote: '引用到对话', remove: '移除', tooMany: (n) => `一条消息最多指向 ${n} 处` },
   renderer: { markdown: 'Markdown', code: '代码', plain: '纯文本', image: '图片', html: '预览', blocked: '页面没有显示：这个浏览器拦截了隔离框架里的请求。', openTab: '在新标签页打开' }, noTabType: (k) => `没有名为 ${k} 的右侧栏标签类型`, noSession: '先打开或新建一个会话', up: '上级', loadFailed: (id, m) => `插件 ${id} 加载失败：${m}`, binaryFile: '二进制文件，不预览', truncated: '已截断', workDetails: '工作步骤展示', workDetailsHint: '选择工具调用过程显示的详细程度', wdCompact: '简洁', wdStandard: '标准', wdDetailed: '详细', wdFull: '完全展开', collapseWhen: '工作步骤收起时机', collapseWhenHint: '选择何时自动收起工作步骤', cwCompletion: '完成时', cwNext: '下一条消息时', perfUsage: '性能与用量', perfUsageHint: '选择性能与用量信息展示的详细程度', puDetailed: '详细', puCompact: '简洁', working: (d) => `航行中，用时 ${d} ···`, doneIn: (d) => `已完成，用时 ${d}`, doneLabel: '已完成', stepsN: (n) => `${n} 步`, failedTurn: '出错', cancelledTurn: '已取消', interruptedTurn: '等待审批', sessionStats: '会话统计', turnsSteps: (t, s) => `${t} 轮 ${s} 步`, tps: (v) => `${v} tok/s`, cacheHit: (p) => `缓存命中 ${p}%`, llmTime: '模型用时', toolTime: '工具调用用时', ttftAvg: '首 token 平均（TTFT）', tpsLabel: '输出速度（TPS）', tokensTotal: (n) => `${n} tok`, tokenUsage: 'Token 用量', uncachedInput: '未缓存输入', cacheRead: '缓存读取', cacheWrite: '缓存写入', outputTokens: '输出', reasoningTokens: '推理', contextUsage: '上下文占用', ctxBefore: '上下文已用', ctxAfter: '', ctxSystem: '系统提示词', ctxTools: '工具定义', ctxMessages: '对话消息', cacheHitLabel: '缓存命中', turnUsageTitle: '本轮用量', reasoningOf: (n) => `（其中推理 ${n}）`, viewChat: '对话', viewTrajectory: '轨迹', trajTitle: '运行轨迹', trajSearch: '搜索轨迹', collapseTurns: '收起所有轮次', expandTurns: '展开所有轮次', trajEmpty: '还没有记录', turnN: (n) => `第 ${n} 轮`, recUser: '用户', recStep: '模型', recTool: '工具', recEnd: '结束', inspector: '详情', ttft: 'TTFT', decoding: '解码', calls: (n) => `${n} 次调用`, durationLabel: '耗时', startLabel: '开始', outcomeLabel: '结果', tokensIn: '输入', tokensOut: '输出', chars: (n) => `${n} 字符`, pickRecord: '选择一条记录查看详情', outcome: { completed: '已完成', error: '出错', cancelled: '已取消', interrupted: '等待审批' }, editedOne: (name) => `已编辑 ${name}`, editedMany: (n) => `改动了 ${n} 个文件`, showAll: (n) => `显示全部 ${n} 个文件`, collapseRows: '收起', binary: '二进制', previewInSidebar: '在侧边栏预览', changesTab: '改动', turnChanges: (seq) => `第 ${seq} 轮改动`, changesGone: '这轮改动的摘要已不可用', diffGone: 'harness 重启后，这轮的对比不再可用', fileAdded: '本轮新建的文件', fileDeleted: '本轮删除的文件', noTextChanges: '两侧内容相同', diffOversized: '文件过大，未保留对比', unified: '单栏', split: '左右对比', openFile: '在侧边栏打开文件', compacted: (n, a, b) => `上下文已压缩：${n} 条消息合并为一份检查点（约 ${a} → ${b} tokens）`, compactAuto: '自动', compactManual: '手动', compactShow: '查看摘要', compactHide: '收起摘要', compactNothing: '还没有可压缩的历史', compacting: '正在压缩上下文…', unknownCommand: (c) => `未知命令 /${c}`, recCompact: '压缩', removedMsgs: (n) => `${n} 条消息`, tokensBefore: '压缩前', tokensAfter: '压缩后', triggerLabel: '触发', compaction: '上下文压缩', compactionHint: '上下文接近窗口上限时，用一份结构化检查点替换较早的历史；输入框里输入 /compact 可随时手动压缩', compAuto: '自动压缩', compAutoHint: '模型调用前上下文达到阈值时自动压缩', compThreshold: '触发阈值', compThresholdHint: '上下文占窗口的百分比；达到即压缩', compRetain: '保留最近内容', compRetainHint: '自动压缩时按原样保留的最近内容，占窗口的百分比', compWindow: '默认上下文窗口', compWindowHint: '模型未声明上下文窗口时使用（tokens）', amountHint: 'token 数；可写 128K、1M', amountInvalid: 'token 数写成正整数，或带 K、M 后缀，如 128K、1M。', compOn: '开启', compOff: '关闭', sidebarEntries: '左侧栏入口', sidebarEntriesHint: '选择固定在左侧栏的插件入口；取消固定的入口列在「更多」菜单里，功能与数据不受影响', pinPanel: '固定到左侧栏', unpinPanel: '从左侧栏取消固定', pinnedLabel: '固定在左侧栏', pinSaveFailed: (m) => `左侧栏入口未保存：${m}`, searchFiles: '搜索文件', clearSearch: '清除搜索', searching: '搜索中…', fileResults: (n) => `${n} 个结果`, fileResultsCut: (n) => `只列出前 ${n} 个，请缩小搜索范围`, showHiddenFiles: '显示隐藏文件',
   workspaces: '工作区', addWorkspace: '添加工作区', more: '更多', searchSessions: '搜索会话', searchPlaceholder: '搜索会话名称', viewOptions: '视图选项', groupBy: '分组', groupWorkspace: '按工作区', groupNone: '单一列表', orderBy: '排序', orderUpdated: '最近更新', orderCreated: '创建时间', ungrouped: '未分组',
@@ -1187,6 +1193,7 @@ Object.assign(T, zh ? {
 } : {
   settings: 'Settings', settingsIntro: 'Changes apply at once, without a restart; keys go to the profile credential file and the configuration keeps only the reference name.',
   rightbarOpen: 'Open right sidebar', rightbarClose: 'Collapse right sidebar', tabFiles: 'Files', tabInfo: 'Session', start: 'Start', newTab: 'New tab', closeTab: 'Close', fullscreen: 'Fullscreen', exitFullscreen: 'Exit fullscreen', reload: 'Read again', reading: 'Reading…', emptyDir: 'Empty directory', guideFiles: 'Workspace files', guideFilesDesc: "Browse files in this session's workspace", guideInfo: 'Session info', guideInfoDesc: 'Workspace, preset, permissions and model', unsupported: 'No preview for this file type', truncatedNote: 'Large file; only the beginning is shown', retry: 'Retry', wrap: 'Wrap lines', exportAs: 'Export as…',
+  edit: { text: 'Edit the text of the page in place', source: 'Edit the source', save: 'Save', cancel: 'Cancel', saved: 'Saved', hint: (key) => `${key} saves · Esc cancels`, changed: (n) => (n ? `${n} change${n === 1 ? '' : 's'} by hand` : 'Changed by hand'), stale: 'This file was written again while you were editing.', overwrite: 'Overwrite', staleTitle: 'The file changed', tooLarge: 'The file is too large to edit here' },
   point: { pick: 'Pick an element of the page for the agent', quote: 'Quote in the conversation', remove: 'Remove', tooMany: (n) => `A message points at up to ${n} spots` },
   renderer: { markdown: 'Markdown', code: 'Code', plain: 'Plain text', image: 'Image', html: 'Preview', blocked: 'The page did not show: this browser blocks requests of the isolated frame.', openTab: 'Open in a new tab' }, noTabType: (k) => `no right-sidebar tab type ${k}`, noSession: 'Open or start a session first', up: 'Up', loadFailed: (id, m) => `Plugin ${id} failed to load: ${m}`, binaryFile: 'Binary file; no preview', truncated: 'truncated', workDetails: 'Work details', workDetailsHint: 'How much detail to show for tool calls', wdCompact: 'Compact', wdStandard: 'Standard', wdDetailed: 'Detailed', wdFull: 'Fully expanded', collapseWhen: 'When to collapse work details', collapseWhenHint: 'When to collapse work details automatically', cwCompletion: 'On completion', cwNext: 'On next message', perfUsage: 'Performance & usage', perfUsageHint: 'How much performance and usage information to show', puDetailed: 'Detailed', puCompact: 'Compact', working: (d) => `Sailing for ${d} ···`, doneIn: (d) => `Done in ${d}`, doneLabel: 'Done', stepsN: (n) => `${n} steps`, failedTurn: 'Failed', cancelledTurn: 'Cancelled', interruptedTurn: 'Waiting for approval', sessionStats: 'Session stats', turnsSteps: (t, s) => `${t} turns ${s} steps`, tps: (v) => `${v} tok/s`, cacheHit: (p) => `Cache hit ${p}%`, llmTime: 'Model time', toolTime: 'Tool time', ttftAvg: 'Avg time to first token (TTFT)', tpsLabel: 'Output speed (TPS)', tokensTotal: (n) => `${n} tok`, tokenUsage: 'Token usage', uncachedInput: 'Uncached input', cacheRead: 'Cache read', cacheWrite: 'Cache write', outputTokens: 'Output', reasoningTokens: 'Reasoning', contextUsage: 'Context usage', ctxBefore: '', ctxAfter: 'of context used', ctxSystem: 'System prompt', ctxTools: 'Tool definitions', ctxMessages: 'Messages', cacheHitLabel: 'Cache hit', turnUsageTitle: 'Turn usage', reasoningOf: (n) => ` (${n} reasoning)`, viewChat: 'Chat', viewTrajectory: 'Trajectory', trajTitle: 'Trajectory', trajSearch: 'Search trajectory', collapseTurns: 'Collapse turns', expandTurns: 'Expand turns', trajEmpty: 'No records yet', turnN: (n) => `Turn ${n}`, recUser: 'User', recStep: 'Model', recTool: 'Tool', recEnd: 'End', inspector: 'Details', ttft: 'TTFT', decoding: 'Decoding', calls: (n) => `${n} calls`, durationLabel: 'Duration', startLabel: 'Start', outcomeLabel: 'Outcome', tokensIn: 'Input', tokensOut: 'Output', chars: (n) => `${n} chars`, pickRecord: 'Select a record to inspect', outcome: { completed: 'Completed', error: 'Failed', cancelled: 'Cancelled', interrupted: 'Waiting for approval' }, editedOne: (name) => `Edited ${name}`, editedMany: (n) => `Changed ${n} files`, showAll: (n) => `Show all ${n} files`, collapseRows: 'Collapse', binary: 'binary', previewInSidebar: 'Preview in sidebar', changesTab: 'Changes', turnChanges: (seq) => `Turn ${seq} changes`, changesGone: 'The summary of this turn is no longer available', diffGone: 'This diff is no longer available after a harness restart', fileAdded: 'File added in this turn', fileDeleted: 'File deleted in this turn', noTextChanges: 'Both sides are identical', diffOversized: 'File too large; no diff kept', unified: 'Unified', split: 'Side by side', openFile: 'Open the file in the sidebar', compacted: (n, a, b) => `Context compacted: ${n} messages folded into a checkpoint (~${a} → ${b} tokens)`, compactAuto: 'automatic', compactManual: 'manual', compactShow: 'Show summary', compactHide: 'Hide summary', compactNothing: 'No compactable history yet', compacting: 'Compacting context…', unknownCommand: (c) => `Unknown command /${c}`, recCompact: 'Compact', removedMsgs: (n) => `${n} messages`, tokensBefore: 'Before', tokensAfter: 'After', triggerLabel: 'Trigger', compaction: 'Context compaction', compactionHint: 'When the context nears the window, a structured checkpoint replaces older history; type /compact in the composer to compact at any time', compAuto: 'Automatic compaction', compAutoHint: 'Compact before a model call once the context reaches the threshold', compThreshold: 'Threshold', compThresholdHint: 'Context as a percentage of the window; compaction starts at this point', compRetain: 'Keep recent content', compRetainHint: 'Recent content kept verbatim by automatic compaction, as a percentage of the window', compWindow: 'Default context window', compWindowHint: 'Used when the model declares no context window (tokens)', amountHint: 'Tokens; 128K and 1M are accepted', amountInvalid: 'Write a token amount as a positive whole number, optionally with a K or M suffix, such as 128K or 1M.', compOn: 'On', compOff: 'Off', sidebarEntries: 'Sidebar entries', sidebarEntriesHint: 'Choose which plugin entries stay pinned to the left sidebar; an unpinned entry is listed in the More menu and keeps its features and data', pinPanel: 'Pin to left sidebar', unpinPanel: 'Unpin from left sidebar', pinnedLabel: 'Pinned to left sidebar', pinSaveFailed: (m) => `Sidebar entries not saved: ${m}`, searchFiles: 'Search files', clearSearch: 'Clear search', searching: 'Searching…', fileResults: (n) => `${n} result${n === 1 ? '' : 's'}`, fileResultsCut: (n) => `only the first ${n} are listed; narrow the search`, showHiddenFiles: 'Show hidden files',
   workspaces: 'Workspaces', addWorkspace: 'Add workspace', more: 'More', searchSessions: 'Search sessions', searchPlaceholder: 'Search session names', viewOptions: 'View options', groupBy: 'Group by', groupWorkspace: 'Workspace', groupNone: 'In one list', orderBy: 'Order by', orderUpdated: 'Last updated', orderCreated: 'Created', ungrouped: 'Ungrouped',
@@ -1879,12 +1886,12 @@ function scrollToEnd(force) {
   const el = $('scroll');
   if (force || el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
 }
-const ATTACHMENT_RE = /\n*<attached-(file|directory|selection)\b([^>]*)>([\s\S]*?)<\/attached-(?:file|directory|selection)>/g;
+const ATTACHMENT_RE = /\n*<attached-(file|directory|selection|edit)\b([^>]*)>([\s\S]*?)<\/attached-(?:file|directory|selection|edit)>/g;
 function splitAttachments(text) {
   const attr = (attrs, name) => { const m = new RegExp(`\\b${name}="([^"]*)"`).exec(attrs); return m ? m[1].replace(/&(lt|gt|quot|#x27|amp);/g, (_, e) => ({ lt: '<', gt: '>', quot: '"', '#x27': "'", amp: '&' }[e])) : null; };
   const refs = []; const shown = (text || '').replace(ATTACHMENT_RE, (_, kind, attrs, body) => {
     const path = attr(attrs, 'path'); const lines = /^(\d+)-(\d+)$/.exec(attr(attrs, 'lines') || '');
-    if (path) refs.push({ path, kind, element: attr(attrs, 'element'), lines: lines ? [+lines[1], +lines[2]] : null, text: kind === 'selection' ? body.trim().slice(0, 80) : '' });
+    if (path) refs.push({ path, kind, element: attr(attrs, 'element'), lines: lines ? [+lines[1], +lines[2]] : null, text: kind === 'selection' ? body.trim().slice(0, 80) : '', changes: kind === 'edit' ? body.split('\n').filter((line) => line.trim()).length : 0 });
     return '';
   }).replace(/\s+$/, '');
   return { shown, refs };
@@ -1905,7 +1912,7 @@ function attachRefs(row, refs) {
   if (!row || !refs || !refs.length) return;
   row.querySelector('.refChips')?.remove();
   const chips = document.createElement('div'); chips.className = 'refChips';
-  chips.innerHTML = refs.map((r) => `<button type="button" class="refChip" data-ref="${esc(r.path)}" data-kind="${r.kind}"${r.element ? ` data-element="${esc(r.element)}"` : ''}>${icon(r.kind === 'directory' ? 'folder' : r.kind === 'selection' ? 'pick' : 'file')}<span>${esc(r.kind === 'selection' ? selectionLabel(r) : r.path.replace(/^\//, ''))}</span></button>`).join('');
+  chips.innerHTML = refs.map((r) => `<button type="button" class="refChip" data-ref="${esc(r.path)}" data-kind="${r.kind}"${r.element ? ` data-element="${esc(r.element)}"` : ''}>${icon(r.kind === 'directory' ? 'folder' : r.kind === 'selection' ? 'pick' : r.kind === 'edit' ? 'pencil' : 'file')}<span>${esc(r.kind === 'selection' ? selectionLabel(r) : r.kind === 'edit' ? `${r.path.split('/').pop()} · ${T.edit.changed(r.changes || 0)}` : r.path.replace(/^\//, ''))}</span></button>`).join('');
   chips.onclick = (e) => { const c = e.target.closest('[data-ref]'); if (!c) return; if (c.dataset.kind === 'directory') rbOpenTab('files'); else if (c.dataset.element) revealSpot(c.dataset.ref, c.dataset.element); else rbOpenFile(c.dataset.ref); };
   row.appendChild(chips);
 }
@@ -2271,7 +2278,7 @@ function selectionLabel(s) {
   return `${s.path.split('/').pop()} › ${spot}`;
 }
 function renderSelections() {
-  $('selStrip').innerHTML = selections.map((s, i) => `<span class="refChip" title="${esc((s.text || s.excerpt || '').slice(0, 300))}">${icon('pick')}<span>${esc(selectionLabel(s))}</span><button type="button" data-remove="${i}" title="${esc(T.point.remove)}" aria-label="${esc(T.point.remove)}">${icon('x')}</button></span>`).join('');
+  $('selStrip').innerHTML = handEdits.map((e) => `<span class="refChip" title="${esc(e.changes.map((c) => `${c.old.trim()} → ${c.new.trim()}`).join('\n').slice(0, 600))}">${icon('pencil')}<span>${esc(`${e.path.split('/').pop()} · ${T.edit.changed(e.changes.length)}`)}</span></span>`).join('') + selections.map((s, i) => `<span class="refChip" title="${esc((s.text || s.excerpt || '').slice(0, 300))}">${icon('pick')}<span>${esc(selectionLabel(s))}</span><button type="button" data-remove="${i}" title="${esc(T.point.remove)}" aria-label="${esc(T.point.remove)}">${icon('x')}</button></span>`).join('');
 }
 function addSelection(s) {
   if (selections.some((o) => o.path === s.path && (o.element || '') === (s.element || '') && o.excerpt === s.excerpt)) { input.focus(); return; }
@@ -2279,7 +2286,18 @@ function addSelection(s) {
   selections.push(s); renderSelections(); input.focus();
 }
 $('selStrip').onclick = (e) => { const b = e.target.closest('[data-remove]'); if (b) { selections.splice(+b.dataset.remove, 1); renderSelections(); input.focus(); } };
-onPlugin('session', (s) => { const id = s?.id || null; if (id !== selectionsOf) { selectionsOf = id; selections.length = 0; renderSelections(); } });
+/* Files the user changed by hand since the last message: the next message tells the agent, whose picture of them is stale. */
+let handEdits = [];
+const handEditsKey = () => `pyh.handedits.v1.${selectionsOf || ''}`;
+function saveHandEdits() { try { if (handEdits.length) localStorage.setItem(handEditsKey(), JSON.stringify(handEdits)); else localStorage.removeItem(handEditsKey()); } catch { /* kept for this page only */ } }
+function loadHandEdits() { try { const kept = JSON.parse(localStorage.getItem(handEditsKey()) || '[]'); handEdits = Array.isArray(kept) ? kept : []; } catch { handEdits = []; } }
+function noteHandEdit(path, change) {
+  let edit = handEdits.find((e) => e.path === path);
+  if (!edit) { if (handEdits.length >= 20) return; edit = { path, changes: [] }; handEdits.push(edit); }
+  if (change && edit.changes.length < 50) edit.changes.push({ old: String(change.old || '').slice(0, 2000), new: String(change.new || '').slice(0, 2000) });
+  saveHandEdits(); renderSelections();
+}
+onPlugin('session', (s) => { const id = s?.id || null; if (id !== selectionsOf) { selectionsOf = id; selections.length = 0; loadHandEdits(); renderSelections(); } });
 function modelAcceptsImages() {
   const spec = currentSpec();
   for (const g of state.directory?.groups || []) for (const m of g.models) if (m.spec === spec) return !m.input || m.input.includes('image');
@@ -2346,6 +2364,7 @@ $('composer').addEventListener('submit', async (e) => {
   if (state.streaming) { if (state.current) api(`/sessions/${state.current}/cancel`, { method: 'POST' }).catch(() => {}); return; }
   const text = input.value.trim(); const images = attachments.map((a) => a.url);
   const pointed = selections.map((s) => ({ path: s.path, element: s.element || '', lines: s.lines || null, excerpt: s.excerpt || '' }));
+  const edited = handEdits.map((e) => ({ path: e.path, changes: e.changes }));
   if (!text && !images.length) { if (e.submitter === $('send') && $('send').dataset.mode === 'continue') await continueRun(); return; }
   if (state.pending) { toast(state.pendingKind === 'ask_user' ? T.questionPending : T.approvalPending); return; }
   if (!state.current) {
@@ -2355,12 +2374,13 @@ $('composer').addEventListener('submit', async (e) => {
     $('crumb').textContent = s.title || T.untitled;
     setPhase('active'); setConvView('chat'); renderDock(); renderRightbar(); renderStats(); emitPlugin('session', s); refreshSessions();
   }
-  input.value = ''; autosize(); attachments.length = 0; renderAttachments(); selections.length = 0; renderSelections();
+  input.value = ''; autosize(); attachments.length = 0; renderAttachments(); selections.length = 0;
   cmenuClose();
   const cmd = !images.length && /^\/([a-z0-9_-]+)(?:\s+([\s\S]*))?$/i.exec(text);
-  if (cmd) { await runCommand(cmd[1].toLowerCase(), (cmd[2] || '').trim()); return; }
+  if (cmd) { renderSelections(); await runCommand(cmd[1].toLowerCase(), (cmd[2] || '').trim()); return; }
+  handEdits = []; saveHandEdits(); renderSelections();
   addUser(text, images); scrollToEnd(true);
-  try { await consume(await api(`/sessions/${state.current}/messages`, { method: 'POST', body: JSON.stringify({ content: text, images, selections: pointed }) })); }
+  try { await consume(await api(`/sessions/${state.current}/messages`, { method: 'POST', body: JSON.stringify({ content: text, images, selections: pointed, edits: edited }) })); }
   catch (err) { addLine(err.status === 409 ? T.busy : err.message, 'error'); state.streaming = false; updateComposer(); }
 });
 /* Continue the failed last turn: the run resumes at the step that failed; no message is added. */
@@ -3287,23 +3307,54 @@ function previewTab(el, props) {
   let extra = [];  // tools of the plugged renderer
   const unmount = () => { if (!mounted) return; try { mounted.dispose?.(); } catch (err) { console.error(err); } mounted = null; delete doc.dataset.frame; if (extra.length) { extra = []; drawTools(); } };
   const point = (spot) => addSelection({ path, element: spot.element || '', lines: spot.lines || null, excerpt: String(spot.excerpt || '').slice(0, 8000), text: spot.text || '' });
+  const edited = (change) => noteHandEdit(path, change || null);
+  const textual = () => !mounted && !st.renderer.startsWith('x:') && st.renderer !== 'image';
+  const editable = () => textual() && data && !data.binary && !data.truncated;
   const q = `?path=${encodeURIComponent(path)}${root ? '&root=' + encodeURIComponent(root) : ''}`;
   el.innerHTML = `<div class="fileHead">${pathLabel(path)}<span class="headTools" data-tools></span></div><div class="docBody" data-doc></div>`;
   const tools = el.querySelector('[data-tools]'); const doc = el.querySelector('[data-doc]');
   fitPathLabels(el);
   function drawTools() {
-    tools.innerHTML = `${extra.map((t, i) => `<button type="button" class="iconButton sm" data-extra="${i}" aria-pressed="${!!t.pressed}" title="${esc(t.title || '')}">${icon(t.icon)}</button>`).join('')}${renderers.length > 1 ? `<button type="button" class="btn outline sm" data-renderer><span>${esc(labelOf(st.renderer))}</span>${icon('chev-down')}</button>` : ''}${st.renderer === 'code' || st.renderer === 'plain' ? `<button type="button" class="iconButton sm" data-wrap aria-pressed="${st.wrap}" title="${esc(T.wrap)}">${icon('wrap')}</button>` : ''}${exportsOf().length ? `<button type="button" class="iconButton sm" data-export title="${esc(T.exportAs)}">${icon('export')}</button>` : ''}<button type="button" class="iconButton sm" data-reload title="${esc(T.reload)}">${icon('refresh')}</button>`;
+    tools.innerHTML = `${editable() || st.editing ? `<button type="button" class="iconButton sm" data-edit aria-pressed="${!!st.editing}" title="${esc(T.edit.source)}">${icon('pencil')}</button>` : ''}${extra.map((t, i) => `<button type="button" class="iconButton sm" data-extra="${i}" aria-pressed="${!!t.pressed}" title="${esc(t.title || '')}">${icon(t.icon)}</button>`).join('')}${renderers.length > 1 ? `<button type="button" class="btn outline sm" data-renderer><span>${esc(labelOf(st.renderer))}</span>${icon('chev-down')}</button>` : ''}${st.renderer === 'code' || st.renderer === 'plain' ? `<button type="button" class="iconButton sm" data-wrap aria-pressed="${st.wrap}" title="${esc(T.wrap)}">${icon('wrap')}</button>` : ''}${exportsOf().length ? `<button type="button" class="iconButton sm" data-export title="${esc(T.exportAs)}">${icon('export')}</button>` : ''}<button type="button" class="iconButton sm" data-reload title="${esc(T.reload)}">${icon('refresh')}</button>`;
     tools.querySelector('[data-export]')?.addEventListener('click', (e) => { const list = exportsOf(); rbMenu(e.currentTarget, list.map((x) => [x.key, x.label || x.key, false]), (key) => { try { list.find((x) => x.key === key)?.run?.({ path, root, name, session: props.session }); } catch (err) { console.error(err); toast(err.message); } }); });
-    tools.querySelector('[data-renderer]')?.addEventListener('click', (e) => rbMenu(e.currentTarget, renderers.map((r) => [r, labelOf(r), r === st.renderer]), (r) => { st.renderer = r; drawTools(); load(); }));
+    tools.querySelector('[data-renderer]')?.addEventListener('click', (e) => rbMenu(e.currentTarget, renderers.map((r) => [r, labelOf(r), r === st.renderer]), (r) => { st.renderer = r; st.editing = false; st.draft = null; drawTools(); load(); }));
     tools.querySelector('[data-wrap]')?.addEventListener('click', () => { st.wrap = !st.wrap; drawTools(); drawDoc(); });
-    tools.querySelector('[data-reload]').onclick = load;
+    tools.querySelector('[data-reload]').onclick = () => { if (!st.editing) load(); };
+    tools.querySelector('[data-edit]')?.addEventListener('click', () => { if (st.editing) leaveEditor(); else if (editable()) { st.editing = true; st.draft = data.text; drawTools(); drawDoc(); } });
     tools.querySelectorAll('[data-extra]').forEach((b) => { b.onclick = () => extra[+b.dataset.extra]?.run?.(); });
   }
+  function leaveEditor() { st.editing = false; st.draft = null; drawTools(); drawDoc(); }
+  async function saveEditor(force) {
+    const text = st.draft ?? '';
+    try {
+      const done = await json('/workspaces/file', { method: 'PUT', body: JSON.stringify({ path, root: root || null, text, version: force ? null : data.version }) });
+      data = { ...data, text, size: done.size, version: done.version }; edited(); toast(T.edit.saved); leaveEditor();
+    } catch (err) {
+      if (err.status === 409 && !force) { if (await confirmDialog(T.edit.stale, T.edit.overwrite, T.edit.staleTitle)) await saveEditor(true); }
+      else toast(err.message);
+    }
+  }
+  function drawEditor() {
+    delete doc.dataset.frame; doc.dataset.editing = '';
+    doc.innerHTML = `<textarea class="docEdit" spellcheck="false" autocapitalize="off" autocomplete="off" ${st.wrap ? 'data-wrap' : ''}></textarea><div class="docEditBar"><span>${esc(T.edit.hint(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘S' : 'Ctrl+S'))}</span><span class="spacer"></span><button type="button" class="btn outline sm" data-cancel>${esc(T.edit.cancel)}</button><button type="button" class="btn primary sm" data-save>${esc(T.edit.save)}</button></div>`;
+    const area = doc.querySelector('textarea'); area.value = st.draft ?? data.text;
+    const indent = /^( +|\t)/m.exec(data.text)?.[1] || '  ';
+    area.oninput = () => { st.draft = area.value; };
+    area.onkeydown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveEditor(false); }
+      else if (e.key === 'Escape') { e.preventDefault(); leaveEditor(); }
+      else if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); area.setRangeText(indent, area.selectionStart, area.selectionEnd, 'end'); st.draft = area.value; }
+    };
+    doc.querySelector('[data-save]').onclick = () => saveEditor(false);
+    doc.querySelector('[data-cancel]').onclick = leaveEditor;
+    area.focus(); area.setSelectionRange(0, 0); area.scrollTop = 0;
+  }
   function drawDoc() {
-    unmount();
+    unmount(); delete doc.dataset.editing;
+    if (st.editing && textual() && data && !data.binary) { drawEditor(); return; }
     if (st.renderer.startsWith('x:')) {
       doc.innerHTML = ''; doc.dataset.frame = '';
-      try { const out = pluggedOf(st.renderer).mount(doc, { path, root, name, session: props.session, raw: `/api/workspaces/file/raw${q}`, url: previewUrl(root, path), point, setTools: (list) => { extra = Array.isArray(list) ? list : []; drawTools(); } }); mounted = typeof out === 'function' ? { dispose: out } : (out || {}); }
+      try { const out = pluggedOf(st.renderer).mount(doc, { path, root, name, session: props.session, raw: `/api/workspaces/file/raw${q}`, url: previewUrl(root, path), point, edited, setTools: (list) => { extra = Array.isArray(list) ? list : []; drawTools(); } }); mounted = typeof out === 'function' ? { dispose: out } : (out || {}); }
       catch (err) { console.error(err); delete doc.dataset.frame; doc.innerHTML = `<div class="docEmpty">${fileIcon(name)}<p>${esc(err.message)}</p></div>`; }
       return;
     }
@@ -3328,13 +3379,13 @@ function previewTab(el, props) {
       doc.innerHTML = `<div class="docEmpty">${fileIcon(name)}<p>${esc(err.message)}</p><button type="button" class="btn outline sm" data-retry>${esc(T.retry)}</button></div>`;
       doc.querySelector('[data-retry]').onclick = load; return;
     }
-    if (alive) drawDoc();
+    if (alive) { drawTools(); drawDoc(); }
   }
   // A selection of the text shown by a built-in renderer: a button beside it hands the range to the conversation.
   const quote = document.createElement('button'); quote.type = 'button'; quote.className = 'btn outline sm quoteButton'; quote.hidden = true;
   quote.innerHTML = `${icon('pick')}<span>${esc(T.point.quote)}</span>`; el.appendChild(quote);
   const selected = () => {
-    const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount || mounted || st.renderer === 'image') return null;
+    const sel = getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount || mounted || st.editing || st.renderer === 'image') return null;
     const range = sel.getRangeAt(0); return doc.contains(range.startContainer) && doc.contains(range.endContainer) && sel.toString().trim() ? range : null;
   };
   const linesOf = (range) => {
@@ -3356,7 +3407,7 @@ function previewTab(el, props) {
   quote.onmousedown = (e) => e.preventDefault();  // the selection stays
   quote.onclick = () => { const range = selected(); if (range) point({ lines: linesOf(range), excerpt: range.toString() }); hide(); getSelection()?.removeAllRanges(); };
   drawTools(); load();
-  const offRun = onPlugin('run', (ev) => { if (ev.type === 'done' && !st.renderer.startsWith('x:')) load(); });  // a plugged renderer follows the run itself
+  const offRun = onPlugin('run', (ev) => { if (ev.type === 'done' && !st.renderer.startsWith('x:') && !st.editing) load(); });  // a plugged renderer follows the run itself; an open editor keeps its text
   const offExports = onSlot('file.exports', drawTools);
   return () => { alive = false; offRun(); offExports(); unmount(); document.removeEventListener('selectionchange', onSelection); };
 }
@@ -3373,22 +3424,37 @@ function htmlRenderer(el, props) {
   // The frame has an origin of its own (sandbox without allow-same-origin): the document cannot reach this page or the API.
   el.innerHTML = `<div class="fileNote" data-tone="warn" hidden><span>${esc(T.renderer.blocked)}&nbsp;</span><a href="${esc(props.url)}" target="_blank" rel="noopener noreferrer">${esc(T.renderer.openTab)}</a></div><iframe class="docFrame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="${esc(props.name)}"></iframe>`;
   const frame = el.querySelector('iframe'); const note = el.querySelector('.fileNote'); let version = 0; let stamp = null; let timer = null; let waiting = null;
-  let loaded = false; let picking = false;
+  let loaded = false; let picking = false; let editing = false;
   // The page and the document talk in messages: the frame cannot be read or scripted from here.
   const tell = (type, more) => { try { frame.contentWindow?.postMessage({ pyxisPreview: type, ...more }, '*'); } catch { /* the frame is gone */ } };
-  const drawTools = () => props.setTools?.([{ icon: 'pick', title: T.point.pick, pressed: picking, run: () => setPick(!picking) }]);
-  const setPick = (on) => { picking = on; tell('pick', { on }); drawTools(); };
+  const drawTools = () => props.setTools?.([
+    { icon: 'pencil', title: T.edit.text, pressed: editing, run: () => setEdit(!editing) },
+    { icon: 'pick', title: T.point.pick, pressed: picking, run: () => setPick(!picking) },
+  ]);
+  const setPick = (on) => { picking = on; editing = false; tell('pick', { on }); drawTools(); };
+  const setEdit = (on) => { editing = on; picking = false; tell('edit', { on }); drawTools(); };
+  // A text changed in the page is written into the file's source; the page keeps the change only when the file took it.
+  async function write(m) {
+    const change = { old: String(m.old || ''), new: String(m.new || '') };
+    try {
+      await json('/workspaces/file/text', { method: 'POST', body: JSON.stringify({ path: props.path, root: props.root || null, ...change, occurrence: Number(m.occurrence) || 0, parent: String(m.parent || '').slice(0, 64) || null }) });
+      tell('saved', { id: m.id, ok: true }); props.edited?.(change);
+      try { const r = await fetch(props.url, { method: 'HEAD', cache: 'no-store' }); if (r.ok) stamp = r.headers.get('x-preview-stamp'); } catch { /* the next check reloads */ }
+    } catch (err) { tell('saved', { id: m.id, ok: false }); toast(err.message); }
+  }
   const reveal = () => { if (!loaded || revealRequest?.path !== props.path) return; tell('reveal', { element: revealRequest.element }); revealRequest = null; };
   const heard = (e) => {
     const m = e.data; if (e.source !== frame.contentWindow || !m || typeof m !== 'object') return;
-    if (m.pyxisPreview === 'shown') { clearTimeout(waiting); note.hidden = true; loaded = true; if (picking) tell('pick', { on: true }); reveal(); }  // silence: the browser kept the frame from loading the document
+    if (m.pyxisPreview === 'shown') { clearTimeout(waiting); note.hidden = true; loaded = true; if (picking) tell('pick', { on: true }); if (editing) tell('edit', { on: true }); reveal(); }  // silence: the browser kept the frame from loading the document
     else if (m.pyxisPreview === 'pick') { picking = false; drawTools(); }  // Escape inside the document
+    else if (m.pyxisPreview === 'edit') { editing = false; drawTools(); }
+    else if (m.pyxisPreview === 'edited') write(m);
     else if (m.pyxisPreview === 'picked') {
       picking = false; drawTools();
       props.point?.({ element: String(m.element || '').slice(0, 600), text: String(m.text || '').slice(0, 200), excerpt: String(m.excerpt || '').slice(0, 8000) });
     }
   };
-  const onKey = (e) => { if (e.key === 'Escape' && picking) setPick(false); };
+  const onKey = (e) => { if (e.key !== 'Escape') return; if (picking) setPick(false); else if (editing) setEdit(false); };
   window.addEventListener('message', heard); window.addEventListener('keydown', onKey); window.addEventListener('pyh:reveal', reveal);
   async function check(force) {
     let next = stamp;

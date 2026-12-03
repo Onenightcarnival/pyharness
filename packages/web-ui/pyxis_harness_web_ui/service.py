@@ -110,6 +110,12 @@ SLOTS: list[dict[str, Any]] = [
                 `excerpt`: the element's HTML or the selected text; `text`: a short label for the chip's tooltip
                 """
             ).strip(),
+            "edited": dedent(
+                """
+                edited({old, new}?): tells the conversation that the renderer wrote the file at the user's hand;
+                the next message carries it to the agent as an <attached-edit> block
+                """
+            ).strip(),
             "setTools": dedent(
                 """
                 setTools([{icon, title, pressed?, run()}]): the renderer's buttons in the tab's header, replaced
