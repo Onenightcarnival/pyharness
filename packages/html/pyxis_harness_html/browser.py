@@ -16,6 +16,8 @@ import websockets
 
 from pyxis_harness import package_toml
 
+from .errors import HtmlError
+
 LIMITS: dict[str, Any] = package_toml(__file__)["browser"]
 
 # Chromium-family browsers, in order of preference.
@@ -39,14 +41,6 @@ ARGUMENTS = (
     "--use-mock-keychain",  # macOS: the throwaway profile never asks for the user's keychain
     "--password-store=basic",  # Linux: nor for a keyring
 )
-
-
-class ExportError(RuntimeError):
-    """An export that cannot be made; the message is shown to the user and to the agent."""
-
-
-class NoBrowser(ExportError):
-    """No Chromium-family browser on this machine."""
 
 
 def find_browser(configured: str | None = None) -> str | None:
@@ -106,7 +100,7 @@ class Tab:
         finally:
             for reply in self._replies.values():
                 if not reply.done():
-                    reply.set_exception(ExportError("the browser closed"))
+                    reply.set_exception(HtmlError("the browser closed"))
 
     def on(self, event: str, handler: Callable[[dict[str, Any]], Awaitable[None] | None]) -> None:
         self._handlers.setdefault(event, []).append(handler)
@@ -122,16 +116,16 @@ class Tab:
         try:
             answer = await asyncio.wait_for(reply, LIMITS["CALL_TIMEOUT"])
         except TimeoutError:
-            raise ExportError(f"the browser did not answer {method}") from None
+            raise HtmlError(f"the browser did not answer {method}") from None
         if "error" in answer:
-            raise ExportError(f"{method}: {answer['error'].get('message')}")
+            raise HtmlError(f"{method}: {answer['error'].get('message')}")
         return answer.get("result") or {}
 
     async def evaluate(self, expression: str) -> Any:
         """Value of a JavaScript expression in the page; a promise is awaited."""
         result = await self.call("Runtime.evaluate", expression=expression, awaitPromise=True, returnByValue=True)
         if "exceptionDetails" in result:
-            raise ExportError(f"the page raised: {result['exceptionDetails'].get('text')}")
+            raise HtmlError(f"the page raised: {result['exceptionDetails'].get('text')}")
         return (result.get("result") or {}).get("value")
 
     async def close(self) -> None:
@@ -155,13 +149,13 @@ async def _endpoint(directory: Path, process: asyncio.subprocess.Process, log: P
                 if "sandbox" in said.lower()
                 else ""
             )
-            raise ExportError(f"the browser exited with code {process.returncode}: {said}{hint}")
+            raise HtmlError(f"the browser exited with code {process.returncode}: {said}{hint}")
         with contextlib.suppress(OSError, ValueError):
             port, path = port_file.read_text(encoding="utf-8").split("\n")[:2]
             if int(port) and path:
                 return f"ws://127.0.0.1:{int(port)}{path}"
         await asyncio.sleep(0.05)
-    raise ExportError("the browser did not open its debugging port")
+    raise HtmlError("the browser did not open its debugging port")
 
 
 @dataclass(frozen=True)

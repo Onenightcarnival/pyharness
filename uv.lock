@@ -20,8 +20,8 @@ members = [
     "pyxis-harness-compaction",
     "pyxis-harness-config-center",
     "pyxis-harness-core",
-    "pyxis-harness-export",
     "pyxis-harness-gateway",
+    "pyxis-harness-html",
     "pyxis-harness-http",
     "pyxis-harness-http-client",
     "pyxis-harness-inspect",
@@ -1757,8 +1757,8 @@ dependencies = [
     { name = "pyxis-harness-compaction" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-export" },
     { name = "pyxis-harness-gateway" },
+    { name = "pyxis-harness-html" },
     { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
@@ -1794,8 +1794,8 @@ requires-dist = [
     { name = "pyxis-harness-compaction", editable = "packages/compaction" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-export", editable = "packages/export" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
+    { name = "pyxis-harness-html", editable = "packages/html" },
     { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
@@ -2048,29 +2048,6 @@ requires-dist = [
 ]
 
 [[package]]
-name = "pyxis-harness-export"
-version = "0.1.1.dev10"
-source = { editable = "packages/export" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "langchain-core" },
-    { name = "langgraph" },
-    { name = "pydantic" },
-    { name = "pyxis-harness-core" },
-    { name = "websockets" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "langchain-core", specifier = "==1.7.1" },
-    { name = "langgraph", specifier = "==1.2.18" },
-    { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "websockets", specifier = "==17.3" },
-]
-
-[[package]]
 name = "pyxis-harness-gateway"
 version = "0.1.1.dev10"
 source = { editable = "packages/gateway" }
@@ -2097,6 +2074,31 @@ requires-dist = [
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
     { name = "uvicorn", specifier = "==0.54.0" },
+]
+
+[[package]]
+name = "pyxis-harness-html"
+version = "0.1.1.dev10"
+source = { editable = "packages/html" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "langchain-core" },
+    { name = "langgraph" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-workspace" },
+    { name = "websockets" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "langchain-core", specifier = "==1.7.1" },
+    { name = "langgraph", specifier = "==1.2.18" },
+    { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
+    { name = "websockets", specifier = "==17.3" },
 ]
 
 [[package]]
@@ -2290,8 +2292,8 @@ dependencies = [
     { name = "pyxis-harness-compaction" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-export" },
     { name = "pyxis-harness-gateway" },
+    { name = "pyxis-harness-html" },
     { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
@@ -2337,8 +2339,8 @@ requires-dist = [
     { name = "pyxis-harness-compaction", editable = "packages/compaction" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-export", editable = "packages/export" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
+    { name = "pyxis-harness-html", editable = "packages/html" },
     { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },

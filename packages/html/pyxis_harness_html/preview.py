@@ -1,20 +1,21 @@
 from __future__ import annotations
 
 import base64
-import mimetypes
 import os
 import re
 from pathlib import Path
+from typing import Any
 
+from pyxis_harness import package_toml
+
+LIMITS: dict[str, Any] = package_toml(__file__)["preview"]
 DEFAULT_KEY = "_"  # the default workspace
-MAX_BYTES = 50 * 1024 * 1024  # a file served to a preview
-STAMP_FILES = 4000  # files walked for a stamp
 SKIPPED = {".git", "node_modules", "__pycache__", ".venv"}
 SANDBOX = "allow-scripts allow-popups allow-popups-to-escape-sandbox"
 KEY = re.compile(r"[A-Za-z0-9_-]{2,}")
 
-# Runs inside a previewed document, whose frame cannot be read from outside (`preview_client.js`).
-CLIENT = b"<script data-pyxis-preview>" + Path(__file__).with_name("preview_client.js").read_bytes() + b"</script>"
+# Runs inside a previewed document, whose frame cannot be read from outside (`document.js`).
+CLIENT = b"<script data-pyxis-preview>" + Path(__file__).with_name("document.js").read_bytes() + b"</script>"
 
 
 def root_key(root: str | None) -> str:
@@ -65,15 +66,6 @@ def policy(base: str) -> str:
     )
 
 
-def media_type(path: Path) -> str:
-    guessed = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    return (
-        f"{guessed}; charset=utf-8"
-        if guessed.startswith("text/") or guessed.endswith(("json", "javascript"))
-        else guessed
-    )
-
-
 def stamp(directory: Path) -> str:
     """Changes when a file under ``directory`` is written, added or removed (the first ``STAMP_FILES`` files)."""
     newest, count = 0, 0
@@ -85,7 +77,7 @@ def stamp(directory: Path) -> str:
             except OSError:
                 continue
             count += 1
-            if count >= STAMP_FILES:
+            if count >= LIMITS["STAMP_FILES"]:
                 return f"{newest:x}-{count}"
     return f"{newest:x}-{count}"
 

@@ -4,12 +4,10 @@ import html
 from dataclasses import dataclass
 from html.parser import HTMLParser
 
+from .errors import HtmlError
+
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 RAW = {"script", "style"}  # elements whose content is not text of the page
-
-
-class EditError(ValueError):
-    """An edit that cannot be made; the message is shown to the user."""
 
 
 @dataclass(frozen=True)
@@ -107,7 +105,7 @@ def replace_text(source: str, old: str, new: str, occurrence: int = 0, parent: s
     | `parent`     | tag of the element the text node stands in                                      |
     | `occurrence` | which of the page's text nodes with this text and parent, counted from 0        |
 
-    Raises ``EditError`` when the file does not hold the text where the page shows it: a script made it.
+    Raises ``HtmlError`` when the file does not hold the text where the page shows it: a script made it.
     """
     runs = text_runs(source)
     same = [run for run in runs if run.text == old]
@@ -115,7 +113,7 @@ def replace_text(source: str, old: str, new: str, occurrence: int = 0, parent: s
     if not matches and len(same) == 1:  # an element the browser added stands between the text and its tag
         matches, occurrence = same, 0
     if occurrence >= len(matches) or occurrence < 0:
-        raise EditError("the file does not hold this text where the page shows it: a script of the page wrote it")
+        raise HtmlError("the file does not hold this text where the page shows it: a script of the page wrote it")
     run = matches[occurrence]
     written = html.escape(new, quote=False)
     if "\r\n" in source:

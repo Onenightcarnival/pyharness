@@ -36,7 +36,7 @@ dependencies = [
     "pyxis-harness-api==0.1.1.dev10",
     "pyxis-harness-web-ui==0.1.1.dev10",
     "pyxis-harness-terminal==0.1.1.dev10",
-    "pyxis-harness-export==0.1.1.dev10",
+    "pyxis-harness-html==0.1.1.dev10",
     "pyxis-harness-inspect==0.1.1.dev10",
     "pyxis-harness-plugin-manager==0.1.1.dev10",
     "pyxis-harness-market==0.1.1.dev10",

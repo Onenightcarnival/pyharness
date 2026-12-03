@@ -1,4 +1,8 @@
-# Limits and defaults of exports.
+# Limits and defaults of the HTML plugin.
+[preview]
+MAX_BYTES = 52428800     # a workspace file served to a previewed document
+STAMP_FILES = 4000       # files walked for the stamp of a document's directory
+
 [browser]
 START_TIMEOUT = 30.0     # seconds for the browser to open its debugging port
 LOAD_TIMEOUT = 30.0      # seconds for the document to load

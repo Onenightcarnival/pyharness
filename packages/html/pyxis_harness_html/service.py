@@ -9,15 +9,17 @@ from typing import Any, ClassVar
 from pyxis_harness import Service, package_prompts
 
 from . import render
-from .browser import ExportError, Launch, NoBrowser, find_browser
+from .browser import Launch, find_browser
 from .config import Config
+from .errors import HtmlError, NoBrowser
+from .files import virtual_path
 from .routes import build_router
 from .standalone import single_file
 from .tools import build_tools
 
-GUIDANCE: str = package_prompts(__file__)["service"]["GUIDANCE"]
+PROMPTS = package_prompts(__file__)["service"]
 PROMPT_ORDER = 141
-SOURCES = (".html", ".htm")  # documents that are exported
+SOURCES = (".html", ".htm")  # documents of this plugin
 
 
 @dataclass(frozen=True)
@@ -43,11 +45,11 @@ class Exported:
     data: bytes
 
 
-class ExportService(Service):
-    """Exports of workspace documents: an HTML file as PDF, image or single file."""
+class HtmlService(Service):
+    """HTML documents of the workspace: shown as live pages, edited in place, exported as PDF, image or single file."""
 
-    key = "export"
-    name = "pyxis-harness-export"
+    key = "html"
+    name = "pyxis-harness-html"
     inject: ClassVar[list[str]] = []
     Config = Config
 
@@ -59,24 +61,34 @@ class ExportService(Service):
     async def start(self) -> None:
         profile = self.ctx.get("profile", None)
         if profile is not None and hasattr(profile, "data"):
-            self._scratch = Path(profile.data) / "export"
+            self._scratch = Path(profile.data) / "html"
         self.ctx.on("app/ready", self._mount)
 
     def _mount(self) -> None:
-        """With the tools service: the tool and its guidance; an HTTP server: the routes; the Web UI: the menu."""
+        """
+        What the plugin adds, by what the harness has.
+
+        | present              | added                                                         |
+        |----------------------|---------------------------------------------------------------|
+        | the tools service    | `html_export` and its guidance (`EXPORT`)                     |
+        | an HTTP server       | the routes under `/api/html`                                  |
+        | the Web UI           | the browser module and the guidance about the panel (`PREVIEW`) |
+        """
         tools, prompt = self.ctx.get("tools", None), self.ctx.get("prompt", None)
         if self.config.agent_tool and tools is not None:
             for tool in build_tools(self):
-                tools.register(tool, approval=self.config.approval, tags=("export",))
+                tools.register(tool, approval=self.config.approval, tags=("html",))
             if prompt is not None:
-                prompt.add("plugin:export", GUIDANCE, order=PROMPT_ORDER)
+                prompt.add("plugin:html:export", PROMPTS["EXPORT"], order=PROMPT_ORDER + 1)
         http = self.ctx.get("http", None)
         if http is None or not hasattr(http, "include_router"):
             return
-        http.include_router(build_router(self), prefix="/api/export", tags=[self.name])
+        http.include_router(build_router(self), prefix="/api/html", tags=[self.name])
         webui = self.ctx.get("webui", None)
         if webui is not None and hasattr(webui, "register_client"):
             webui.register_client(Path(__file__).with_name("client.js"))
+            if prompt is not None:
+                prompt.add("plugin:html:preview", PROMPTS["PREVIEW"], order=PROMPT_ORDER)
 
     # ------------------------------------------------------------------ what there is
     def browser(self) -> str | None:
@@ -90,14 +102,14 @@ class ExportService(Service):
         }
 
     def workspace(self, root: str | None) -> Any:
-        """The workspace at ``root``; the default one without it. Raises ``ExportError``."""
+        """The workspace at ``root``; the default one without it. Raises ``HtmlError``."""
         workspaces = self.ctx.get("workspace", None)
         if workspaces is None or not hasattr(workspaces, "open"):
-            raise ExportError("this harness has no workspace")
+            raise HtmlError("this harness has no workspace")
         try:
             return workspaces.open(root)
         except ValueError as exc:
-            raise ExportError(str(exc)) from None
+            raise HtmlError(str(exc)) from None
 
     # ------------------------------------------------------------------ exporting
     async def export(self, workspace: Any, path: str, kind: str) -> Exported:
@@ -112,10 +124,10 @@ class ExportService(Service):
         """
         target = FORMATS.get(kind)
         if target is None:
-            raise ExportError(f"{kind!r} is not an export format; one of {', '.join(FORMATS)}")
-        virtual = render.virtual_path(workspace, path)
+            raise HtmlError(f"{kind!r} is not an export format; one of {', '.join(FORMATS)}")
+        virtual = virtual_path(workspace, path)
         if not virtual.lower().endswith(SOURCES):
-            raise ExportError(f"{virtual} is not an HTML document; exports start from one")
+            raise HtmlError(f"{virtual} is not an HTML document; exports start from one")
         name = PurePosixPath(virtual).stem + target.suffix
         if not target.browser:
             return Exported(name, target.media_type, await asyncio.to_thread(single_file, workspace, virtual))
@@ -139,15 +151,15 @@ class ExportService(Service):
                 record = await agents.get_session(session_id)
         workspace = self.workspace((record or {}).get("workspace"))
         exported = await self.export(workspace, path, kind)
-        source = render.virtual_path(workspace, path)
+        source = virtual_path(workspace, path)
         destination = output or str(PurePosixPath(source).with_name(exported.name))
         try:
             real = workspace.resolve(destination)
             virtual = "/" + real.relative_to(Path(workspace.root).resolve()).as_posix()
         except ValueError:
-            raise ExportError(f"{destination} is not a path of the workspace") from None
+            raise HtmlError(f"{destination} is not a path of the workspace") from None
         if virtual == source or real.is_dir():
-            raise ExportError(f"{destination} cannot hold the export")
+            raise HtmlError(f"{destination} cannot hold the export")
         await asyncio.to_thread(real.parent.mkdir, parents=True, exist_ok=True)
         await asyncio.to_thread(real.write_bytes, exported.data)
         return {"path": virtual, "bytes": len(exported.data)}

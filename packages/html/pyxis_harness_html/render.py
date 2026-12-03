@@ -3,14 +3,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import contextlib
-import mimetypes
-from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
 from pyxis_harness import package_toml
 
-from .browser import LIMITS, ExportError, Launch, Tab, open_tab
+from .browser import LIMITS, Launch, Tab, open_tab
+from .errors import HtmlError
+from .files import media_type, workspace_file
 
 PAGE: dict[str, Any] = package_toml(__file__)["page"]
 ORIGIN: str = LIMITS["ORIGIN"]
@@ -28,35 +28,6 @@ SETTLED = """
 """
 
 
-def virtual_path(workspace: Any, path: str) -> str:
-    """Path of a workspace file from the workspace root (``/site/index.html``). Raises ``ExportError``."""
-    try:
-        real = workspace.resolve(path)
-        relative = real.relative_to(Path(workspace.root).resolve())
-    except ValueError:
-        raise ExportError(f"{path} is not a file of the workspace") from None
-    if not real.is_file():
-        raise ExportError(f"{path} is not a file of the workspace")
-    return "/" + relative.as_posix()
-
-
-def workspace_file(workspace: Any, virtual: str) -> Path | None:
-    """The file a document asks for under ``ORIGIN``: inside the workspace root, outside what it protects."""
-    root = Path(workspace.root).resolve()
-    real = (root / virtual.lstrip("/")).resolve()
-    if root not in real.parents or not real.is_file():
-        return None
-    if any(real == guarded or guarded in real.parents for guarded in getattr(workspace, "protected", [])):
-        return None
-    return real
-
-
-def media_type(path: Path) -> str:
-    guessed = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    textual = guessed.startswith("text/") or guessed.endswith(("json", "javascript", "xml"))
-    return f"{guessed}; charset=utf-8" if textual else guessed
-
-
 async def load(tab: Tab, workspace: Any, virtual: str, *, width: int, height: int, media: str | None = None) -> None:
     """
     Open a workspace document in the tab and wait until it has settled.
@@ -70,7 +41,7 @@ async def load(tab: Tab, workspace: Any, virtual: str, *, width: int, height: in
 
     async def answer(params: dict[str, Any]) -> None:
         request, url = params["requestId"], params["request"]["url"]
-        with contextlib.suppress(ExportError):  # the tab is closing
+        with contextlib.suppress(HtmlError):  # the tab is closing
             if url.startswith(ORIGIN + "/"):
                 file = await asyncio.to_thread(workspace_file, workspace, unquote(urlsplit(url).path))
                 if file is None or file.stat().st_size > LIMITS["MAX_FILE_BYTES"]:
@@ -107,11 +78,11 @@ async def load(tab: Tab, workspace: Any, virtual: str, *, width: int, height: in
         await tab.call("Emulation.setEmulatedMedia", media=media)
     navigation = await tab.call("Page.navigate", url=ORIGIN + quote(virtual))
     if navigation.get("errorText"):
-        raise ExportError(f"the document did not load: {navigation['errorText']}")
+        raise HtmlError(f"the document did not load: {navigation['errorText']}")
     try:
         await asyncio.wait_for(loaded, LIMITS["LOAD_TIMEOUT"])
     except TimeoutError:
-        raise ExportError("the document did not finish loading") from None
+        raise HtmlError("the document did not finish loading") from None
     with contextlib.suppress(TimeoutError):
         await asyncio.wait_for(idle, LIMITS["IDLE_TIMEOUT"])
     await tab.evaluate(SETTLED)

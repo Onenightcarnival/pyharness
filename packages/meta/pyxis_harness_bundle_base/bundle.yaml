@@ -101,7 +101,7 @@ patch:
   # Persistent bash tool, background jobs and PTY terminals (right-sidebar tab): ctx.terminal.
   - id: terminal
     name: pyxis-harness-terminal
-  # Exports of workspace documents (HTML as PDF, image, single file): ctx.export, export_file,
-  # the export menu of a file's tab.
-  - id: export
-    name: pyxis-harness-export
+  # HTML documents of the workspace: the live preview with its picking and in-place editing, exports as PDF,
+  # image or single file: ctx.html, html_export.
+  - id: html
+    name: pyxis-harness-html

@@ -140,15 +140,6 @@ class FileText(BaseModel):
     version: str | None = Field(None, description="Version the text was read at; a newer file is not overwritten.")
 
 
-class TextEdit(BaseModel):
-    path: str = Field(min_length=1, max_length=1024, description="An HTML file of the workspace.")
-    root: str | None = None
-    old: str = Field(min_length=1, max_length=20000, description="A text node as the page holds it.")
-    new: str = Field(max_length=20000, description="The text to stand there.")
-    occurrence: int = Field(0, ge=0, description="Which of the page's text nodes with this text and parent.")
-    parent: str | None = Field(None, max_length=64, description="Tag of the element the text node stands in.")
-
-
 class NewMessage(BaseModel):
     content: str = Field("", description="Text; may be empty when images are attached.")
     images: list[str] = Field(

@@ -17,7 +17,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `__init__.py` | 导出 |
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
 | `index.html` | 页面 |
-| `prompts.toml` | 模型可见的文本：`PREVIEW` |
+| `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
 ## 服务
@@ -33,7 +33,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | section | 条件 | 内容 |
 |---|---|---|
-| `plugin:web-ui`（`PREVIEW`，`order` 140） | `prompt` 服务存在 | 写进工作区的 HTML 文件显示在会话旁；适用的产物；沙箱的限制；`<attached-selection>`、`<attached-edit>` 块的含义 |
+| `plugin:web-ui`（`PANEL`，`order` 140） | `prompt` 服务存在 | 会话旁的面板显示工作区文件；`<attached-selection>`、`<attached-edit>` 块的含义 |
 
 ## 路由
 
@@ -128,13 +128,18 @@ window.__PyhModules__.load({
 | 渲染器 | 文件 | 显示 |
 |---|---|---|
 | `file.renderers` 槽位中 `match(name)` 为真的 | 由注册方决定 | 排在内置渲染器之前，按 `order` |
-| `html`（内置，注册在 `file.renderers`） | `.html`、`.htm` | 隔离的 `<iframe>`，地址为 `GET /api/workspaces/preview/{key}/{path}` |
+| `html`（`pyxis-harness-html` 注册） | `.html`、`.htm` | 隔离框架里的实际页面 |
 | `pdf`（内置，注册在 `file.renderers`） | `.pdf` | `<iframe>` 里浏览器自带的 PDF 查看器，地址为 `GET /api/workspaces/file/raw`（至多 20 MB） |
 | Markdown、代码、纯文本、图片 | 其余 | 页面内 |
 
 `file.renderers` 的条目与 props：`SLOTS`（`service.py`）。
 
-导出菜单：页签头的导出按钮列出 `file.exports` 槽位中 `match(name)` 为真的项，选中后调用其 `run({path, root, name, session})`；没有匹配项时不显示按钮。条目由 `pyxis-harness-export` 的浏览器模块注册。
+| 项 | 行为 |
+|---|---|
+| 标签页打开时的渲染器 | 匹配的第一个；用户从菜单选过后保持所选 |
+| 标签页显示之后才注册的渲染器 | 标签页重新挂载，由它接手 |
+
+导出菜单：页签头的导出按钮列出 `file.exports` 槽位中 `match(name)` 为真的项，选中后调用其 `run({path, root, name, session})`；没有匹配项时不显示按钮。`.html` 文件的条目由 `pyxis-harness-html` 的浏览器模块注册。
 
 PDF 渲染器：
 
@@ -145,24 +150,13 @@ PDF 渲染器：
 | 刷新 | 每个 `tool_result` 与 `done` 事件后读所在目录的条目；文件的修改时间或大小变化时重新加载 |
 | 其它二进制文件 | 没有匹配的渲染器：提示不支持 |
 
-HTML 渲染器：
-
-| 项 | 行为 |
-|---|---|
-| 隔离 | `<iframe sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox">`，无 `allow-same-origin`；应答的 CSP 见 `pyxis-harness-api` 的 `preview.py` |
-| 相对链接 | 按文档所在目录解析，取自同一工作区 |
-| 刷新 | 每个 `tool_result` 与 `done` 事件后 `HEAD` 一次；`X-Preview-Stamp` 变化时重新加载 |
-| 滚动位置 | 文档内的脚本存于 `window.name`，重新加载后恢复 |
-| 未显示 | 文档加载后向页面发 `{pyxisPreview: "shown"}`；4 秒内未收到时显示提示与「在新标签页打开」 |
-| 自动打开 | `write_file`、`edit_file` 写入 `.html` 文件且成功后，打开其预览页签；已打开时不重复 |
-
 ## 指向文件中的一处
 
 渲染器把文件中的一处交给会话：`props.point({element?, lines?, excerpt, text?})`。
 
 | 渲染器 | 操作 | 交出 |
 |---|---|---|
-| `html` | 页签头的选取按钮（`props.setTools`），在页面里点选一个元素；Esc 退出 | `element`：CSS 选择器；`excerpt`：元素的 HTML |
+| `html`（`pyxis-harness-html`） | 在页面里点选一个元素 | `element`：CSS 选择器；`excerpt`：元素的 HTML |
 | 代码、纯文本 | 选中文本，点「引用到对话」 | `lines`：首行与末行；`excerpt`：所选文本 |
 | Markdown | 同上 | `excerpt`：所选文本 |
 | `file.renderers` 中的其余渲染器 | 由渲染器决定 | 同一接口 |
@@ -171,20 +165,18 @@ HTML 渲染器：
 |---|---|
 | 输入框 | 每处一个胶囊：`文件名 › 末级选择器`、`文件名 › L首–末`、`文件名 › “开头的文字”`；可移除；至多 8 处；切换会话时清空 |
 | 发送 | `POST /api/sessions/{id}/messages` 的 `selections`；消息仍需文本或图片 |
-| 已发送的消息 | 气泡下的胶囊；带 `element` 的点击后打开该文件并让页面滚动到该元素、加框 |
-| 页面与文档之间 | `postMessage`，见 `pyxis-harness-api` 的 `preview_client.js` |
+| 已发送的消息 | 气泡下的胶囊；带 `element` 的点击后打开该文件，并把该元素交给渲染器：`props.takeReveal()` 取一次，`reveal` 事件（`{path, element}`）通知已打开的文件 |
 
 ## 直接修改
 
 | 渲染器 | 操作 | 写入 |
 |---|---|---|
-| `html` | 页签头的改字按钮（`props.setTools`）；点页面上的一段文字，在原处输入，Enter 或失焦提交，Esc 放弃 | `POST /api/workspaces/file/text`：源码里的那一段文字；页面不重新加载 |
+| `html`（`pyxis-harness-html`） | 点页面上的一段文字，在原处输入 | 源码里的那一段文字 |
 | 代码、纯文本、Markdown | 页签头的编辑按钮；文本框里改源文件，保存（⌘S / Ctrl+S）或取消（Esc） | `PUT /api/workspaces/file`：整个文本，带读取时的 `version` |
 | `file.renderers` 中的其余渲染器 | 由渲染器决定 | 写入后调用 `props.edited({old, new}?)` |
 
 | 项 | 行为 |
 |---|---|
-| 写不进去的文字（页面的脚本生成的） | 页面上的改动撤回，提示原因 |
 | 保存时文件已被改写（409） | 询问是否覆盖 |
 | 编辑中的草稿 | 存于标签页的状态；轮次结束时不重新读取文件 |
 | 截断显示的文件、二进制文件 | 不能编辑 |
@@ -204,8 +196,8 @@ HTML 渲染器：
 | `slots` | `register(spec, mount?)` |
 | `api` | `api(path, init)` |
 | `host` | `call(method, args)` |
-| `on` | `on(event, fn)`；事件：`session`、`run`、`health` |
+| `on` | `on(event, fn)`；事件：`session`、`run`、`health`、`reveal` |
 | `effect` | `effect(cleanup)` |
 | `locale` | 属性 |
 | `theme` | `theme()` |
-| `rightbar` | `openTab(kind, {params})`、`openFile(path)`、`close(tabId)`、`isExpanded()`、`toggle()` |
+| `rightbar` | `openTab(kind, {params})`、`openFile(path)`、`hasFile(path)`、`close(tabId)`、`isExpanded()`、`toggle()` |

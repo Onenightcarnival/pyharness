@@ -65,7 +65,7 @@ harness 自带的插件组合：`web` 与 `creator` profile 模板都列入它�
 | `inspect` | `pyxis-harness-inspect` | `harness_inspect` |
 | `plugin-manager` | `pyxis-harness-plugin-manager` | `plugin_manager`、插件编写 skills |
 | `market` | `pyxis-harness-market` | 插件市场 |
-| `export` | `pyxis-harness-export` | 工作区文档的导出 |
+| `html` | `pyxis-harness-html` | HTML 文档：预览、指、改、导出 |
 | `dev-context` | `pyxis-harness-dev-context` | 提示词分区：harness 的位置 |
 | `http` | `pyxis-harness-http` | HTTP 服务 |
 | `api` | `pyxis-harness-api` | REST 与 SSE；`required` |

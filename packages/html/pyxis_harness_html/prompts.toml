@@ -1,7 +1,16 @@
-# Model-visible text of the export plugin.
+# Model-visible text of the HTML plugin.
 [service]
-GUIDANCE = '''
-export_file turns an HTML file of the workspace into a file to hand on: `pdf` (the page printed), `png` (the whole
+PREVIEW = '''
+An HTML file written into the workspace opens in the panel beside the conversation and reloads when it or a file
+beside it changes.
+
+- Write one when the result is something to look at: a page, a prototype, a report with charts, a slide deck, a diagram.
+- Keep it in the workspace; link its own CSS, scripts and images with relative paths.
+- Its scripts run in a sandbox: remote resources load over https; the page cannot call the harness, and `fetch` cannot read the files beside it. Put data in the page or in a script file it links.
+- Name the file in the reply; do not paste its source there.
+'''
+EXPORT = '''
+html_export turns an HTML file of the workspace into a file to hand on: `pdf` (the page printed), `png` (the whole
 page as an image), `html` (a single file with its CSS, scripts and images written into it). The user can do the
 same from the file's tab. Write the page first, export when the user asks for one of these file types, and name
 the exported file in the reply.
@@ -16,7 +25,7 @@ time as usual. The pdf then holds one slide per page.
 '''
 
 [tools]
-export_file = '''
+html_export = '''
 Export an HTML file of the workspace as another file type and write the result into the workspace.
 `format`: pdf | png | html. The result is written beside the source with the same name
 (`report.html` → `report.pdf`; `html` → `report.standalone.html`) unless `output_path` names another place.

@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from pyxis_harness import Service, package_prompts
 
 INDEX = Path(__file__).with_name("index.html")
-PREVIEW: str = package_prompts(__file__)["service"]["PREVIEW"]
+PANEL: str = package_prompts(__file__)["service"]["PANEL"]
 PROMPT_ORDER = 140
 VENDOR = Path(__file__).with_name("vendor")
 VENDOR_FILES: dict[str, str] = {"katex.min.js": "application/javascript"}  # file name -> content type
@@ -87,8 +87,8 @@ SLOTS: list[dict[str, Any]] = [
             """
             a way to show a workspace file in the `preview` tab: {key, label, order?, match(name)} + mount(el, props),
             which returns a disposer or {dispose, reload?}; the renderers that match a file come first in the tab's
-            renderer menu, by order, ahead of the built-in Markdown, code, plain-text and image ones; `html` and `pdf`
-            are built in
+            renderer menu, by order, ahead of the built-in Markdown, code, plain-text and image ones; `pdf` is built
+            in, `pyxis-harness-html` registers `html`
             """
         ).strip(),
         "props": {
@@ -97,10 +97,10 @@ SLOTS: list[dict[str, Any]] = [
             "name": "file name",
             "session": "current session record or null",
             "raw": "URL of the file's bytes (HTML is served as text there)",
-            "url": dedent(
+            "takeReveal": dedent(
                 """
-                URL that serves the file as a browser loads it, relative links resolving beside it; sandboxed:
-                load it in an <iframe sandbox> and never as part of this page
+                takeReveal(): the spot of this file the user asked to see (the `element` of a selection), once;
+                null without one. The `reveal` event ({path, element}) says when one arrives for an open file
                 """
             ).strip(),
             "point": dedent(
@@ -242,7 +242,7 @@ class WebUIService(Service):
     def _guide(self) -> None:
         prompt = self.ctx.get("prompt", None)
         if prompt is not None:
-            prompt.add("plugin:web-ui", PREVIEW, order=PROMPT_ORDER)
+            prompt.add("plugin:web-ui", PANEL, order=PROMPT_ORDER)
 
     # ------------------------------------------------------------------ registry
     def register_client(

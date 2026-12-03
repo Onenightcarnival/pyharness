@@ -19,9 +19,6 @@
 | `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
 | `routes_workspaces.py` | 工作区注册表与文件 |
-| `preview.py` | 文件预览：工作区的 key、CSP、变更戳 |
-| `preview_client.js` | 注入被预览文档的脚本 |
-| `edits.py` | 用户手改：HTML 页面上的一段文字在源码中的位置 |
 | `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
 | `references.py` | 随消息发送的引用：`@path`、选区、手改 |
 | `highlight.py` | Pygments 高亮 |
@@ -114,85 +111,14 @@
 | GET | `/workspaces/search` | `q`、`root`?、`limit`?、`hidden`?、`fuzzy`? | 匹配 `q` 的路径 | `search_files` |
 | GET | `/workspaces/file` | `?path=&root=&limit=` | 工作区内一个文件的文本与 `version` | `read_file` |
 | PUT | `/workspaces/file` | `{"path", "root"?, "text", "version"?}` | 写入整个文本；`{"path", "size", "version"}` | `write_file` |
-| POST | `/workspaces/file/text` | `{"path", "root"?, "old", "new", "occurrence"?, "parent"?}` | 在 HTML 文件的源码里替换页面上的一段文字 | `replace_text` |
 | GET | `/workspaces/file/raw` | `?path=&root=` | 工作区内一个文件的字节（图片） | `read_file_raw` |
-| GET、HEAD | `/workspaces/preview/{key}/{path}` | | 工作区内一个文件，按浏览器加载它的方式给出 | `preview_file` |
 
-### 文件预览（`preview.py`）
+`PUT /workspaces/file`：用户在界面上改写工作区根之内已存在的文件，经 `pyxis-harness-workspace` 的 `files`。
 
-`/workspaces/preview/{key}/{path}`：文档的相对链接解析到同一 `key` 之下。
-
-| 项 | 值 |
+| 结果 | 条件 |
 |---|---|
-| `key` | `_`：默认工作区；其余：工作区根路径的 URL 安全 base64（`root_key`、`root_of`） |
-| 类型 | 按扩展名；文本类带 `charset=utf-8` |
-| HTML 文档 | `</body>` 之前注入 `CLIENT`（`preview_client.js`） |
-| 上限 | `MAX_BYTES`（50 MB） |
-| HEAD | 同样的头，无正文 |
-
-| 应答头 | 值 |
-|---|---|
-| `Content-Security-Policy` | `policy(base)`，`base` 为该 `key` 的预览地址前缀 |
-| `X-Preview-Stamp` | `stamp(文档所在目录)`：目录树内任一文件写入、增删后变化；至多遍历 `STAMP_FILES` 个文件，跳过 `SKIPPED` |
-| `Cache-Control` | `no-store` |
-| `X-Content-Type-Options` | `nosniff` |
-| `Referrer-Policy` | `no-referrer` |
-
-| CSP 指令 | 效果 |
-|---|---|
-| `sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox` | 文档的源是独立的：读不到 harness 页面、它的存储与 cookie；作为顶层页面打开时同样生效 |
-| `default-src 'none'` | 未列出的来源一律拒绝：`/api` 的其余地址不可达 |
-| `script-src`、`style-src`、`img-src`、`font-src`、`media-src`、`frame-src` | `base`、`https:`，以及各自的内联、`data:`、`blob:` |
-| `connect-src` | `base`、`https:`、`data:`、`blob:`；文档的源独立，对 `base` 的 `fetch` 仍受同源策略拦截 |
-| `form-action 'none'`、`base-uri 'none'` | 表单不提交；`<base>` 不改写链接 |
-
-### 手改（`edits.py`）
-
-用户在界面上直接改工作区文件；只写工作区根之内已存在的文件，经 `pyxis-harness-workspace` 的 `files`（位置判定、版本、写入）。
-
-| 路由 | 结果 |
-|---|---|
-| `PUT /workspaces/file` | `version` 与文件当前的不同 → 409；缺省 `version` 时直接写入 |
-| `POST /workspaces/file/text` | 源码中没有这段文字（页面的脚本生成的）、文件不是 UTF-8 → 409 |
-| 两者 | 不在工作区根之内 → 422；不是已存在的文件 → 404 |
-
-| 函数 | 契约 |
-|---|---|
-| `text_runs(source)` | HTML 源码中的文字段：位置、所在元素的标签、浏览器由它得到的文字（字符引用已解码，换行为 `\n`）；`script`、`style` 的内容不计 |
-| `replace_text(source, old, new, occurrence, parent)` | 替换一段文字；`new` 中的 `&`、`<`、`>` 转义；保留文件的换行风格 |
-
-`replace_text` 的定位：
-
-| 步骤 | 规则 |
-|---|---|
-| 候选 | 文字与 `old` 相同、所在元素为 `parent` 的文字段，按源码顺序 |
-| 选中 | 第 `occurrence` 个：页面上同样文字、同样父元素的文本节点中的序号，自 0 起 |
-| 没有候选而全文只有一处相同文字 | 取这一处：浏览器在文字与其标签之间补了元素 |
-| 其余 | `EditError` |
-
-### 文档内的脚本（`preview_client.js`）
-
-在被预览的文档里运行；文档不是顶层页面时与外层页面以 `postMessage` 通信，消息为 `{pyxisPreview: <类型>, ...}`。
-
-| 方向 | 类型 | 内容 | 效果 |
-|---|---|---|---|
-| 文档 → 页面 | `shown` | | 文档已加载 |
-| 页面 → 文档 | `pick` | `on` | 进入、退出选取：悬停的元素加框并标出标签与尺寸，点击选定；页面自身的点击、提交不生效 |
-| 文档 → 页面 | `picked` | `element`、`text`、`excerpt` | 选定的元素：CSS 选择器、文字（200 字符）、HTML（4000 字符）；随后退出选取 |
-| 文档 → 页面 | `pick` | `on: false` | 文档内按 Esc 退出了选取 |
-| 页面 → 文档 | `reveal` | `element` | 滚动到该选择器的元素并加框 1.2 秒 |
-| 页面 → 文档 | `edit` | `on` | 进入、退出改字：悬停的文字加框，点击后在原处出现输入框；Enter 或失焦提交，Esc 放弃 |
-| 文档 → 页面 | `edited` | `id`、`old`、`new`、`occurrence`、`parent` | 一个文本节点改前与改后的全文、它在同文字同父元素的节点中的序号、父元素的标签；页面上已先行改动 |
-| 页面 → 文档 | `saved` | `id`、`ok` | 文件是否接受了这次改动；`ok` 为假时文档撤回它 |
-| 文档 → 页面 | `edit` | `on: false` | 文档内按 Esc 退出了改字 |
-
-| 项 | 规则 |
-|---|---|
-| 选择器 | 自元素向上逐级：唯一的 `#id` 处停止；其余为标签、前两个 class、同名兄弟中的 `:nth-of-type` |
-| 滚动位置 | 存于 `window.name`，重新加载后恢复 |
-| 脚本自己的节点 | 带 `data-pyxis-preview`；不进入 `excerpt` |
-| 改字的范围 | 一个文本节点；`script`、`style`、`noscript`、`textarea`、`title` 内的不改 |
-| 改字时的空白 | 节点首尾的空白保留，中间的连续空白显示为一个空格；`white-space: pre*` 的元素原样编辑 |
+| 409 | `version` 与文件当前的不同；缺省 `version` 时直接写入 |
+| 422、404 | 不在工作区根之内；不是已存在的文件 |
 
 ## 设置路由（`routes_settings.py`）
 

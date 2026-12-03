@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 from pyxis_harness import package_toml
 
-from .render import media_type, workspace_file
+from .files import media_type, workspace_file
 
 LIMITS: dict[str, Any] = package_toml(__file__)["standalone"]
 
