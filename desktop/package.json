@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "icon": "electron icon.js",
-    "dist": "electron-builder --mac --arm64 --publish never"
+    "dist": "electron-builder --publish never"
   },
   "devDependencies": {
     "electron": "44.0.0",
@@ -57,6 +57,25 @@
       "identity": "-",
       "artifactName": "PyxisHarness-${version}-mac-${arch}.${ext}",
       "icon": "resources/icon.png"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "resources/icon.png",
+      "artifactName": "PyxisHarness-Setup-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "PyxisHarness",
+      "differentialPackage": false
     }
   },
   "trustedDependencies": [

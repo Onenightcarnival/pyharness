@@ -159,20 +159,31 @@ async function waitReady(child, origin) {
   throw new Error(`the Web UI did not answer within ${BOOT_TIMEOUT_MS / 1000} s`);
 }
 
-/** End the harness: its process group is asked to stop, and killed after `STOP_TIMEOUT_MS`. */
+/**
+ * End the harness with every process it started.
+ *
+ * | platform | how                                                                                 |
+ * |----------|-------------------------------------------------------------------------------------|
+ * | POSIX    | its process group is asked to stop (`SIGTERM`), and killed after `STOP_TIMEOUT_MS`  |
+ * | Windows  | its process tree is ended (`taskkill /T /F`): there is no signal to ask with        |
+ */
 function stopBackend() {
   const child = backend;
   backend = null;
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
-  const signal = (name) => {
-    try {
-      if (process.platform === 'win32') child.kill(name);
-      else process.kill(-child.pid, name);
-    } catch { /* already gone */ }
-  };
   return new Promise((resolve) => {
+    child.once('exit', resolve);
+    if (process.platform === 'win32') {
+      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).once('error', () => child.kill());
+      return;
+    }
+    const signal = (name) => {
+      try {
+        process.kill(-child.pid, name);
+      } catch { /* already gone */ }
+    };
     const timer = setTimeout(() => signal('SIGKILL'), STOP_TIMEOUT_MS);
-    child.once('exit', () => { clearTimeout(timer); resolve(); });
+    child.once('exit', () => clearTimeout(timer));
     signal('SIGTERM');
   });
 }

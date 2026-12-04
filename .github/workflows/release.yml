@@ -42,11 +42,26 @@ jobs:
 
   desktop:
     needs: publish
-    runs-on: macos-latest # Apple Silicon
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest # Apple Silicon
+            name: mac-arm64
+            installer: desktop/dist/*.dmg # ad-hoc signed, not notarized
+            app: desktop/dist/mac-arm64/PyxisHarness.app/Contents/MacOS/PyxisHarness
+          - os: windows-latest
+            name: win-x64
+            installer: desktop/dist/*.exe # not signed
+            app: desktop/dist/win-unpacked/PyxisHarness.exe
+    runs-on: ${{ matrix.os }}
     permissions:
-      contents: write # the disk image joins the GitHub Release of a pushed tag
+      contents: write # the installer joins the GitHub Release of a pushed tag
     env:
       UV_PYTHON_PREFERENCE: only-managed # the runtime ships uv's relocatable Python, not one of the runner
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -60,16 +75,18 @@ jobs:
         run: uv run python scripts/desktop_runtime.py desktop/build/runtime
       - run: bun install --frozen-lockfile
         working-directory: desktop
-      - name: Disk image; ad-hoc signed, not notarized
+      - name: Installer
         run: bun run --bun dist
         working-directory: desktop
+      - name: The packaged app starts the harness and shows its Web UI
+        run: uv run python scripts/desktop_probe.py "${{ matrix.app }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-mac-arm64
-          path: desktop/dist/*.dmg
+          name: desktop-${{ matrix.name }}
+          path: ${{ matrix.installer }}
           if-no-files-found: error
-      - name: Attach the disk image to the GitHub Release
+      - name: Attach the installer to the GitHub Release
         if: github.event_name == 'push'
-        run: gh release upload "$GITHUB_REF_NAME" desktop/dist/*.dmg
+        run: gh release upload "$GITHUB_REF_NAME" ${{ matrix.installer }}
         env:
           GH_TOKEN: ${{ github.token }}

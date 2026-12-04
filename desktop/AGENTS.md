@@ -6,10 +6,10 @@
 |---|---|
 | 运行时 | Electron 44（Chromium 152）；主进程为无构建步骤的 CommonJS |
 | 后端 | `pyh run`：一个子进程，自成进程组 |
-| 安装包 | macOS arm64 的 DMG；ad-hoc 签名，未公证 |
+| 安装包 | macOS arm64 的 DMG（ad-hoc 签名，未公证）；Windows x64 的 NSIS 安装程序（未签名） |
 | 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
 | 内核 | 固定为随包的那个 harness 版本；换内核即换壳 |
-| 状态 | 没有托盘、菜单；Windows 与 Linux 未构建 |
+| 状态 | 没有托盘、菜单；Linux 未构建；Windows 上的构建与启动只在发布流程的 Windows 机器上运行 |
 
 ## 文件
 
@@ -78,19 +78,19 @@
 
 | 部分 | 更新方式 |
 |---|---|
-| 壳、运行时、harness | 安装新版本的 DMG |
+| 壳、运行时、harness | 安装新版本的安装包 |
 | 插件 | 应用内：市场页 |
 | harness 单独升级 | 关闭：`market` 的 `harness_updates` 为 `false`，市场页不提示，升级接口拒绝 |
 
 | 新版本的检查（`update.js`） | 契约 |
 |---|---|
-| 时机 | 界面加载之后；只在打包后的应用里、macOS 上 |
+| 时机 | 界面加载之后；只在打包后的应用里 |
 | 来源 | `https://api.github.com/repos/<updateRepo>/releases`；`PYH_DESKTOP_RELEASES_URL` 可换 |
-| 候选 | 非草稿、带本构建可装的资产（`-mac-<架构>.dmg`）的 Release；当前是正式版时不含 pre-release |
+| 候选 | 非草稿、带本构建可装的资产（macOS：`-mac-<架构>.dmg`；Windows：`-win-<架构>.exe`）的 Release；当前是正式版时不含 pre-release |
 | 版本 | 标签 `v<harness 版本>` 换成语义化版本后比较，取最高的；比当前新才算 |
 | 有新版本 | 对话框：前往下载（在系统浏览器打开该 Release 的页面）、以后再说 |
 | 读取失败 | 记入日志，不提示 |
-| 安装 | 用户下载 DMG 并替换应用；没有原地安装（需要开发者证书签名） |
+| 安装 | 用户下载安装包并安装；没有原地安装 |
 
 | 换壳之后的首次启动 | 契约 |
 |---|---|
@@ -107,7 +107,16 @@ uv run python scripts/desktop_runtime.py desktop/build/runtime
 bun run --bun dist                                            # desktop/
 ```
 
-打标签发布时由 `.github/workflows/release.yml` 的 `desktop` 任务执行同样的三步，并把 DMG 附到该标签的 GitHub Release。
+`dist` 构建当前平台的安装包；运行时也取自当前平台，所以每个平台在自己的机器上构建。
+
+| 平台 | 产物 | 解包后的应用 |
+|---|---|---|
+| macOS arm64 | `PyxisHarness-<版本>-mac-arm64.dmg` | `dist/mac-arm64/PyxisHarness.app` |
+| Windows x64 | `PyxisHarness-Setup-<版本>-win-x64.exe`：NSIS，可选安装目录，建桌面快捷方式 | `dist/win-unpacked/PyxisHarness.exe` |
+
+`scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动且界面加载则通过，否则打印原因与日志末尾并以 1 退出。
+
+打标签发布时由 `.github/workflows/release.yml` 的 `desktop` 任务在两个平台上各执行这三步，用 `desktop_probe.py` 启动打好的应用，再把安装包附到该标签的 GitHub Release。
 
 | 产物 | 内容 |
 |---|---|
@@ -136,8 +145,8 @@ bun run --bun dist                                            # desktop/
 | 步骤 | 契约 |
 |---|---|
 | `before-quit` | 先结束后端，再退出应用 |
-| 结束后端 | 向它的进程组发 `SIGTERM`；`STOP_TIMEOUT_MS` 后仍在则 `SIGKILL` |
-| Windows | 只结束 `pyh` 进程；未验证 |
+| 结束后端（POSIX） | 向它的进程组发 `SIGTERM`；`STOP_TIMEOUT_MS` 后仍在则 `SIGKILL` |
+| 结束后端（Windows） | `taskkill /T /F` 结束它的进程树：没有可用来请求退出的信号 |
 
 ## 探测模式
 

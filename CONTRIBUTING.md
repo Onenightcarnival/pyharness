@@ -46,7 +46,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `packages/meta` | `pyxis-harness`：入口发行包；依赖全部插件包，带 `base` bundle |
 | `packages/plugin-manager/pyxis_harness_plugin_manager/skills` | agent 可读的 skills；`references/packages.md` 由 `scripts/gen_packages.py` 生成 |
 | `scripts/` | 维护脚本 |
-| `desktop/` | 桌面壳（Electron）与 macOS 安装包的构建；设计见 `desktop/AGENTS.md`；不属于 workspace |
+| `desktop/` | 桌面壳（Electron）与安装包的构建；设计见 `desktop/AGENTS.md`；不属于 workspace |
 | `examples/pyxis-harness-audit` | 第三方 bundle 示例；不属于 workspace |
 | `examples/patches` | patch 示例：Postgres、shell |
 | `tests/` | 测试 |
@@ -71,9 +71,9 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 步骤 | 做法 |
 |---|---|
 | 1. 定版本 | `uv run python scripts/set_version.py <version>`，单独一个提交 |
-| 2. 演练 | Actions 页手动运行 `release`：构建与检查，不发布；发行包与 DMG 作为工作流产物 |
+| 2. 演练 | Actions 页手动运行 `release`：构建与检查，不发布；发行包与桌面安装包作为工作流产物 |
 | 3. 发布 | 推送标签 `v<version>`：`release` 校验标签与版本一致，构建、检查、上传 PyPI，再创建 GitHub Release（自动生成说明，附全部发行包；预发布版本标为 pre-release） |
-| 4. 桌面包 | 同一次运行的 `desktop` 任务（macOS arm64）：用这个提交的 harness 组装运行时，打出 DMG，附到同一个 GitHub Release |
+| 4. 桌面包 | 同一次运行的 `desktop` 任务（macOS arm64、Windows x64）：用这个提交的 harness 组装运行时，打出安装包，启动一次打好的应用，再附到同一个 GitHub Release |
 
 | 仓库 secret | 用途 |
 |---|---|

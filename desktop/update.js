@@ -7,8 +7,8 @@ const RELEASES = process.env.PYH_DESKTOP_RELEASES_URL || `https://api.github.com
 const TAG = /^v?(\d+(?:\.\d+)*)(?:(a|b|rc)(\d+))?(?:\.dev(\d+))?$/; // a release tag: `v` and the harness's version
 const PRE = { a: 'alpha', b: 'beta', rc: 'rc' };
 const TEXT = {
-  zh: { found: (latest, current) => `发现新版本 ${latest}（当前 ${current}）`, detail: '下载新的安装包并替换现有应用；数据保留在本机。', open: '前往下载', later: '以后再说' },
-  en: { found: (latest, current) => `Version ${latest} is available (this is ${current})`, detail: 'Download the new disk image and replace the app; your data stays on this machine.', open: 'Download', later: 'Later' },
+  zh: { found: (latest, current) => `发现新版本 ${latest}（当前 ${current}）`, detail: '下载新的安装包并安装，替换现有应用；数据保留在本机。', open: '前往下载', later: '以后再说' },
+  en: { found: (latest, current) => `Version ${latest} is available (this is ${current})`, detail: 'Download the new installer and install it over this app; your data stays on this machine.', open: 'Download', later: 'Later' },
 };
 
 /** A release tag as the app states its version (`scripts/set_version.py`): `v0.1.1.dev11` → `0.1.1-dev.11`. */
@@ -38,8 +38,9 @@ function compare(a, b) {
   return 0;
 }
 
-/** The asset of a release this build installs: the disk image of its platform and architecture. */
-const installs = (asset) => asset.name.endsWith(`-mac-${process.arch}.dmg`);
+/** The asset of a release this build installs: the installer of its platform and architecture. */
+const INSTALLER = { darwin: `-mac-${process.arch}.dmg`, win32: `-win-${process.arch}.exe` };
+const installs = (asset) => Boolean(INSTALLER[process.platform]) && asset.name.endsWith(INSTALLER[process.platform]);
 
 /**
  * The newest release of the app after this one: `{version, page}`, or `null`.
@@ -63,7 +64,7 @@ async function latest() {
 
 /** Look for a newer release; offer its page. A failed lookup is logged, not shown. */
 async function offer(win) {
-  if (process.platform !== 'darwin' || !REPO || !app.isPackaged) return;
+  if (!INSTALLER[process.platform] || !REPO || !app.isPackaged) return;
   let found = null;
   try {
     found = await latest();
