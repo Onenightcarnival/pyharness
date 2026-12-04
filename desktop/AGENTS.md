@@ -20,6 +20,7 @@
 | `update.js` | 壳的新版本：读 GitHub Release，提示并打开下载页 |
 | `probe.js` | 探测模式下在窗口里运行的检查 |
 | `resources/icon.svg`、`resources/icon.png` | 应用图标：源文件与 1024 像素的渲染结果 |
+| `resources/installer.nsh` | Windows 安装程序：安装过程中显示的步骤 |
 | `icon.js` | 把 `icon.svg` 渲染成 `icon.png`：`bun run --bun icon` |
 | `package.json` | 应用清单；`electron` 与 `electron-builder` 的版本；`updateRepo`：发布所在的 GitHub 仓库；`build`：打包配置 |
 | `bun.lock` | 构建工具的锁文件 |
@@ -32,7 +33,8 @@
 | 端口 | 两个空闲的回环端口：`http`、`gateway` |
 | 运行时 | 安装或替换 `<userData>/runtime`（见「运行时」） |
 | 内核 | 已有 profile 声明的 harness 版本与随包的不同：`pyh upgrade` 把它移到随包的版本（见「更新」） |
-| patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置，并关闭 `market` 的 `harness_updates`；作为最后一层传给 `pyh run --patch` |
+| 目录选择 | 一个回环端点，供 harness 的目录对话框命令调用（见「目录选择」） |
+| patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置，关闭 `market` 的 `harness_updates`，把 `workspace` 的 `picker_command` 设为应用的目录对话框；作为最后一层传给 `pyh run --patch` |
 | 后端 | `pyh run --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/backend.log`，每次运行应用一份 |
 | 就绪 | `GET /api/health` 应答 200；至多等 `BOOT_TIMEOUT_MS`（首次启动要构建 profile 的环境） |
 | 窗口 | 先显示 `splash.html`，就绪后加载 `http://127.0.0.1:<http 端口>` |
@@ -112,7 +114,7 @@ bun run --bun dist                                            # desktop/
 | 平台 | 产物 | 解包后的应用 |
 |---|---|---|
 | macOS arm64 | `PyxisHarness-<版本>-mac-arm64.dmg` | `dist/mac-arm64/PyxisHarness.app` |
-| Windows x64 | `PyxisHarness-Setup-<版本>-win-x64.exe`：NSIS，可选安装目录，建桌面快捷方式 | `dist/win-unpacked/PyxisHarness.exe` |
+| Windows x64 | `PyxisHarness-Setup-<版本>-win-x64.exe`：NSIS，可选安装目录，建桌面快捷方式；安装页显示步骤列表，每个阶段一行说明（`resources/installer.nsh`） | `dist/win-unpacked/PyxisHarness.exe` |
 
 `scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动且界面加载则通过，否则打印原因与日志末尾并以 1 退出。
 
@@ -130,6 +132,18 @@ bun run --bun dist                                            # desktop/
 | 签名 | ad-hoc（`mac.identity: "-"`）；`codesign --verify --deep --strict` 通过 |
 | Gatekeeper | 未公证：下载得到的副本首次打开被拦截，需在「系统设置 → 隐私与安全性」里放行 |
 | 应用内的源码 | `main.js`、`probe.js`、`splash.html`，打成 asar |
+
+## 目录选择
+
+harness 选择目录（工作区、本地 bundle）时打开的是应用自己的系统对话框，挂在应用窗口上。
+
+| 环节 | 契约 |
+|---|---|
+| harness 一侧 | `workspace` 的 `picker_command`：运行时的 Python 执行一段脚本，`POST` 应用的端点，把应答打印出来 |
+| 应用一侧 | `http://127.0.0.1:<端口>/<随机路径>`：`dialog.showOpenDialog`（选目录、可新建）；应答为所选目录，取消为空 |
+| 端点 | 只监听回环地址；路径是这次运行的随机值，只经 patch 交给 harness |
+| 代理 | 脚本不走环境变量与系统的代理 |
+| 探测模式 | 不弹对话框，应答探测目录 |
 
 ## 窗口
 
@@ -156,6 +170,7 @@ bun run --bun dist                                            # desktop/
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
 | `probe.json` 的 `harness`、`update` | `/api/market/harness` 的应答；`update.js` 查到的新版本（`{version, page}` 或 `null`） |
+| `probe.json` 的 `pick` | `POST /api/workspaces/pick` 的应答：经应用的端点选到的目录 |
 | `ui.png` | 加载后的窗口 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |
 | `user-data/` | 这次运行的 `userData` |

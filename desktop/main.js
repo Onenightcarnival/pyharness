@@ -1,8 +1,10 @@
 'use strict';
 
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, dialog, shell } = require('electron');
 const { spawn } = require('node:child_process');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const http = require('node:http');
 const net = require('node:net');
 const os = require('node:os');
 const path = require('node:path');
@@ -19,6 +21,14 @@ if (PROBE) {
 }
 
 const KERNEL_PIN = /"pyxis-harness==([^"]+)"/; // in a profile's pyproject.toml
+// The harness's folder-dialog command: asks the app (its URL is the argument) and prints the chosen directory.
+const PICKER_CLIENT = [
+  'import sys, urllib.request',
+  'direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))',
+  'answer = direct.open(urllib.request.Request(sys.argv[1], method="POST"), timeout=None).read()',
+  'sys.stdout.reconfigure(encoding="utf-8")',
+  'print(answer.decode("utf-8"), end="")',
+].join('\n');
 
 /** @type {import('node:child_process').ChildProcess | null} */
 let backend = null;
@@ -107,6 +117,34 @@ async function pinKernel(runtime) {
   if ((await runLauncher(runtime, ['upgrade'], { UV_OFFLINE: '1', UV_NO_INDEX: '1' })) !== 0) await runLauncher(runtime, ['upgrade'], {});
 }
 
+/**
+ * The harness's folder dialog, shown by the app: a loopback endpoint that opens the system's dialog on the
+ * window and answers the chosen directory; an empty answer is a cancelled dialog.
+ * Resolves to the endpoint's URL, whose path only this run knows. A probe run answers its own directory.
+ */
+function startPicker() {
+  const secret = crypto.randomBytes(24).toString('hex');
+  const server = http.createServer(async (request, response) => {
+    if (request.method !== 'POST' || request.url !== `/${secret}`) {
+      response.writeHead(404).end();
+      return;
+    }
+    let chosen = PROBE;
+    if (!PROBE) {
+      const [win] = BrowserWindow.getAllWindows();
+      if (win && win.isMinimized()) win.restore();
+      const options = { properties: ['openDirectory', 'createDirectory'] };
+      const result = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options));
+      chosen = result.canceled ? '' : result.filePaths[0] || '';
+    }
+    response.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' }).end(chosen);
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => resolve(`http://127.0.0.1:${server.address().port}/${secret}`));
+  });
+}
+
 /** A loopback port that is free now. */
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -125,14 +163,18 @@ const logPath = () => path.join(app.getPath('userData'), 'logs', 'backend.log');
  * Start `pyh run` in a process group of its own, on ports chosen here.
  * The ports reach the harness as a patch file, the last layer of its configuration.
  */
-function startBackend(ports, runtime) {
+function startBackend(ports, runtime, picker) {
   const patch = path.join(app.getPath('userData'), 'desktop.patch.yaml');
   const layer = Object.entries(ports).map(([id, port]) => ({ id, merge: true, config: { port } }));
-  // The app fixes the version of the harness: the harness does not offer another one.
-  if (runtime) layer.push({ id: 'market', merge: true, config: { harness_updates: false } });
+  const { command, args } = launcher(runtime);
+  if (runtime) {
+    // The app fixes the version of the harness: the harness does not offer another one.
+    layer.push({ id: 'market', merge: true, config: { harness_updates: false } });
+    // Folders are chosen in the app's own dialog.
+    layer.push({ id: 'workspace', merge: true, config: { picker_command: [command, '-c', PICKER_CLIENT, picker] } });
+  }
   fs.writeFileSync(patch, JSON.stringify(layer, null, 2)); // JSON is YAML
   const log = fs.openSync(logPath(), 'a');
-  const { command, args } = launcher(runtime);
   const child = spawn(command, [...args, 'run', '--patch', patch], {
     env: launcherEnv(runtime, {}),
     stdio: ['ignore', log, log],
@@ -243,7 +285,7 @@ async function main() {
     fs.writeFileSync(logPath(), ''); // one log per run of the app
     const runtime = await installRuntime();
     await pinKernel(runtime);
-    backend = startBackend(ports, runtime);
+    backend = startBackend(ports, runtime, await startPicker());
     await waitReady(backend, origin);
   } catch (error) {
     await win.loadURL(failurePage(error));

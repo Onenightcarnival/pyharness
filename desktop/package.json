@@ -75,7 +75,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "shortcutName": "PyxisHarness",
-      "differentialPackage": false
+      "differentialPackage": false,
+      "include": "resources/installer.nsh"
     }
   },
   "trustedDependencies": [
