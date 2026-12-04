@@ -54,7 +54,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `docs/` | 设计文档 |
 | `manual/` | 用户手册；`images/`：界面的整页截图，1280×800，8 位调色板 PNG |
 | `.github/workflows/ci.yml` | CI，Python 3.12：lint、格式、类型、全量测试；Windows 上的终端测试；Postgres 测试 |
-| `.github/workflows/release.yml` | 发布：构建全部发行包，上传 PyPI 或 TestPyPI；标签触发时创建 GitHub Release；构建桌面包并附到该 Release |
+| `.github/workflows/release.yml` | 发布：构建全部发行包与桌面包；标签触发时上传 PyPI、创建 GitHub Release 并附上它们；手动运行只构建 |
 
 ## 发布
 
@@ -71,14 +71,13 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 步骤 | 做法 |
 |---|---|
 | 1. 定版本 | `uv run python scripts/set_version.py <version>`，单独一个提交 |
-| 2. 演练 | Actions 页手动运行 `release`，`index` 选 `testpypi` |
+| 2. 演练 | Actions 页手动运行 `release`：构建与检查，不发布；发行包与 DMG 作为工作流产物 |
 | 3. 发布 | 推送标签 `v<version>`：`release` 校验标签与版本一致，构建、检查、上传 PyPI，再创建 GitHub Release（自动生成说明，附全部发行包；预发布版本标为 pre-release） |
-| 4. 桌面包 | 同一次运行的 `desktop` 任务（macOS arm64）：用这个提交的 harness 组装运行时，打出 DMG，附到同一个 GitHub Release；手动运行时只作为工作流产物 |
+| 4. 桌面包 | 同一次运行的 `desktop` 任务（macOS arm64）：用这个提交的 harness 组装运行时，打出 DMG，附到同一个 GitHub Release |
 
 | 仓库 secret | 用途 |
 |---|---|
 | `PYPI_API_TOKEN` | 上传 PyPI |
-| `TEST_PYPI_API_TOKEN` | 上传 TestPyPI |
 
 本地构建与检查：
 

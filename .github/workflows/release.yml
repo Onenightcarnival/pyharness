@@ -3,13 +3,7 @@ name: release
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      index:
-        description: Package index
-        type: choice
-        options: [testpypi, pypi]
-        default: testpypi
+  workflow_dispatch: # a rehearsal: builds and checks, publishes nothing
 
 jobs:
   publish:
@@ -28,13 +22,13 @@ jobs:
       - run: uv run pytest -q tests/test_release.py
       - run: uv build --all-packages
       - run: uvx twine check --strict dist/*
-      - name: Publish to TestPyPI
-        if: github.event_name == 'workflow_dispatch' && inputs.index == 'testpypi'
-        run: uv publish --publish-url https://test.pypi.org/legacy/ --check-url https://test.pypi.org/simple/
-        env:
-          UV_PUBLISH_TOKEN: ${{ secrets.TEST_PYPI_API_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/*
+          if-no-files-found: error
       - name: Publish to PyPI
-        if: github.event_name == 'push' || inputs.index == 'pypi'
+        if: github.event_name == 'push'
         run: uv publish --check-url https://pypi.org/simple/
         env:
           UV_PUBLISH_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
