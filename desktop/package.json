@@ -1,14 +1,15 @@
 {
   "name": "pyxis-harness-desktop",
   "productName": "PyxisHarness",
-  "version": "0.0.1",
+  "version": "0.1.1-dev.11",
   "description": "PyxisHarness desktop shell: starts the harness and shows its Web UI in a window",
   "license": "MIT",
   "private": true,
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --mac dmg --arm64"
+    "icon": "electron icon.js",
+    "dist": "electron-builder --mac --arm64"
   },
   "devDependencies": {
     "electron": "44.0.0",
@@ -53,7 +54,11 @@
       ],
       "category": "public.app-category.developer-tools",
       "identity": "-",
-      "artifactName": "PyxisHarness-${version}-mac-${arch}.${ext}"
+      "artifactName": "PyxisHarness-${version}-mac-${arch}.${ext}",
+      "icon": "resources/icon.png"
     }
-  }
+  },
+  "trustedDependencies": [
+    "electron"
+  ]
 }

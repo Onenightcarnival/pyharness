@@ -7,7 +7,8 @@
 | 运行时 | Electron 44（Chromium 152）；主进程为无构建步骤的 CommonJS |
 | 后端 | `pyh run`：一个子进程，自成进程组 |
 | 安装包 | macOS arm64 的 DMG；ad-hoc 签名，未公证 |
-| 状态 | 最小可运行的壳：没有更新、托盘、菜单、图标；Windows 与 Linux 未构建 |
+| 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
+| 状态 | 没有托盘、菜单；壳自身不自动更新；Windows 与 Linux 未构建 |
 
 ## 文件
 
@@ -16,6 +17,8 @@
 | `main.js` | 单实例、端口、后端的启动与结束、窗口、失败页 |
 | `splash.html` | 启动页 |
 | `probe.js` | 探测模式下在窗口里运行的检查 |
+| `resources/icon.svg`、`resources/icon.png` | 应用图标：源文件与 1024 像素的渲染结果 |
+| `icon.js` | 把 `icon.svg` 渲染成 `icon.png`：`bun run --bun icon` |
 | `package.json` | 应用清单；`electron` 与 `electron-builder` 的版本；`build`：打包配置 |
 | `bun.lock` | 构建工具的锁文件 |
 
@@ -65,6 +68,19 @@
 | 其他平台的包 | 锁定是跨平台的：只在其他平台安装的包（`pywin32`）也带一个 wheel，供读取元数据 |
 | harness home | 与命令行相同：`$PYH_HOME`，默认 `~/.pyharness` |
 
+## 更新
+
+| 部分 | 更新方式 |
+|---|---|
+| harness、插件 | 应用内：市场页的提示与「升级」按钮（`pyxis-harness-market`）；uv 构建新环境，预检通过后重启。不改动应用包，与签名无关 |
+| 运行时（Python、启动器、随包的 wheel） | 随壳：应用带来的 `STAMP` 不同时替换 |
+| 壳（Electron、`main.js`） | 安装新的 DMG；没有自动更新 |
+
+| 情形 | 契约 |
+|---|---|
+| profile 的 harness 比随包的新（应用内升级过） | 照常运行；运行时不动它 |
+| 换了更新的壳，profile 的 harness 较旧 | 照常运行旧版本；升级仍由应用内发起 |
+
 ## 构建
 
 ```bash
@@ -81,6 +97,7 @@ bun run --bun dist                                            # desktop/
 | 项 | 契约 |
 |---|---|
 | 工具 | bun 运行 `electron-builder`；Electron 取自 `electron-builder` 的缓存，缺少时下载 |
+| 图标 | `resources/icon.png`；`electron-builder` 由它生成各尺寸 |
 | 签名 | ad-hoc（`mac.identity: "-"`）；`codesign --verify --deep --strict` 通过 |
 | Gatekeeper | 未公证：下载得到的副本首次打开被拦截，需在「系统设置 → 隐私与安全性」里放行 |
 | 应用内的源码 | `main.js`、`probe.js`、`splash.html`，打成 asar |
@@ -109,6 +126,7 @@ bun run --bun dist                                            # desktop/
 | 产物 | 内容 |
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
+| `probe.json` 的 `upgrade` | 设了 `PYH_DESKTOP_PROBE_UPGRADE` 时：索引上的最新版本、升级的应答、重启后的代数与版本 |
 | `ui.png` | 加载后的窗口 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |
 | `user-data/` | 这次运行的 `userData` |

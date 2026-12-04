@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import tomllib
 from pathlib import Path
 
@@ -109,6 +110,20 @@ def test_set_version_rewrites_the_version_and_the_pins():
     assert [d for d in project["dependencies"] if not d.startswith("pyxis-harness")] == [
         d for d in tomllib.loads(text)["project"]["dependencies"] if not d.startswith("pyxis-harness")
     ]
+
+
+def test_the_desktop_shell_states_the_same_version():
+    semver = set_version().semver
+    assert [semver(v) for v in ("0.1.1", "0.2", "0.1.1rc1", "0.1.1a2", "0.1.1.dev11")] == [
+        "0.1.1",
+        "0.2.0",
+        "0.1.1-rc.1",
+        "0.1.1-alpha.2",
+        "0.1.1-dev.11",
+    ]
+    shell = json.loads((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
+    assert shell["version"] == semver(PROJECTS["core"]["version"])
+    assert set_version().DESKTOP_VERSION.search((ROOT / "desktop" / "package.json").read_text(encoding="utf-8"))
 
 
 def test_a_bundle_installs_every_plugin_it_names():

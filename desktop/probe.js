@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const FRAME_TIMEOUT_MS = 20_000;
+const UPGRADE_TIMEOUT_MS = 300_000;
+const UPGRADE = Boolean(process.env.PYH_DESKTOP_PROBE_UPGRADE); // also: move to the newer harness the index offers
 const SETTLE_MS = 2500;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -36,6 +38,27 @@ const IN_PAGE = `(async () => {
     const res = await fetch('/api/html/export?path=' + encodeURIComponent('/' + out.html) + '&format=pdf');
     const body = await res.arrayBuffer();
     out.export = { status: res.status, type: res.headers.get('content-type'), bytes: body.byteLength, ms: Math.round(performance.now() - started) };
+  }
+  if (${UPGRADE}) {
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    out.upgrade = { before: await (await fetch('/api/market/harness?refresh=true')).json() };
+    if (out.upgrade.before.latest) {
+      const res = await fetch('/api/market/harness/upgrade', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+      out.upgrade.status = res.status;
+      out.upgrade.result = await res.json();
+      const deadline = Date.now() + ${UPGRADE_TIMEOUT_MS};
+      while (res.ok && Date.now() < deadline) { // the next generation runs the new version
+        await pause(1000);
+        try {
+          const health = await (await fetch('/api/health')).json();
+          if (health.generation > out.health.generation) {
+            out.upgrade.generation = health.generation;
+            out.upgrade.after = await (await fetch('/api/market/harness')).json();
+            break;
+          }
+        } catch { /* restarting */ }
+      }
+    }
   }
   return out;
 })()`;
