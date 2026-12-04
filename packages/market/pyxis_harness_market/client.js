@@ -14,6 +14,7 @@ window.__PyhModules__.load({
         emptyTitle: "还没有市场源", emptyText: "市场源是一个包索引（例如团队内部的 pypiserver）。添加之后，这里会列出它提供的插件。", addSource: "添加市场源",
         noPluginsTitle: "市场源里还没有插件", noPluginsText: "带有 pyxis_harness.bundles 入口点的包会出现在这里。", noMatchTitle: "没有匹配的插件", noMatchText: "换个关键词，或切换筛选条件。", upToDateTitle: "全部已是最新", upToDateText: "已安装的插件没有可用的更新。", noneInstalledTitle: "还没有从市场安装插件", noneInstalledText: "在「全部」里挑一个试试。",
         sourceFailed: (n, e) => `市场源「${n}」读取失败：${e}`, sourceProblems: (n, c) => `市场源「${n}」有 ${c} 个包读取失败`,
+        harnessUpdate: (from, to) => `PyxisHarness ${from} 有新版本 ${to}：升级先构建新环境并试启动，通过后重启；失败则保持现状`, harnessUnknown: (from, why) => `PyxisHarness ${from}：没能查到新版本（${why}）`, harnessUpgrade: "升级",
         restartScheduled: (n) => `${n} 已保存，等待空闲后重启生效`, savedRestartRequired: (n) => `${n} 已保存，下次启动生效`, failed: "操作没有完成",
         close: "关闭", about: "介绍", version: "版本", installVersion: "安装此版本", status: "状态", notInstalled: "未安装", installedAs: (v, s) => `已安装 ${v}${s ? `（${s}）` : ""}`,
         bundle: "Bundle", source: "来源", requires: "依赖", python: "Python", license: "许可证", keywords: "关键词", homepage: "主页", author: "作者", noDeps: "没有额外依赖",
@@ -32,6 +33,7 @@ window.__PyhModules__.load({
         emptyTitle: "No market sources yet", emptyText: "A market source is a package index, such as your team's pypiserver. Once added, the plugins it serves are listed here.", addSource: "Add a source",
         noPluginsTitle: "No plugins in these sources", noPluginsText: "Packages with a pyxis_harness.bundles entry point show up here.", noMatchTitle: "No matching plugins", noMatchText: "Try other words, or change the filter.", upToDateTitle: "Everything is up to date", upToDateText: "No updates for the installed plugins.", noneInstalledTitle: "Nothing installed from the market yet", noneInstalledText: "Pick one under All.",
         sourceFailed: (n, e) => `Source "${n}" could not be read: ${e}`, sourceProblems: (n, c) => `Source "${n}": ${c} package(s) could not be read`,
+        harnessUpdate: (from, to) => `PyxisHarness ${from} has a newer version, ${to}: the upgrade builds the new environment and boots it first, then restarts; a failure leaves everything as it is`, harnessUnknown: (from, why) => `PyxisHarness ${from}: the newer versions could not be looked up (${why})`, harnessUpgrade: "Upgrade",
         restartScheduled: (n) => `${n} saved; restarting once idle`, savedRestartRequired: (n) => `${n} saved; applies on the next start`, failed: "The operation did not complete",
         close: "Close", about: "About", version: "Version", installVersion: "Install this version", status: "Status", notInstalled: "Not installed", installedAs: (v, s) => `Installed ${v}${s ? ` (${s})` : ""}`,
         bundle: "Bundle", source: "Source", requires: "Requires", python: "Python", license: "License", keywords: "Keywords", homepage: "Homepage", author: "Author", noDeps: "No extra dependencies",
@@ -71,6 +73,10 @@ window.__PyhModules__.load({
           .mkBar .spacer { flex: 1; }
           .mkBar .stat { font-size: 12px; color: var(--label-tertiary); white-space: nowrap; }
           .mkPicker { height: 36px; padding: 0 30px 0 12px; border: none; border-radius: var(--r-md); background: var(--selector); color: var(--label-primary); font-size: 13px; appearance: none; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 16px) 16px, calc(100% - 11px) 16px; background-size: 5px 5px; background-repeat: no-repeat; }
+          .mkRelease { display: flex; align-items: center; gap: 8px; margin: 0 auto 12px; padding: 8px 12px; border-radius: var(--r-md); font-size: 12.5px; line-height: 18px; color: var(--label-secondary); background: color-mix(in srgb, var(--info) 10%, transparent); }
+          .mkRelease[data-kind="warn"] { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+          .mkRelease[hidden] { display: none; }
+          .mkRelease .ico { width: 14px; height: 14px; flex: none; }
           .mkWarn { display: flex; align-items: flex-start; gap: 8px; margin: 0 auto 10px; padding: 9px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--label-secondary); font-size: 12.5px; line-height: 18px; }
           .mkWarn .ico { color: var(--warn); margin-top: 1px; }
           .mkWarn span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -165,14 +171,28 @@ window.__PyhModules__.load({
         function page(el) {
           const root = h("div", { class: "mkPage" }); el.replaceChildren(root);
           let alive = true;
-          const st = { catalog: null, loading: true, query: "", tab: "all", source: "", busy: null };
+          const st = { catalog: null, loading: true, query: "", tab: "all", source: "", busy: null, release: null, upgrading: false };
           const listeners = new Set();  // open dialogs redraw with the page
           const changed = () => { draw(); for (const fn of listeners) fn(); };
           const fail = (err) => showError(err && err.message ? err.message : String(err));
           const plugins = () => (st.catalog ? st.catalog.plugins : []);
           const sources = () => (st.catalog ? st.catalog.sources : []);
 
+          async function loadRelease(refresh) {  // the harness's own version; the page works without it
+            try { const found = await call("/harness" + (refresh ? "?refresh=true" : "")); if (alive) st.release = found; }
+            catch { if (alive) st.release = null; }
+            changed();
+          }
+          async function upgradeHarness() {
+            if (!(await confirmRestart())) return;
+            st.upgrading = true; changed();
+            try { saved(await call("/harness/upgrade", { method: "POST", body: "{}" }), "PyxisHarness"); }
+            catch (err) { st.upgrading = false; changed(); fail(err); return; }
+            st.upgrading = false; changed();
+            await reload(40); loadRelease(true);
+          }
           async function load(refresh) {
+            loadRelease(refresh);
             st.loading = true; changed();
             try { const data = await call(refresh ? "?refresh=true" : ""); if (alive) st.catalog = data; }
             catch (err) { if (alive) fail(err); }
@@ -329,9 +349,11 @@ window.__PyhModules__.load({
           const picker = h("select", { class: "mkPicker", onChange: (e) => { st.source = e.target.value; drawBody(); } });
           const stat = h("span", { class: "stat" });
           const body = h("div", null);
+          const release = h("div", { class: "mkRelease", hidden: true });
           root.replaceChildren(
             h("div", { class: "pageHead" }, h("div", null, h("h1", { class: "pageTitle" }, t.entry), h("p", { class: "pageIntro" }, t.intro)),
               h("div", { class: "headTools" }, h("button", { type: "button", class: "btn outline sm", onClick: openOther }, ico("plus"), t.other), sourcesButton, h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: () => load(true) }, ico("refresh")))),
+            release,
             h("div", { class: "mkBar" }, h("div", { class: "mkSearch" }, ico("search"), search), tabs, picker, h("span", { class: "spacer" }), stat),
             body);
 
@@ -374,8 +396,19 @@ window.__PyhModules__.load({
             }
             body.replaceChildren(...parts);
           }
+          function drawRelease() {  // shown when the index offers a newer harness, or could not be read
+            const r = st.release;
+            release.hidden = !r || (!r.latest && !r.error);
+            if (release.hidden) return;
+            release.dataset.kind = r.latest ? "info" : "warn";
+            release.replaceChildren(ico(r.latest ? "arrow-up" : "alert"),
+              h("span", { title: r.index }, r.latest ? t.harnessUpdate(r.current, r.latest) : t.harnessUnknown(r.current, r.error)),
+              h("span", { class: "spacer" }),
+              r.latest ? h("button", { type: "button", class: "btn primary sm", disabled: st.upgrading || Boolean(st.busy), onClick: upgradeHarness }, st.upgrading ? ico("spinner", "ico spin") : null, st.upgrading ? t.working : t.harnessUpgrade) : null);
+          }
           function draw() {
             if (!alive) return;
+            drawRelease();
             const all = plugins(), count = { all: all.length, installed: all.filter((p) => p.installed).length, updates: all.filter((p) => p.update).length };
             sourcesButton.replaceChildren(ico("database"), t.manageSources, h("span", { class: "n" }, String(sources().length)));
             tabs.replaceChildren(...[["all", t.all], ["installed", t.installedTab], ["updates", t.updatesTab]].map(([id, label]) => h("button", { type: "button", role: "tab", "aria-pressed": String(st.tab === id), onClick: () => { st.tab = id; draw(); } }, label, h("span", { class: "n" }, String(count[id])))));

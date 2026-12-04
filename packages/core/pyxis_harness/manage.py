@@ -4,10 +4,13 @@ import asyncio
 import contextlib
 import os
 import re
+import sys
 from collections.abc import AsyncGenerator
 from importlib import metadata
 from pathlib import Path
 from typing import Any
+
+from packaging.version import InvalidVersion, Version
 
 from pyxis_harness_launcher import Project, environment, normalize, read_project, write_project
 
@@ -147,6 +150,52 @@ async def install_bundle(
         except BaseException:
             txn.rollback()
             raise
+
+
+LAUNCHER_CLI = "pyxis_harness_launcher.cli"  # `python -m`: the launcher's commands, in the profile's environment
+UPGRADE_ERROR_CHARS = 4000
+
+
+async def upgrade(profile: Profile, version: str | None = None) -> dict[str, Any]:
+    """
+    Move the profile to another version of the harness: the launcher's ``pyh upgrade``, in a process of its own.
+
+    | step of the launcher                                   | failure                                  |
+    |--------------------------------------------------------|------------------------------------------|
+    | declare the harness at ``version`` (default: its own)  |                                          |
+    | lock, build the new environment                        | rejected; the profile stays as it is     |
+    | preflight in the new environment                       | rejected; the profile stays as it is     |
+    | signal the running supervisor                          |                                          |
+
+    | ``application`` | meaning                                                              |
+    |-----------------|----------------------------------------------------------------------|
+    | ``saved``       | the next generation runs the version; ``change``: from → to          |
+    | ``rejected``    | ``stage`` is ``upgrade``; ``error``: what the launcher printed       |
+    """
+    if version is not None:
+        try:
+            version = str(Version(version))
+        except InvalidVersion:
+            return {"application": "rejected", "stage": "upgrade", "error": f"{version!r} is not a version"}
+    command = [sys.executable, "-m", LAUNCHER_CLI, "--home", str(profile.home), "upgrade", "--profile", profile.name]
+    async with _process_lock:
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            *(["--to", version] if version else []),
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        out, err = await process.communicate()
+    if process.returncode != 0:
+        error = err.decode("utf-8", "replace").strip()[-UPGRADE_ERROR_CHARS:]
+        return {
+            "application": "rejected",
+            "stage": "upgrade",
+            "error": error or f"pyh upgrade exited {process.returncode}",
+        }
+    lines = out.decode("utf-8", "replace").strip().splitlines()
+    return {"application": "saved", "change": lines[-1] if lines else ""}
 
 
 NO_BUNDLE = f"{{dist}} declares no `{BUNDLE_GROUP}` entry point; a bundle must say how it is mounted"

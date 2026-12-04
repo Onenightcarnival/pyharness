@@ -350,6 +350,13 @@ CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 | 从目录安装 | `install_bundle` 先检查；有未通过的项即拒绝，不进入事务。CLI（另把发现按原样打印到 stderr）、`POST /api/plugins/install`、`plugin_manager` 工具都经过它 |
 | 不检查的安装 | 源码包、wheel；按包名安装（市场、PyPI） |
 
+`upgrade(profile, version=None)`：把 profile 移到 harness 的另一个版本。在独立进程里运行启动器的 `pyh upgrade`（声明、锁定、构建新环境、预检、通知 supervisor）。
+
+| `application` | 含义 |
+|---|---|
+| `saved` | 下一代运行该版本；`change`：从哪个版本到哪个版本 |
+| `rejected` | `stage` 为 `upgrade`；`error`：启动器给出的原因；profile 不变 |
+
 `rejection(result)`：被拒绝的原因合成一段文字，`error`，或预检中各条失败（每行一条）；API 把它作为 422 的 `detail`。
 
 last-known-good 与快照是同一组文件：启动失败时 supervisor 恢复的包括 harness 的版本与装进 profile 的包。

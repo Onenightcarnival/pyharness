@@ -1,16 +1,19 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 from importlib import metadata
 from pathlib import Path
 from typing import Any, ClassVar
 
+import httpx
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.version import Version
 
-from pyxis_harness import Service, manage
-from pyxis_harness_launcher import normalize, read_project
+import pyxis_harness
+from pyxis_harness import Service, manage, package_toml
+from pyxis_harness_launcher import KERNEL, normalize, read_project
 
 from .cache import WheelCache
 from .config import Config, Source
@@ -18,6 +21,7 @@ from .index import LIMITS, Index, MarketError, describe_wheel, latest_wheels
 from .routes import build_router
 
 ENTRY = "market"  # id of this plugin's entry: where the sources are saved
+RELEASE: dict[str, Any] = package_toml(__file__)["release"]
 LISTED = (  # of describe_wheel: what a listing carries
     "name",
     "summary",
@@ -46,6 +50,7 @@ class MarketService(Service):
         self.transport: Any = None  # httpx transport override (tests)
         self._listings: dict[str, tuple[float, dict[str, Any]]] = {}  # source name -> (read at, listing)
         self._unhashed: dict[str, dict[str, Any]] = {}  # URL of a wheel whose link states no SHA-256 -> describe_wheel
+        self._release: tuple[float, dict[str, Any]] | None = None  # (read at, release())
         self.wheels = WheelCache(None, DESCRIBED, LIMITS["CACHE_ENTRIES"])
 
     async def start(self) -> None:
@@ -94,6 +99,55 @@ class MarketService(Service):
             if have is not None and req.specifier and not req.specifier.contains(have, prereleases=True):
                 out.append(f"{raw}: the harness has {have}")
         return out
+
+    # ------------------------------------------------------------------ the harness's own releases
+    def release_index(self) -> str:
+        """The index uv installs the harness from: ``UV_DEFAULT_INDEX``, then ``UV_INDEX_URL``, else PyPI."""
+        return os.environ.get("UV_DEFAULT_INDEX") or os.environ.get("UV_INDEX_URL") or RELEASE["INDEX"]
+
+    async def release(self, *, refresh: bool = False) -> dict[str, Any]:
+        """
+        The running harness and the newest version its index offers; kept for ``TTL`` seconds.
+
+        | key       | value                                                  |
+        |-----------|--------------------------------------------------------|
+        | `current` | version of this harness                                |
+        | `latest`  | the newest version to move up to; ``None``: there is none |
+        | `index`   | :meth:`release_index`                                  |
+        | `error`   | why the index could not be read                        |
+
+        A release moves up to releases only; a pre-release to any newer version.
+        """
+        now = time.monotonic()
+        if self._release is not None and not refresh and now - self._release[0] < LIMITS["TTL"]:
+            return self._release[1]
+        current = Version(pyxis_harness.__version__)
+        index = Index("harness", self.release_index(), transport=self.transport)
+        found: dict[str, Any] = {"current": str(current), "latest": None, "index": index.url}
+        try:
+            async with index.client() as client:
+                files = await index.files(client, KERNEL)
+        except httpx.HTTPError as exc:
+            found["error"] = f"{index.url} is not reachable: {type(exc).__name__}: {exc}"
+        else:
+            newer = [
+                v for v, _ in latest_wheels(files) if v > current and (current.is_prerelease or not v.is_prerelease)
+            ]
+            found["latest"] = str(newer[0]) if newer else None
+        self._release = (now, found)
+        return found
+
+    async def upgrade(self, version: str | None = None) -> dict[str, Any]:
+        """Move the profile to ``version`` of the harness (:func:`manage.upgrade`); default: the newest of the index."""
+        profile = self._profile()
+        if profile is None:
+            raise MarketError("no profile: the harness is not upgraded from here")
+        target = version or (await self.release(refresh=True))["latest"]
+        if target is None:
+            raise MarketError("the harness is at the newest version its index offers")
+        result = await manage.upgrade(profile, target)
+        self._release = None
+        return {**result, "version": target}
 
     # ------------------------------------------------------------------ sources
     def source(self, name: str) -> Source:

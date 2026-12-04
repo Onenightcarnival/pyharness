@@ -7,3 +7,7 @@ MAX_DESCRIPTION = 20000     # characters of a wheel's readme kept for the plugin
 CONCURRENCY = 8         # project pages and wheels read at once
 TTL = 300.0             # seconds a source's listing is kept
 CACHE_ENTRIES = 2000    # wheels whose description is kept in the profile's data directory
+
+# The harness's own releases.
+[release]
+INDEX = "https://pypi.org/simple/"  # read when uv is not told a default index

@@ -135,6 +135,45 @@ async def test_an_index_hosts_what_it_answers_itself(tmp_path):
             await Index("big", "http://i/big/", transport=httpx.MockTransport(handler)).projects(http)
 
 
+async def test_the_newest_harness_of_the_index_is_offered(home, monkeypatch):
+    import pyxis_harness  # noqa: PLC0415 - the version the test sets
+
+    offered = ["0.9.0", "1.0.0rc1", "1.0.0", "1.1.0.dev3"]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path != "/simple/pyxis-harness/":
+            return httpx.Response(404)
+        links = "".join(
+            f'<a href="f/pyxis_harness-{v}-py3-none-any.whl">pyxis_harness-{v}-py3-none-any.whl</a>' for v in offered
+        )
+        return httpx.Response(200, text=f"<html><body>{links}</body></html>")
+
+    monkeypatch.setenv("UV_DEFAULT_INDEX", "http://i/simple")
+    profile = Profile.init("web", home=str(home))
+    async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
+        service = h.get("market")
+        service.transport = httpx.MockTransport(handler)
+        # A release moves up to releases; a pre-release to any newer version.
+        for current, latest in (
+            ("0.9.0", "1.0.0"),
+            ("1.0.0", None),
+            ("1.0.0rc1", "1.1.0.dev3"),
+            ("0.9.0.dev1", "1.1.0.dev3"),
+        ):
+            monkeypatch.setattr(pyxis_harness, "__version__", current)
+            found = (await c.get("/api/market/harness", params={"refresh": "true"})).json()
+            assert found == {"current": current, "latest": latest, "index": "http://i/simple/"}
+        assert (await c.get("/api/market/harness")).json()["latest"] == "1.1.0.dev3"  # kept
+        monkeypatch.setattr(pyxis_harness, "__version__", "1.0.0")
+        r = await c.post("/api/market/harness/upgrade", json={})
+        assert r.status_code == 422 and "newest version" in r.json()["detail"]
+        r = await c.post("/api/market/harness/upgrade", json={"version": "not a version"})
+        assert r.status_code == 422 and "is not a version" in r.json()["detail"]
+        service.transport = httpx.MockTransport(lambda request: (_ for _ in ()).throw(httpx.ConnectError("down")))
+        found = (await c.get("/api/market/harness", params={"refresh": "true"})).json()
+        assert found["latest"] is None and "not reachable" in found["error"]
+
+
 async def test_a_wheel_is_read_once_across_generations(home, tmp_path):
     payload = wheel(tmp_path, "pyh-x", "1.0", bundle="x").read_bytes()
     plain = wheel(tmp_path, "plain-lib", "1.0").read_bytes()

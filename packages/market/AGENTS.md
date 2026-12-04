@@ -1,6 +1,6 @@
 # pyxis-harness-market
 
-插件市场：把包索引当作市场源，列出其中的插件，与 profile 比较，从它安装与更新。
+插件市场：把包索引当作市场源，列出其中的插件，与 profile 比较，从它安装与更新；harness 自身的新版本也在这里查看与升级。
 
 | 项 | 值 |
 |---|---|
@@ -17,7 +17,7 @@
 | `config.py` | 插件配置：市场源 |
 | `index.py` | 简单索引（PEP 503）的读取：项目、文件、wheel 的自述 |
 | `cache.py` | wheel 自述的缓存：按 SHA-256，存在 profile 的数据目录 |
-| `service.py` | `MarketService`：目录、与 profile 的比较、安装 |
+| `service.py` | `MarketService`：目录、与 profile 的比较、安装；harness 自身的版本与升级 |
 | `routes.py` | HTTP 路由 |
 | `client.js` | 浏览器模块：左侧栏「插件市场」 |
 | `config.toml` | 上限：超时、项目数、wheel 大小、并发、列表保留时间 |
@@ -106,6 +106,20 @@ wheel 的自述（`cache.py`）：
 | 解析 | 先用缓存，缺文件时联网 |
 | 更新 | 同一操作：写入新版本 |
 
+## harness 自身的版本
+
+harness 与插件一样是 profile 环境里的包：升级由 uv 完成，不替换启动它的程序（命令行的 `pyh`、桌面壳）。
+
+| 项 | 契约 |
+|---|---|
+| 当前版本 | `pyxis_harness.__version__` |
+| 索引 | uv 安装 harness 所用的那个：`UV_DEFAULT_INDEX`，其次 `UV_INDEX_URL`，否则 `config.toml` 的 `release.INDEX`（PyPI） |
+| 最新版本 | 索引上 `pyxis-harness` 的 wheel 中比当前新的最高版本；正式版只升到正式版，预发布版升到任何更新的版本 |
+| 结果的保留 | `TTL` 秒；`refresh` 重读 |
+| 索引读不到 | `latest` 为空，`error` 说明原因 |
+| 升级 | `pyxis_harness.manage.upgrade`：启动器的 `pyh upgrade`（声明新版本、锁定、构建新环境、预检；失败则 profile 不变），成功后重启 |
+| 页面 | 有新版本或索引读不到时，页面顶部显示一条提示；有新版本时带「升级」按钮 |
+
 ## 页面（`client.js`）
 
 | 区域 | 内容 |
@@ -129,6 +143,8 @@ wheel 的自述（`cache.py`）：
 | GET | `` | — | 目录：`{"sources", "plugins"}`；`?refresh=true` 重读索引 |
 | PUT | `/sources` | `{"sources": [{"name", "url"}]}` | 替换市场源；返回重读后的目录；非法为 422 |
 | POST | `/install` | `{"source", "name", "version"?}` | 安装或更新；被拒绝为 422；成功后 `restart-scheduled`（受管理）或 `saved-restart-required` |
+| GET | `/harness` | — | `{"current", "latest", "index", "error"?}`；`?refresh=true` 重读索引 |
+| POST | `/harness/upgrade` | `{"version"?}` | 升级 harness，缺省为 `latest`；被拒绝为 422；成功后同上，另带 `change`、`version` |
 
 ## agent
 

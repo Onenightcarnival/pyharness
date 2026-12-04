@@ -101,6 +101,8 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 | GET | `/market` | — | 市场源与其中的插件，各自与 profile 比较；`?refresh=true` 重读索引 |
 | PUT | `/market/sources` | `{"sources": [{"name", "url"}]}` | 替换市场源 |
 | POST | `/market/install` | `{"source", "name", "version"?}` | 从市场源安装或更新；预检失败 422 |
+| GET | `/market/harness` | — | harness 的当前版本与索引上的最新版本；`?refresh=true` 重读索引 |
+| POST | `/market/harness/upgrade` | `{"version"?}` | 升级 harness：先构建新环境并预检，通过后重启；失败 422，profile 不变 |
 | GET / PUT | `/web-tools/settings` | `{"agent_tools"?, "search"?, "fetch"?, "search_provider"?, "search_base_url"?, "base_url"?, "max_results"?, "max_uses"?, "api_key"?}` | 网页搜索与获取：`agent_tools`（agent 是否拥有 `web_search` 与 `web_fetch`）立即注册或注销两个工具，下一轮生效，不重启；提供方、地址、数量与密钥立即生效；`search`、`fetch`（单个工具是否存在）写入后请求重启；设置写入 profile 补丁，密钥存入凭据文件，应答只带其状态；应答的 `application` 为 `applied` 或 `restart` |
 | GET | `/workspaces` | | 默认与最近工作区 |
 | POST | `/workspaces` | `{"path"}` | 校验并记住工作区 |

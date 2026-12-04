@@ -61,8 +61,8 @@ def cmd_run(profile: ProfileDir, args: argparse.Namespace, argv: list[str]) -> i
         if code != 0:
             return code
     declared = read_project(profile).kernel()
-    if declared not in (KERNEL, f"{KERNEL}=={launcher_version()}"):
-        print(f"profile {profile.name!r} runs {declared}; this launcher is {launcher_version()}: `pyh upgrade`")
+    if declared not in (KERNEL, f"{KERNEL}=={launcher_version()}"):  # behind the launcher, or upgraded past it
+        print(f"profile {profile.name!r} runs {declared}; this launcher is {launcher_version()}")
     os.environ.setdefault("PYH_CWD", str(Path.cwd()))
     if args.log_level:
         os.environ["PYH_LOG_LEVEL"] = args.log_level
