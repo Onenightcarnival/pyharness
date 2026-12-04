@@ -43,15 +43,28 @@ const IN_PAGE = `(async () => {
   return out;
 })()`;
 
-/** Run the checks in `win`, write `probe.json` and `window.png` into `dir`. */
+/**
+ * A picture of the window as `file`: `true`, or why there is none.
+ * Without a lit display (a locked screen, a machine without one) the window is not drawn; the checks do not need it.
+ */
+async function picture(win, file) {
+  try {
+    fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG());
+    return true;
+  } catch (error) {
+    return String(error && error.message ? error.message : error);
+  }
+}
+
+/** Run the checks in `win`; write `probe.json`, `ui.png` and `previews.png` into `dir`. */
 async function run(win, origin, dir) {
   const report = { ok: false, origin, electron: process.versions.electron, chrome: process.versions.chrome };
   try {
     await sleep(SETTLE_MS); // client modules load after the page
-    fs.writeFileSync(path.join(dir, 'ui.png'), (await win.webContents.capturePage()).toPNG());
+    report.pictures = { ui: await picture(win, path.join(dir, 'ui.png')) };
     report.page = await win.webContents.executeJavaScript(IN_PAGE);
     await sleep(SETTLE_MS); // the PDF viewer paints after its frame loads
-    fs.writeFileSync(path.join(dir, 'previews.png'), (await win.webContents.capturePage()).toPNG());
+    report.pictures.previews = await picture(win, path.join(dir, 'previews.png'));
     report.update = await require('./update').latest().catch((error) => ({ error: String(error.message || error) }));
     report.ok = true;
   } catch (error) {
