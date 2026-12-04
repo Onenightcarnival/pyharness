@@ -25,3 +25,8 @@ patch = [{ id = "agent-loop", merge = true, config = { default_preset = "creator
 [profile.TEMPLATES.empty]
 title = "Empty"
 bundles = []
+
+# checks.LIMITS
+[checks.LIMITS]
+TIMEOUT = 120.0        # seconds one check may take
+FINDINGS_CHARS = 6000  # characters of one check's findings in a report

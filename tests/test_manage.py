@@ -12,6 +12,7 @@ from textwrap import dedent
 import pytest
 
 from pyxis_harness import Harness, Profile, manage
+from pyxis_harness.checks import check
 from pyxis_harness.preflight import run_preflight
 from pyxis_harness_launcher import environment, read_project
 from pyxis_harness_plugin_manager import harness_line
@@ -58,6 +59,41 @@ async def test_install_preflight_boot_and_uninstall(profile, example_bundle, tmp
     assert removed["application"] == "saved"
     assert profile.bundles() == ["base"]
     assert not any(d.name == "pyxis-harness-audit" for d in profile.package_distributions())
+
+
+async def test_sources_with_findings_are_not_installed(profile, example_bundle, tmp_path, monkeypatch):
+    monkeypatch.setenv("FORCE_COLOR", "1")  # the findings are plain text whatever the process is told
+    flawed = tmp_path / "flawed-audit"
+    shutil.copytree(example_bundle, flawed)
+    (flawed / "pyxis_harness_audit" / "size.py").write_text(
+        "import os\n\n\ndef size(text: str) -> int:\n    return text.missing()\n", encoding="utf-8"
+    )
+    before = profile.read_state()
+    result = await manage.install_bundle(profile, flawed)
+    assert (result["application"], result["stage"]) == ("rejected", "checks"), result
+    assert [e["stage"] for e in result["errors"]] == ["lint", "types"]  # the format is fine
+    assert "F401" in result["errors"][0]["error"] and "size.py:5" in result["errors"][1]["error"]
+    assert manage.rejection(result).startswith("rejected at checks\nlint: ") and "\x1b" not in manage.rejection(result)
+    assert profile.read_state() == before
+
+
+async def test_a_plugin_inside_another_project_is_checked_by_itself(example_bundle, tmp_path):
+    outer = tmp_path / "outer"
+    shutil.copytree(example_bundle, outer / "plugins" / "audit")
+    (outer / "pyproject.toml").write_text(
+        '[project]\nname = "outer"\nversion = "0"\n\n[tool.ty]\n\n[tool.ruff]\nline-length = 20\n\n'
+        '[tool.ruff.lint]\nselect = ["ALL"]\n',
+        encoding="utf-8",
+    )
+    (outer / "outer.py").write_text("import os\n\nx: int = ''\n", encoding="utf-8")
+    # Neither the outer project's settings nor its sources take part.
+    assert await check(outer / "plugins" / "audit") == {
+        "ok": True,
+        "format": {"ok": True},
+        "lint": {"ok": True},
+        "types": {"ok": True},
+    }
+    assert not (await check(outer))["ok"]
 
 
 async def test_broken_bundle_is_rejected_and_rolled_back(profile, example_bundle, tmp_path):

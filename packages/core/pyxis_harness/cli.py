@@ -97,6 +97,8 @@ def cmd_plugin(args: argparse.Namespace) -> int:
     else:  # pragma: no cover
         raise SystemExit(f"unknown action {action}")
     _print(result)
+    if result.get("stage") == "checks":  # the findings as the tools print them
+        print(manage.rejection(result), file=sys.stderr)
     if result.get("application") == "saved":
         if signal_restart(profile):
             print("restart signalled to the running supervisor", file=sys.stderr)

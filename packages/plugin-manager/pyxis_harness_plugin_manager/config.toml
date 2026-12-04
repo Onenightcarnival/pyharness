@@ -1,3 +1,0 @@
-[checks]
-TIMEOUT = 120.0        # seconds one check may take
-FINDINGS_CHARS = 6000  # characters of one check's findings given to the model

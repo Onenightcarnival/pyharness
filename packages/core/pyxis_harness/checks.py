@@ -3,16 +3,16 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
-from pyxis_harness import package_toml
+from .resources import package_toml
 
-LIMITS: dict[str, Any] = package_toml(__file__)["checks"]
+LIMITS: dict[str, Any] = package_toml(__file__)["checks"]["LIMITS"]
 
 RUFF = (sys.executable, "-m", "ruff")
 TY = (sys.executable, "-m", "ty")
-# Run in the plugin's directory, whose pyproject.toml configures them; ty resolves imports in the harness environment.
 CHECKS: dict[str, tuple[str, ...]] = {
     "format": (*RUFF, "format", "--no-cache", "--check", "--quiet", "."),
     "lint": (*RUFF, "check", "--no-cache", "--quiet", "--output-format", "concise", "."),
@@ -22,6 +22,28 @@ FIXES: tuple[tuple[str, ...], ...] = (
     (*RUFF, "check", "--no-cache", "--quiet", "--fix", "--exit-zero", "."),
     (*RUFF, "format", "--no-cache", "--quiet", "."),
 )
+COLOR = ("FORCE_COLOR", "CLICOLOR_FORCE")  # variables that make a tool print terminal colors into its findings
+# Settings files a plugin brings, and what a tool is told when the plugin brings none: without it the tool takes
+# the settings, and ty the sources, of a project the directory lies in.
+SETTINGS: dict[str, tuple[str, ...]] = {"ruff": ("ruff.toml", ".ruff.toml"), "ty": ("ty.toml",)}
+DEFAULTS: dict[str, tuple[str, ...]] = {
+    "ruff": ("--isolated",),
+    "ty": ("--config-file", str(Path(__file__).with_name("ty.toml"))),
+}
+
+
+def _own(directory: Path) -> set[str]:
+    """The tools the plugin brings settings for: a settings file, or its table in ``pyproject.toml``."""
+    try:
+        tables = tomllib.loads((directory / "pyproject.toml").read_text(encoding="utf-8")).get("tool") or {}
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        tables = {}
+    return {tool for tool, files in SETTINGS.items() if tool in tables or any((directory / f).exists() for f in files)}
+
+
+def _command(command: tuple[str, ...], own: set[str]) -> tuple[str, ...]:
+    tool = command[2]
+    return command if tool in own else (*command, *DEFAULTS[tool])
 
 
 async def _run(command: tuple[str, ...], directory: Path) -> tuple[bool, str]:
@@ -32,7 +54,7 @@ async def _run(command: tuple[str, ...], directory: Path) -> tuple[bool, str]:
         stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
-        env={**os.environ, "NO_COLOR": "1"},
+        env={**{k: v for k, v in os.environ.items() if k not in COLOR}, "NO_COLOR": "1"},
     )
     try:
         output, _ = await asyncio.wait_for(process.communicate(), LIMITS["TIMEOUT"])
@@ -53,13 +75,21 @@ async def check(directory: Path, *, fix: bool = False) -> dict[str, Any]:
     | `format`, `lint`, `types` | `{"ok"}`; with `findings` (up to ``FINDINGS_CHARS``) when it failed |
 
     ``fix``: the sources are formatted and the lint findings with a safe fix are fixed first.
+
+    | settings of a tool                                              | used                    |
+    |-----------------------------------------------------------------|-------------------------|
+    | in the directory: its table in ``pyproject.toml``, or its file  | those                   |
+    | none in the directory                                           | the tool's defaults     |
+
+    The sources checked are those of the directory, whatever project it lies in.
     """
+    own = _own(directory)
     if fix:
         for command in FIXES:
-            await _run(command, directory)
+            await _run(_command(command, own), directory)
     report: dict[str, Any] = {}
     for name, command in CHECKS.items():
-        passed, output = await _run(command, directory)
+        passed, output = await _run(_command(command, own), directory)
         report[name] = {"ok": passed}
         if not passed:
             more = len(output) - LIMITS["FINDINGS_CHARS"]
@@ -67,3 +97,8 @@ async def check(directory: Path, *, fix: bool = False) -> dict[str, Any]:
                 f"\n… ({more} more characters)" if more > 0 else ""
             )
     return {"ok": all(part["ok"] for part in report.values()), **report}
+
+
+def failures(report: dict[str, Any]) -> list[dict[str, str]]:
+    """The checks of a report that did not pass: ``{"stage": <check>, "error": <findings>}`` each."""
+    return [{"stage": name, "error": report[name]["findings"]} for name in CHECKS if not report[name]["ok"]]

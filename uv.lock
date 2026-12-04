@@ -2047,6 +2047,8 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyxis-harness-launcher" },
     { name = "pyyaml" },
+    { name = "ruff" },
+    { name = "ty" },
 ]
 
 [package.metadata]
@@ -2055,6 +2057,8 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyyaml", specifier = "==6.0.3" },
+    { name = "ruff", specifier = "==0.17.3" },
+    { name = "ty", specifier = "==1.1.0" },
 ]
 
 [[package]]
@@ -2427,8 +2431,6 @@ dependencies = [
     { name = "langchain" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-tools" },
-    { name = "ruff" },
-    { name = "ty" },
 ]
 
 [package.metadata]
@@ -2436,8 +2438,6 @@ requires-dist = [
     { name = "langchain", specifier = "==1.4.7" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
-    { name = "ruff", specifier = "==0.17.3" },
-    { name = "ty", specifier = "==1.1.0" },
 ]
 
 [[package]]

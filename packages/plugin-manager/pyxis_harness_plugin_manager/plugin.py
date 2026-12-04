@@ -13,8 +13,7 @@ from pydantic import BaseModel, Field
 
 import pyxis_harness
 from pyxis_harness import manage, package_prompts, package_root
-
-from .checks import check
+from pyxis_harness.checks import check
 
 PROMPTS = package_prompts(__file__)
 
@@ -246,21 +245,14 @@ def apply(ctx: Any, config: Config) -> None:
             if not target:
                 return json.dumps({"error": "install_bundle: target=<directory> required"})
             path = await resolve_path(target, session_id)
-            directory = Path(str(path))
-            report = await check(directory) if directory.is_dir() else {"ok": True}
-            if not report["ok"]:  # sources with findings are not installed
-                result = {
-                    "application": "rejected",
-                    "stage": "checks",
-                    "checks": report,
-                    "next": PROMPTS["plugin_manager"]["findings"],
-                }
-            elif manage.looks_like_path(target) or directory.exists():
+            if manage.looks_like_path(target) or Path(str(path)).exists():
                 result = finish(
                     await manage.install_bundle(profile, path, baseline=baseline),
                     f"install bundle from {target}",
                     session_id,
                 )
+                if result.get("stage") == "checks":
+                    result["next"] = PROMPTS["plugin_manager"]["findings"]
             else:
                 # A package a market source lists comes from that source; any other from the default index.
                 market, name = ctx.get("market", None), manage.requirement_name(target)

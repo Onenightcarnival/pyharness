@@ -1,0 +1,2 @@
+[environment]
+python-version = "3.12"  # the Python a plugin of this harness runs on

@@ -11,6 +11,7 @@ from typing import Any
 
 from pyxis_harness_launcher import Project, environment, normalize, read_project, write_project
 
+from .checks import check, failures
 from .config import ConfigError, find
 from .plugin import BUNDLE_GROUP
 from .preflight import run_preflight
@@ -113,12 +114,19 @@ async def install_bundle(
     baseline: list[dict[str, Any]] | None = None,
     preflight: bool = True,
 ) -> dict[str, Any]:
-    """Install a bundle from a project directory, a source archive or a wheel."""
+    """
+    Install a bundle from a project directory, a source archive or a wheel.
+
+    A directory is installed when its sources pass :func:`pyxis_harness.checks.check`; otherwise the result is
+    rejected at the stage ``checks``, with one error per failed check.
+    """
     source = Path(path).expanduser().resolve()
     if not source.exists():
         return {**REJECTED_INSTALL, "error": f"{source} does not exist"}
     if source.is_dir() and not (source / "pyproject.toml").exists() and not (source / "setup.py").exists():
         return {**REJECTED_INSTALL, "error": f"{source} has no pyproject.toml"}
+    if source.is_dir() and (found := failures(await check(source))):  # sources with findings are not installed
+        return {"application": "rejected", "stage": "checks", "errors": found}
     async with _locked(profile):
         problems = await asyncio.to_thread(environment.migrate, profile)
         if problems:

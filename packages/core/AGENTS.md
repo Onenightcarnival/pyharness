@@ -27,6 +27,8 @@
 | `credentials.py` | 按名称引用的凭据库 |
 | `resources.py` | 模块旁的 TOML 数据与提示词文件 |
 | `manage.py` | 事务式 profile 变更 |
+| `checks.py` | 插件源码的格式、lint、类型检查（ruff、ty） |
+| `ty.toml` | 不带 ty 配置的插件所用的配置：Python 3.12，其余为默认值 |
 | `preflight.py` | 预检：独立进程中试启动 |
 | `worker.py` | 一代 harness 的进程 |
 | `cli.py` | harness 的命令行 |
@@ -313,12 +315,40 @@ CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 
 | 步骤 | 失败 | `stage` |
 |---|---|---|
+| 源码检查（来源是目录时） | 格式、lint 或类型有发现；`errors` 每项一条：`{"stage": 检查名, "error": 发现}` | `checks` |
 | 构建 wheel | 构建出错 | `install` |
 | 包名 | 属于 harness 自身 | `install` |
 | 锁定 | 与 harness 的依赖一起无解 | `dependencies` |
 | 构建环境 | 某个包装不上 | `install` |
 | bundle | 分发包没有 `pyxis_harness.bundles` 入口点 | `install` |
 | 预检 | 出现新的失败 | `preflight` |
+
+## 源码检查（`checks.py`）
+
+`check(directory, fix=False)`：在插件目录里依次运行三项检查；`ruff` 与 `ty` 是本包的依赖，随 harness 装进 profile 的环境。
+
+| 检查 | 命令 | 配置 |
+|---|---|---|
+| `format` | `ruff format --check` | 插件 `pyproject.toml` 的 `[tool.ruff]`，或目录里的 `ruff.toml` |
+| `lint` | `ruff check` | `[tool.ruff.lint]`，同上 |
+| `types` | `ty check --python <harness 环境>` | `[tool.ty]`，或目录里的 `ty.toml` |
+
+| 范围 | 契约 |
+|---|---|
+| 被检查的源码 | 插件目录之内；目录位于另一个项目里时也一样 |
+| 插件自带某工具的配置 | 用它 |
+| 插件不带 | ruff 的默认值（`--isolated`）；ty 用本包的 `ty.toml`（`--config-file`）；上级目录的配置不参与 |
+| 输出 | 纯文本：进程环境里的 `FORCE_COLOR`、`CLICOLOR_FORCE` 不传给工具 |
+
+| 项 | 契约 |
+|---|---|
+| 结果 | `{"ok", "format": {"ok", "findings"?}, "lint": …, "types": …}` |
+| `fix=True` | 先 `ruff check --fix` 与 `ruff format`，再检查 |
+| `findings` | 该项的输出，至多 `FINDINGS_CHARS` 个字符 |
+| 时限 | 每项 `TIMEOUT` 秒；超时记为未通过 |
+| `failures(report)` | 未通过的各项：`{"stage", "error"}` |
+| 从目录安装 | `install_bundle` 先检查；有未通过的项即拒绝，不进入事务。CLI（另把发现按原样打印到 stderr）、`POST /api/plugins/install`、`plugin_manager` 工具都经过它 |
+| 不检查的安装 | 源码包、wheel；按包名安装（市场、PyPI） |
 
 `rejection(result)`：被拒绝的原因合成一段文字，`error`，或预检中各条失败（每行一条）；API 把它作为 422 的 `detail`。
 

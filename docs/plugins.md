@@ -24,7 +24,7 @@
 | `pyxis-harness-web-ui` | `web-ui` | `webui` | `/`：Web 界面；`register_client(path, calls=)` 登记插件的浏览器模块，`/plugins/{entry}/client.js` 与 `/plugins/{entry}/call/{method}` |
 | `pyxis-harness-terminal` | `terminal` | `terminal` | shell 工具（`bash`；Windows 上为 `pwsh`）：每次调用一个新进程，从工作区根目录或 `workdir` 开始，stdin 为空，超时则转为后台任务；`run_in_background` 参数与 `job_output` / `job_list` / `job_kill` 后台任务（输出写日志文件）；右侧栏「终端」tab 的 PTY（WebSocket `/api/terminals/{id}/ws`）与「后台任务」tab；`shell` 标签的工具在只读模式下不给 agent，shell 工具在工作区写入模式下需审批 |
 | `pyxis-harness-inspect` | `inspect` | — | `harness_inspect` 工具 |
-| `pyxis-harness-plugin-manager` | `plugin-manager` | — | `plugin_manager` 工具（含 `check`：对插件源码运行随包安装的 ruff 与 ty）；插件编写 skills（`skills: true`）；三行提示词片段（`guidance`） |
+| `pyxis-harness-plugin-manager` | `plugin-manager` | — | `plugin_manager` 工具（含 `check`：对插件源码运行内核带的 ruff 与 ty）；插件编写 skills（`skills: true`）；三行提示词片段（`guidance`） |
 | `pyxis-harness-plugin-manager` | `dev-context` | — | `pyxis-harness-dev-context`：harness 位置提示词段 |
 | `pyxis-harness-market` | `market` | `market` | 插件市场：把简单索引（如 pypiserver）当作市场源，列出其中带 bundle 的包、与 profile 比较、安装与更新；「插件市场」页；`plugin_manager` 的 `market` 动作 |
 | `pyxis-harness-html` | `html` | `html` | 工作区里的 HTML 文档：会话旁的实时预览（隔离框架，文件变化后重新加载）、选取元素交给 agent、点文字就地修改并写回源码、导出为 PDF（浏览器打印）、PNG（整页截图）、单文件 HTML；导出由本机已安装的 Chromium 系浏览器无头渲染，文档只能读到工作区内的文件与 `https:`；`html_export` 工具；预览页签的 HTML 渲染器与导出菜单 |
@@ -158,7 +158,7 @@ class MyLoop(Service):
 
 ## 第三方 bundle
 
-安装来源有三种：本地 bundle 目录（`pyh plugin install ./my-bundle`，Web 界面可用系统对话框选目录），PyPI 包（`pyh plugin install pyh-example==0.1.0`，`--index-url` 指定其他索引），或市场源（「插件市场」页：一个私有索引里的插件，见 [`pyxis-harness-market`](../packages/market/AGENTS.md)）。三种都写入 profile 的 `pyproject.toml`，由 uv 锁定并构建成 profile 的环境，先预检再重启；包必须声明 `pyxis_harness.bundles` 入口点，否则拒绝并回滚。
+安装来源有三种：本地 bundle 目录（`pyh plugin install ./my-bundle`，Web 界面可用系统对话框选目录），PyPI 包（`pyh plugin install pyh-example==0.1.0`，`--index-url` 指定其他索引），或市场源（「插件市场」页：一个私有索引里的插件，见 [`pyxis-harness-market`](../packages/market/AGENTS.md)）。三种都写入 profile 的 `pyproject.toml`，由 uv 锁定并构建成 profile 的环境，先预检再重启；包必须声明 `pyxis_harness.bundles` 入口点，否则拒绝并回滚。本地目录在安装前先过源码检查（ruff 的格式与 lint、ty 的类型，按该目录 `pyproject.toml` 里的配置）：有发现即拒绝（`stage: checks`），命令行、Web 界面、agent 的 `plugin_manager` 都一样。
 
 | 部分 | 内容 |
 |---|---|

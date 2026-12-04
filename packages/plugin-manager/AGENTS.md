@@ -13,11 +13,9 @@
 |---|---|
 | `__init__.py` | 导出 |
 | `plugin.py` | `plugin_manager` 工具、技能挂载、包的只读挂载、插件源码目录的挂载、提示词段 |
-| `checks.py` | `check`：对插件源码运行 ruff（格式、lint）与 ty（类型） |
 | `dev_context.py` | 提示词段 `dev-context` |
 | `reference.py` | 技能 `pyxis-harness-composition-reference` 的 `references/packages.md` 的渲染 |
 | `prompts.toml` | 模型可见的文本 |
-| `config.toml` | 上限：检查的时限、回给模型的发现的长度 |
 | `skills/` | 技能内容 |
 
 ## 配置（`plugin-manager`）
@@ -59,22 +57,13 @@
 
 ## 源码检查（`check`）
 
-`plugin_manager action=check target=<目录>`：在插件目录里依次运行三项检查，不需审批。`ruff` 与 `ty` 是本包的依赖，随 harness 装进 profile 的环境。
-
-| 检查 | 命令 | 配置 |
-|---|---|---|
-| `format` | `ruff format --check` | 插件 `pyproject.toml` 的 `[tool.ruff]` |
-| `lint` | `ruff check` | `[tool.ruff.lint]` |
-| `types` | `ty check --python <harness 环境>` | `[tool.ty]` |
+`plugin_manager action=check target=<目录>`：内核的 `pyxis_harness.checks.check`（格式、lint、类型），不需审批。
 
 | 项 | 契约 |
 |---|---|
 | 结果 | `{"ok", "format": {"ok", "findings"?}, "lint": …, "types": …, "then"}` |
-| `fix=true` | 先 `ruff check --fix` 与 `ruff format`，再检查 |
-| `findings` | 该项的输出，至多 `FINDINGS_CHARS` 个字符 |
-| 时限 | 每项 `TIMEOUT` 秒；超时记为未通过 |
-| 与安装的关系 | `install_bundle` 的目标是目录时先运行这三项检查；有一项未通过 → `{"application": "rejected", "stage": "checks", "checks": 结果}`，不进入安装 |
-| 不经过检查的安装 | 按包名安装（市场、PyPI）；CLI `pyh plugin install` 与 API `POST /plugins/install` |
+| `fix=true` | 先格式化并应用安全的 lint 修复，再检查 |
+| 与安装的关系 | `install_bundle` 的目标是目录时，内核先运行同样的检查；未通过的结果为 `stage: "checks"`，本工具附上 `next` |
 | 模板 | 三个模板的 `pyproject.toml` 带 `[tool.ruff]` 配置，渲染结果通过三项检查（`tests/test_creator.py`） |
 
 ## `plugin_manager` 工具

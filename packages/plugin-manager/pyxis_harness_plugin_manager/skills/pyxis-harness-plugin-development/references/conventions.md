@@ -117,7 +117,7 @@ Placeholders in prompt text are `string.Template` fields (`${limit}`; `$$` is a 
 | an install of a directory | runs the three checks first; rejected (`stage: checks`) while one of them fails |
 | `fix=true` | formats the sources and applies the lint fixes ruff marks safe, then reports what remains |
 | a suppression | on the line it covers, with its rule: `# noqa: <rule>`, `# ty: ignore[<rule>]` |
-| the settings | those of the templates; a rule is added or removed there, not on the command line |
+| the settings | those in the plugin's directory (the templates bring ruff's); a tool without settings there runs with its defaults, never with those of a project the directory lies in |
 
 ## Text
 

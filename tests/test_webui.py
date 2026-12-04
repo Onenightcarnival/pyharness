@@ -206,6 +206,12 @@ async def test_plugin_management_routes(home):
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
         r = await c.post("/api/plugins/install", json={"path": str(home / "missing")})
         assert r.status_code == 422 and "does not exist" in r.json()["detail"]
+        flawed = home / "flawed"
+        flawed.mkdir()
+        (flawed / "pyproject.toml").write_text('[project]\nname = "flawed"\nversion = "0"\n', encoding="utf-8")
+        (flawed / "flawed.py").write_text("import os\n", encoding="utf-8")
+        r = await c.post("/api/plugins/install", json={"path": str(flawed)})  # sources with findings
+        assert r.status_code == 422 and r.json()["detail"].startswith("rejected at checks\nlint: ")
         assert (await c.post("/api/restart")).status_code == 409  # unsupervised test harness
         assert (await c.post("/api/plugins/install", json={"path": "/x", "package": "y"})).status_code == 422
         assert (await c.post("/api/plugins/install", json={})).status_code == 422

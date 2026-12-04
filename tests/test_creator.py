@@ -11,6 +11,7 @@ import pytest
 
 from conftest import ROOT
 from pyxis_harness import Harness, Profile
+from pyxis_harness.checks import check
 from pyxis_harness_plugin_manager import (
     SKILLS_DIR,
     harness_line,
@@ -18,7 +19,6 @@ from pyxis_harness_plugin_manager import (
     render_template,
     template_variants,
 )
-from pyxis_harness_plugin_manager.checks import check
 from pyxis_harness_plugin_manager.reference import PACKAGES_MD, render_packages
 from testkit import scripted
 
@@ -140,11 +140,8 @@ async def test_starter_files_pass_the_checks_and_findings_are_reported(home):
     assert flawed.read_text(encoding="utf-8") == "def size(text: str) -> int:\n    return text.missing()\n"
     assert absent == {"error": "check: /plugins/absent is not a directory"}
     # Sources with a finding are not installed.
-    assert (install["application"], install["stage"], install["checks"]["types"]) == (
-        "rejected",
-        "checks",
-        fixed["types"],
-    )
+    assert (install["application"], install["stage"]) == ("rejected", "checks") and "check again" in install["next"]
+    assert install["errors"] == [{"stage": "types", "error": fixed["types"]["findings"]}]
     assert "basic" not in profile.bundles()
 
 
