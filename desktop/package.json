@@ -7,9 +7,53 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg --arm64"
   },
   "devDependencies": {
-    "electron": "44.0.0"
+    "electron": "44.0.0",
+    "electron-builder": "26.15.3"
+  },
+  "build": {
+    "appId": "io.github.onenightcarnival.pyxis-harness",
+    "productName": "PyxisHarness",
+    "electronVersion": "44.0.0",
+    "electronLanguages": [
+      "en-US",
+      "zh-CN"
+    ],
+    "files": [
+      "main.js",
+      "probe.js",
+      "splash.html"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "resources"
+    },
+    "asar": true,
+    "npmRebuild": false,
+    "extraResources": [
+      {
+        "from": "build/runtime",
+        "to": "runtime",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "identity": "-",
+      "artifactName": "PyxisHarness-${version}-mac-${arch}.${ext}"
+    }
   }
 }

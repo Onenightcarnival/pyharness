@@ -21,11 +21,51 @@ if (PROBE) {
 let backend = null;
 let stopped = false;
 
-/** The `pyh` command: `PYH_DESKTOP_PYH`, else the runtime in the app's resources, else `pyh` on PATH. */
-function pyhCommand() {
-  if (process.env.PYH_DESKTOP_PYH) return process.env.PYH_DESKTOP_PYH;
-  const shipped = path.join(process.resourcesPath, 'runtime', 'bin', process.platform === 'win32' ? 'pyh.exe' : 'pyh');
-  return fs.existsSync(shipped) ? shipped : 'pyh';
+/**
+ * The runtime the app ships, at a path that stays the same: a copy in `userData`, replaced when the app ships
+ * another one. A profile's environment and lock file name paths of the runtime; the app itself moves
+ * (out of its disk image, into /Applications, under a path macOS picks for an unsigned app).
+ * Resolves to the directory, or `null` when the app ships no runtime.
+ */
+async function installRuntime() {
+  const shipped = path.join(process.resourcesPath, 'runtime');
+  const stamp = (dir) => {
+    try {
+      return fs.readFileSync(path.join(dir, 'STAMP'), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  if (stamp(shipped) === null) return null;
+  const installed = path.join(app.getPath('userData'), 'runtime');
+  if (stamp(installed) !== stamp(shipped)) {
+    const staging = `${installed}.new`;
+    await fs.promises.rm(staging, { recursive: true, force: true });
+    await fs.promises.cp(shipped, staging, { recursive: true, verbatimSymlinks: true, mode: fs.constants.COPYFILE_FICLONE });
+    await fs.promises.rm(installed, { recursive: true, force: true });
+    await fs.promises.rename(staging, installed);
+  }
+  return installed;
+}
+
+/**
+ * How the launcher is started: `PYH_DESKTOP_PYH`, else the installed runtime, else `pyh` on PATH.
+ * With the runtime, uv takes packages from the wheels beside it before it asks an index.
+ */
+function launcher(runtime) {
+  if (process.env.PYH_DESKTOP_PYH) return { command: process.env.PYH_DESKTOP_PYH, args: [], env: {} };
+  if (!runtime) return { command: 'pyh', args: [], env: {} };
+  const python = path.join(runtime, 'python', process.platform === 'win32' ? 'python.exe' : 'bin/python3');
+  return {
+    command: python,
+    args: ['-m', 'pyxis_harness_launcher.cli'],
+    env: { UV_FIND_LINKS: path.join(runtime, 'wheels'), UV_PYTHON_DOWNLOADS: 'never' },
+  };
+}
+
+/** A probe run keeps its harness home and its user directory to itself. */
+function probeEnv() {
+  return PROBE ? { PYH_HOME: path.join(PROBE, 'pyh-home'), HOME: path.join(PROBE, 'home'), USERPROFILE: path.join(PROBE, 'home') } : {};
 }
 
 /** A loopback port that is free now. */
@@ -46,14 +86,16 @@ const logPath = () => path.join(app.getPath('userData'), 'logs', 'backend.log');
  * Start `pyh run` in a process group of its own, on ports chosen here.
  * The ports reach the harness as a patch file, the last layer of its configuration.
  */
-function startBackend(ports) {
+function startBackend(ports, runtime) {
   const dir = app.getPath('userData');
   fs.mkdirSync(path.dirname(logPath()), { recursive: true });
   const patch = path.join(dir, 'desktop.patch.yaml');
   const layer = Object.entries(ports).map(([id, port]) => ({ id, merge: true, config: { port } }));
   fs.writeFileSync(patch, JSON.stringify(layer, null, 2)); // JSON is YAML
   const log = fs.openSync(logPath(), 'w');
-  const child = spawn(pyhCommand(), ['run', '--patch', patch], {
+  const { command, args, env } = launcher(runtime);
+  const child = spawn(command, [...args, 'run', '--patch', patch], {
+    env: { ...process.env, ...env, ...probeEnv() },
     stdio: ['ignore', log, log],
     detached: process.platform !== 'win32',
     windowsHide: true,
@@ -146,8 +188,8 @@ async function main() {
   const ports = { http: await freePort(), gateway: await freePort() };
   const origin = `http://127.0.0.1:${ports.http}`;
   confine(win, origin);
-  backend = startBackend(ports);
   try {
+    backend = startBackend(ports, await installRuntime());
     await waitReady(backend, origin);
   } catch (error) {
     await win.loadURL(failurePage(error));

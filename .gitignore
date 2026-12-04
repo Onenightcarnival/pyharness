@@ -25,3 +25,8 @@ htmlcov/
 # Claude desktop app
 .claude/
 /manual/*.pdf
+
+# Desktop shell: staged runtime, packages, build tools
+desktop/build/
+desktop/dist/
+desktop/node_modules/
