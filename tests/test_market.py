@@ -172,6 +172,12 @@ async def test_the_newest_harness_of_the_index_is_offered(home, monkeypatch):
         service.transport = httpx.MockTransport(lambda request: (_ for _ in ()).throw(httpx.ConnectError("down")))
         found = (await c.get("/api/market/harness", params={"refresh": "true"})).json()
         assert found["latest"] is None and "not reachable" in found["error"]
+        # What starts the harness may fix its version: nothing is looked up, nothing is upgraded.
+        service.config.harness_updates = False
+        found = (await c.get("/api/market/harness", params={"refresh": "true"})).json()
+        assert found == {"current": "1.0.0", "latest": None, "index": None, "fixed": True}
+        r = await c.post("/api/market/harness/upgrade", json={"version": "1.1.0"})
+        assert r.status_code == 422 and "fixed by what starts it" in r.json()["detail"]
 
 
 async def test_a_wheel_is_read_once_across_generations(home, tmp_path):

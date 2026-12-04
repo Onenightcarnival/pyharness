@@ -119,6 +119,7 @@ harness 与插件一样是 profile 环境里的包：升级由 uv 完成，不�
 | 索引读不到 | `latest` 为空，`error` 说明原因 |
 | 升级 | `pyxis_harness.manage.upgrade`：启动器的 `pyh upgrade`（声明新版本、锁定、构建新环境、预检；失败则 profile 不变），成功后重启 |
 | 页面 | 有新版本或索引读不到时，页面顶部显示一条提示；有新版本时带「升级」按钮 |
+| 配置 `harness_updates: false` | 版本由启动 harness 的程序固定（桌面壳）：不读索引，应答带 `fixed: true`，升级为 422 |
 
 ## 页面（`client.js`）
 

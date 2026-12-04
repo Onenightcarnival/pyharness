@@ -19,3 +19,7 @@ class Source(BaseModel):
 
 class Config(BaseModel):
     sources: list[Source] = Field(default_factory=list, description="Market sources, in the order they are listed.")
+    harness_updates: bool = Field(
+        True,
+        description="Look up newer versions of the harness and offer the upgrade; off where its version is fixed.",
+    )

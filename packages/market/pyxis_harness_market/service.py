@@ -115,9 +115,12 @@ class MarketService(Service):
         | `latest`  | the newest version to move up to; ``None``: there is none |
         | `index`   | :meth:`release_index`                                  |
         | `error`   | why the index could not be read                        |
+        | `fixed`   | ``harness_updates`` is off: no index is read           |
 
         A release moves up to releases only; a pre-release to any newer version.
         """
+        if not self.config.harness_updates:
+            return {"current": pyxis_harness.__version__, "latest": None, "index": None, "fixed": True}
         now = time.monotonic()
         if self._release is not None and not refresh and now - self._release[0] < LIMITS["TTL"]:
             return self._release[1]
@@ -142,6 +145,8 @@ class MarketService(Service):
         profile = self._profile()
         if profile is None:
             raise MarketError("no profile: the harness is not upgraded from here")
+        if not self.config.harness_updates:
+            raise MarketError("the version of the harness is fixed by what starts it")
         target = version or (await self.release(refresh=True))["latest"]
         if target is None:
             raise MarketError("the harness is at the newest version its index offers")
