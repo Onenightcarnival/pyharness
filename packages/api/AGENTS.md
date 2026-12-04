@@ -83,7 +83,7 @@
 | `/sessions/{id}/messages` 的 `@path` | 引用被展开（`references.py`）；临时会话不展开 |
 | `/sessions/{id}/messages` 的 `selections` | 至多 8 处，各追加一个块（`references.py`）；临时会话不追加 |
 | `/sessions/{id}/messages` 的 `edits` | 至多 20 个文件，各追加一个块（`references.py`）；临时会话不追加 |
-| `/sessions/{id}/answers` | 回答待处理的 `ask_user_question` |
+| `/sessions/{id}/answers` | 回答待处理的 `ask_user_question`；回答由 `ctx.askUser.normalize` 校验，无该服务 → 503 |
 | `decision` | `{"type": "approve"}` 或 `{"type": "reject"}` |
 | `_sse` | 运行事件，`text/event-stream`；每个事件一行 `data:` |
 

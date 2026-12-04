@@ -66,6 +66,10 @@ class AskUserService(Service):
     inject: ClassVar[list[str]] = ["tools"]
     Config = Config
 
+    def normalize(self, questions: list[dict[str, Any]], raw: Any) -> list[dict[str, Any]]:
+        """:func:`normalize_answers`, for the caller that resumes the run with the user's answers."""
+        return normalize_answers(questions, raw)
+
     async def start(self) -> None:
         @tool("ask_user_question", description=DESCRIPTION)
         def ask_user_question(questions: list[Question]) -> str:

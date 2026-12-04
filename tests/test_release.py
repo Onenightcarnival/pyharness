@@ -48,14 +48,10 @@ def installed_with(directory: str) -> set[str]:
     return seen
 
 
-def unguarded_imports(path: Path) -> set[str]:
-    """Top-level names of the imports of ``path`` outside ``try`` blocks."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    guarded = {id(node) for block in ast.walk(tree) if isinstance(block, ast.Try) for node in ast.walk(block)}
+def imports(path: Path) -> set[str]:
+    """Top-level names of the imports of ``path``; one inside ``try`` counts like any other."""
     names: set[str] = set()
-    for node in ast.walk(tree):
-        if id(node) in guarded:
-            continue
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Import):
             names |= {alias.name.split(".")[0] for alias in node.names}
         elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
@@ -127,7 +123,7 @@ def test_a_distribution_declares_the_distributions_it_imports():
         imported: set[str] = set()
         for module in modules:
             for path in (ROOT / "packages" / directory / module).rglob("*.py"):
-                imported |= unguarded_imports(path)
+                imported |= imports(path)
         needed = {MODULE_OWNER[name] for name in imported if name in MODULE_OWNER} - {PROJECTS[directory]["name"]}
         assert needed <= declared(directory), f"{directory}: imports {sorted(needed - declared(directory))} undeclared"
 

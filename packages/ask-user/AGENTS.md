@@ -13,7 +13,7 @@
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 导出 |
-| `service.py` | `AskUserService`、`Config`、问题与回答的模型、`normalize_answers` |
+| `service.py` | `AskUserService`（`normalize`）、`Config`、问题与回答的模型、`normalize_answers` |
 | `prompts.toml` | 模型可见的文本 |
 
 ## 流程
@@ -22,7 +22,7 @@
 |---|---|
 | 提问 | 工具发起 LangGraph interrupt，值为 `{"kind": "ask_user", "questions": [...]}` |
 | 运行 | 以 `interrupted` 结束；Web UI 显示问题卡片 |
-| 回答 | `POST /sessions/{id}/answers` 恢复运行：`agents.start_run(resume={interrupt_id: {"answers": [...]}})` |
+| 回答 | `POST /sessions/{id}/answers`（`pyxis-harness-api`）：`ctx.askUser.normalize` 校验后恢复运行，`agents.start_run(resume={interrupt_id: {"answers": [...]}})` |
 | 工具返回 | JSON：`{"answers": [{"id", "selected", "custom"?}]}` |
 | 跳过的问题 | `selected` 为空，无 `custom` |
 | 问题与回答的形状 | 与 dsh 的 `ask_user_question` 相同 |

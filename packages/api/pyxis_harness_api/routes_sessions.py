@@ -23,11 +23,6 @@ from .models import (
     SessionTitle,
 )
 
-try:
-    from pyxis_harness_ask_user import normalize_answers
-except ImportError:  # optional plugin package; the answers route answers 503 without it
-    normalize_answers = None
-
 
 def _sse(events: AsyncIterator[dict[str, Any]]) -> StreamingResponse:
     async def body() -> AsyncIterator[bytes]:
@@ -256,10 +251,11 @@ def build_sessions_router(ctx: Any) -> APIRouter:
         target = next((i for i in pending if body.interrupt_id in (None, i["id"])), None)
         if target is None:
             raise HTTPException(409, f"no pending question with interrupt id {body.interrupt_id!r}")
-        if normalize_answers is None:
+        asking = ctx.get("askUser", None)
+        if asking is None:
             raise HTTPException(503, "ask-user plugin unavailable")
         try:
-            answers = normalize_answers(target["value"].get("questions") or [], body.answers)
+            answers = asking.normalize(target["value"].get("questions") or [], body.answers)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
         try:
