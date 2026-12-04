@@ -8,7 +8,8 @@
 | 后端 | `pyh run`：一个子进程，自成进程组 |
 | 安装包 | macOS arm64 的 DMG；ad-hoc 签名，未公证 |
 | 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
-| 状态 | 没有托盘、菜单；壳自身不自动更新；Windows 与 Linux 未构建 |
+| 内核 | 固定为随包的那个 harness 版本；换内核即换壳 |
+| 状态 | 没有托盘、菜单；Windows 与 Linux 未构建 |
 
 ## 文件
 
@@ -16,10 +17,11 @@
 |---|---|
 | `main.js` | 单实例、端口、后端的启动与结束、窗口、失败页 |
 | `splash.html` | 启动页 |
+| `update.js` | 壳的新版本：读 GitHub Release，提示并打开下载页 |
 | `probe.js` | 探测模式下在窗口里运行的检查 |
 | `resources/icon.svg`、`resources/icon.png` | 应用图标：源文件与 1024 像素的渲染结果 |
 | `icon.js` | 把 `icon.svg` 渲染成 `icon.png`：`bun run --bun icon` |
-| `package.json` | 应用清单；`electron` 与 `electron-builder` 的版本；`build`：打包配置 |
+| `package.json` | 应用清单；`electron` 与 `electron-builder` 的版本；`updateRepo`：发布所在的 GitHub 仓库；`build`：打包配置 |
 | `bun.lock` | 构建工具的锁文件 |
 
 ## 启动
@@ -28,8 +30,10 @@
 |---|---|
 | 单实例 | 持有实例锁的进程启动后端；再次启动把已有窗口带到前面 |
 | 端口 | 两个空闲的回环端口：`http`、`gateway` |
-| patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置；作为最后一层传给 `pyh run --patch` |
-| 后端 | `pyh run --patch <patch>`；输出写入 `<userData>/logs/backend.log` |
+| 运行时 | 安装或替换 `<userData>/runtime`（见「运行时」） |
+| 内核 | 已有 profile 声明的 harness 版本与随包的不同：`pyh upgrade` 把它移到随包的版本（见「更新」） |
+| patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置，并关闭 `market` 的 `harness_updates`；作为最后一层传给 `pyh run --patch` |
+| 后端 | `pyh run --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/backend.log`，每次运行应用一份 |
 | 就绪 | `GET /api/health` 应答 200；至多等 `BOOT_TIMEOUT_MS`（首次启动要构建 profile 的环境） |
 | 窗口 | 先显示 `splash.html`，就绪后加载 `http://127.0.0.1:<http 端口>` |
 | 启动失败 | 后端先退出或超时：窗口显示原因、日志路径与日志末尾 |
@@ -70,16 +74,30 @@
 
 ## 更新
 
+壳固定内核版本：一个版本的壳带一个版本的 harness，两者版本号相同。更新的单位是壳。
+
 | 部分 | 更新方式 |
 |---|---|
-| harness、插件 | 应用内：市场页的提示与「升级」按钮（`pyxis-harness-market`）；uv 构建新环境，预检通过后重启。不改动应用包，与签名无关 |
-| 运行时（Python、启动器、随包的 wheel） | 随壳：应用带来的 `STAMP` 不同时替换 |
-| 壳（Electron、`main.js`） | 安装新的 DMG；没有自动更新 |
+| 壳、运行时、harness | 安装新版本的 DMG |
+| 插件 | 应用内：市场页 |
+| harness 单独升级 | 关闭：`market` 的 `harness_updates` 为 `false`，市场页不提示，升级接口拒绝 |
 
-| 情形 | 契约 |
+| 新版本的检查（`update.js`） | 契约 |
 |---|---|
-| profile 的 harness 比随包的新（应用内升级过） | 照常运行；运行时不动它 |
-| 换了更新的壳，profile 的 harness 较旧 | 照常运行旧版本；升级仍由应用内发起 |
+| 时机 | 界面加载之后；只在打包后的应用里、macOS 上 |
+| 来源 | `https://api.github.com/repos/<updateRepo>/releases`；`PYH_DESKTOP_RELEASES_URL` 可换 |
+| 候选 | 非草稿、带本构建可装的资产（`-mac-<架构>.dmg`）的 Release；当前是正式版时不含 pre-release |
+| 版本 | 标签 `v<harness 版本>` 换成语义化版本后比较，取最高的；比当前新才算 |
+| 有新版本 | 对话框：前往下载（在系统浏览器打开该 Release 的页面）、以后再说 |
+| 读取失败 | 记入日志，不提示 |
+| 安装 | 用户下载 DMG 并替换应用；没有原地安装（需要开发者证书签名） |
+
+| 换壳之后的首次启动 | 契约 |
+|---|---|
+| 运行时 | `STAMP` 不同：整体替换 |
+| profile 的 harness | 声明的版本与随包的不同：`pyh upgrade` 到随包的版本；先只用随包的 wheel（不联网），不够时（装过索引上的插件）再联网 |
+| 升级被拒绝（预检失败） | profile 保持原样，照常以原版本启动 |
+| 已是随包的版本 | 不运行升级 |
 
 ## 构建
 
@@ -88,6 +106,8 @@ bun install                                                   # desktop/：elect
 uv run python scripts/desktop_runtime.py desktop/build/runtime
 bun run --bun dist                                            # desktop/
 ```
+
+打标签发布时由 `.github/workflows/release.yml` 的 `desktop` 任务执行同样的三步，并把 DMG 附到该标签的 GitHub Release。
 
 | 产物 | 内容 |
 |---|---|
@@ -126,7 +146,7 @@ bun run --bun dist                                            # desktop/
 | 产物 | 内容 |
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
-| `probe.json` 的 `upgrade` | 设了 `PYH_DESKTOP_PROBE_UPGRADE` 时：索引上的最新版本、升级的应答、重启后的代数与版本 |
+| `probe.json` 的 `harness`、`update` | `/api/market/harness` 的应答；`update.js` 查到的新版本（`{version, page}` 或 `null`） |
 | `ui.png` | 加载后的窗口 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |
 | `user-data/` | 这次运行的 `userData` |

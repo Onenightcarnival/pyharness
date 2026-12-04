@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "icon": "electron icon.js",
-    "dist": "electron-builder --mac --arm64"
+    "dist": "electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
     "electron": "44.0.0",
@@ -25,6 +25,7 @@
     ],
     "files": [
       "main.js",
+      "update.js",
       "probe.js",
       "splash.html"
     ],
@@ -60,5 +61,6 @@
   },
   "trustedDependencies": [
     "electron"
-  ]
+  ],
+  "updateRepo": "Onenightcarnival/pyharness"
 }

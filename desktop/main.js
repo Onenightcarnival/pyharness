@@ -4,6 +4,7 @@ const { app, BrowserWindow, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const net = require('node:net');
+const os = require('node:os');
 const path = require('node:path');
 
 const BOOT_TIMEOUT_MS = 180_000; // the first start builds the profile's environment
@@ -16,6 +17,8 @@ if (PROBE) {
   app.commandLine.appendSwitch('use-mock-keychain');
   app.setPath('userData', path.join(PROBE, 'user-data'));
 }
+
+const KERNEL_PIN = /"pyxis-harness==([^"]+)"/; // in a profile's pyproject.toml
 
 /** @type {import('node:child_process').ChildProcess | null} */
 let backend = null;
@@ -68,6 +71,42 @@ function probeEnv() {
   return PROBE ? { PYH_HOME: path.join(PROBE, 'pyh-home'), HOME: path.join(PROBE, 'home'), USERPROFILE: path.join(PROBE, 'home') } : {};
 }
 
+/** The environment of a launcher process. */
+function launcherEnv(runtime, extra) {
+  return { ...process.env, ...launcher(runtime).env, ...probeEnv(), ...extra };
+}
+
+/** Run a command of the launcher to its end, its output appended to the log; resolves to the exit code. */
+function runLauncher(runtime, command, extra) {
+  const { command: program, args } = launcher(runtime);
+  const log = fs.openSync(logPath(), 'a');
+  const child = spawn(program, [...args, ...command], { env: launcherEnv(runtime, extra), stdio: ['ignore', log, log], windowsHide: true });
+  fs.closeSync(log);
+  return new Promise((resolve) => {
+    child.once('error', () => resolve(-1));
+    child.once('exit', (code) => resolve(code ?? -1));
+  });
+}
+
+/**
+ * The profile runs the harness this app ships: an existing profile at another version is moved to it
+ * (`pyh upgrade`: built and booted first; a failure leaves the profile as it is).
+ * From the wheels of the runtime alone at first; over the network when they do not suffice, as for a
+ * profile with plugins of an index.
+ */
+async function pinKernel(runtime) {
+  if (!runtime) return;
+  const env = launcherEnv(runtime, {});
+  const home = env.PYH_HOME || path.join(env.HOME || os.homedir(), '.pyharness');
+  let declared = null;
+  try {
+    declared = (KERNEL_PIN.exec(fs.readFileSync(path.join(home, 'profiles', env.PYH_PROFILE || 'web', 'pyproject.toml'), 'utf8')) || [])[1];
+  } catch { /* no profile yet: `pyh run` creates it at the shipped version */ }
+  const shipped = JSON.parse(fs.readFileSync(path.join(runtime, 'STAMP'), 'utf8')).launcher;
+  if (!declared || declared === shipped) return;
+  if ((await runLauncher(runtime, ['upgrade'], { UV_OFFLINE: '1', UV_NO_INDEX: '1' })) !== 0) await runLauncher(runtime, ['upgrade'], {});
+}
+
 /** A loopback port that is free now. */
 function freePort() {
   return new Promise((resolve, reject) => {
@@ -87,15 +126,15 @@ const logPath = () => path.join(app.getPath('userData'), 'logs', 'backend.log');
  * The ports reach the harness as a patch file, the last layer of its configuration.
  */
 function startBackend(ports, runtime) {
-  const dir = app.getPath('userData');
-  fs.mkdirSync(path.dirname(logPath()), { recursive: true });
-  const patch = path.join(dir, 'desktop.patch.yaml');
+  const patch = path.join(app.getPath('userData'), 'desktop.patch.yaml');
   const layer = Object.entries(ports).map(([id, port]) => ({ id, merge: true, config: { port } }));
+  // The app fixes the version of the harness: the harness does not offer another one.
+  if (runtime) layer.push({ id: 'market', merge: true, config: { harness_updates: false } });
   fs.writeFileSync(patch, JSON.stringify(layer, null, 2)); // JSON is YAML
-  const log = fs.openSync(logPath(), 'w');
-  const { command, args, env } = launcher(runtime);
+  const log = fs.openSync(logPath(), 'a');
+  const { command, args } = launcher(runtime);
   const child = spawn(command, [...args, 'run', '--patch', patch], {
-    env: { ...process.env, ...env, ...probeEnv() },
+    env: launcherEnv(runtime, {}),
     stdio: ['ignore', log, log],
     detached: process.platform !== 'win32',
     windowsHide: true,
@@ -189,7 +228,11 @@ async function main() {
   const origin = `http://127.0.0.1:${ports.http}`;
   confine(win, origin);
   try {
-    backend = startBackend(ports, await installRuntime());
+    fs.mkdirSync(path.dirname(logPath()), { recursive: true });
+    fs.writeFileSync(logPath(), ''); // one log per run of the app
+    const runtime = await installRuntime();
+    await pinKernel(runtime);
+    backend = startBackend(ports, runtime);
     await waitReady(backend, origin);
   } catch (error) {
     await win.loadURL(failurePage(error));
@@ -198,6 +241,7 @@ async function main() {
   }
   await win.loadURL(origin);
   if (PROBE) require('./probe').run(win, origin, PROBE).finally(() => app.quit());
+  else require('./update').offer(win);
 }
 
 if (!app.requestSingleInstanceLock()) {
