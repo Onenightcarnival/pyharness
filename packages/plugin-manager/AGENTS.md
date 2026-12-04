@@ -73,7 +73,8 @@
 | `fix=true` | 先 `ruff check --fix` 与 `ruff format`，再检查 |
 | `findings` | 该项的输出，至多 `FINDINGS_CHARS` 个字符 |
 | 时限 | 每项 `TIMEOUT` 秒；超时记为未通过 |
-| 与安装的关系 | 互不依赖：`install_bundle` 不运行检查；技能要求先通过检查 |
+| 与安装的关系 | `install_bundle` 的目标是目录时先运行这三项检查；有一项未通过 → `{"application": "rejected", "stage": "checks", "checks": 结果}`，不进入安装 |
+| 不经过检查的安装 | 按包名安装（市场、PyPI）；CLI `pyh plugin install` 与 API `POST /plugins/install` |
 | 模板 | 三个模板的 `pyproject.toml` 带 `[tool.ruff]` 配置，渲染结果通过三项检查（`tests/test_creator.py`） |
 
 ## `plugin_manager` 工具

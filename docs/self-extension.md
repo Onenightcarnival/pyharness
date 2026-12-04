@@ -15,7 +15,8 @@ agent 编写插件、安装进自己的 profile，在下一代中使用。
 agent ──harness_inspect──────────────▶ 服务方法、事件模式、配置 schema、工具、路由
       ──plugin_manager template───────▶ bundle 模板 → /plugins/<name>/（profile 的插件源码目录）
       ──plugin_manager check──────────▶ ruff（格式、lint）与 ty（类型）的发现；修到通过
-      ──plugin_manager install_bundle─▶ [人工批准] → 构建 wheel、锁定、构建 profile 环境
+      ──plugin_manager install_bundle─▶ [人工批准] → 检查未通过：拒绝（stage: checks）
+                                         → 构建 wheel、锁定、构建 profile 环境
                                          → 预检（独立进程）
                                             ├ 拒绝：恢复快照，错误返回 agent
                                             └ 保存：本轮结束后重启
@@ -84,7 +85,7 @@ supervisor ──▶ 第 N+1 代 ──▶ 续跑消息 ──▶ agent 验证�
 | `list` | — | 否 | 条目与状态；已安装 bundle |
 | `template` | `target=<name>`、`variant=basic\|tool-and-route\|ui-panel` | 否 | bundle 模板文件；来自 skill 的 `templates/`；`ui-panel` 含浏览器模块 `client.js`，注册主区面板与侧边栏行 |
 | `check` | `target=<dir>`、`fix=<bool>` | 否 | 插件源码的格式、lint、类型检查（ruff、ty，随 harness 安装）；`fix=true` 先格式化并应用安全的 lint 修复 |
-| `install_bundle` | `target=<dir 或 包需求>` | 是 | 从目录安装 bundle（`/plugins/<name>`，或会话工作区内的目录），或从 PyPI 按包名安装（如 `pyh-example==0.1.0`） |
+| `install_bundle` | `target=<dir 或 包需求>` | 是 | 从目录安装 bundle（`/plugins/<name>`，或会话工作区内的目录；先运行 `check` 的三项检查，未通过即拒绝），或从 PyPI 按包名安装（如 `pyh-example==0.1.0`） |
 | `uninstall_bundle` | `target=<bundle>` | 是 | 移除已安装的 bundle |
 | `set_bundle_enabled` | `target=<bundle> enabled=<bool>` | 是 | 启用 / 停用 bundle |
 | `set_plugin_enabled` | `target=<entry id> enabled=<bool>` | 是 | 启用 / 停用条目 |
@@ -92,7 +93,7 @@ supervisor ──▶ 第 N+1 代 ──▶ 续跑消息 ──▶ agent 验证�
 
 | `application` | 含义 |
 |---|---|
-| `rejected` | 预检失败；profile 未变 |
+| `rejected` | 源码检查未通过（`stage: checks`）、安装或预检失败；profile 未变 |
 | `restart-scheduled` | 已保存；受 supervisor 管理，本轮结束后重启，本会话续跑 |
 | `saved-restart-required` | 已保存；不受 supervisor 管理，下次启动生效 |
 | `unchanged` | 无变化 |

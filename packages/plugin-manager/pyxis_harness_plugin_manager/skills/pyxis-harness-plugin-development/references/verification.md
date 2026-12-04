@@ -4,7 +4,8 @@
 
 | field | meaning |
 |---|---|
-| `application: rejected`, `stage`, `errors` | nothing changed; `stage` is `install`, `dependencies`, or `preflight` |
+| `application: rejected`, `stage`, `errors` | nothing changed; `stage` is `checks`, `install`, `dependencies`, or `preflight` |
+| `stage: checks`, `checks` | the sources of the directory have format, lint or type findings; `checks` is the result of `plugin_manager action=check` |
 | `application: restart-scheduled`, `preflight.ok` | saved; the configuration booted in a separate process up to `app/ready`; restart after this turn |
 | `preflight.pending` | entries whose `inject` is unmet in that boot; headless preflight has no `http` |
 | `preflight.warnings` | compose warnings, such as a patch target not found |

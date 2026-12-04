@@ -111,14 +111,22 @@ async def test_starter_files_pass_the_checks_and_findings_are_reported(home):
         call(1, action="check", target="/plugins/basic"),
         call(2, action="check", target="/plugins/basic", fix=True),
         call(3, action="check", target="/plugins/absent"),
+        call(4, action="install_bundle", target="/plugins/basic"),
         {"content": "done"},
     ]
     async with Harness(profile, patch=patch_for(replies)) as h:
         agents = h.get("agents")
         session = await agents.create_session()
-        events = await agents.start_run(session["id"], "go").wait()  # no approval: nothing of the profile changes
+        events = await agents.start_run(session["id"], "go").wait()  # a check waits for no approval
+        assert [
+            r["name"]
+            for e in events
+            if e["type"] == "interrupt"
+            for r in e["interrupts"][0]["value"]["action_requests"]
+        ] == ["plugin_manager"]
+        events += await agents.start_run(session["id"], decisions=[{"type": "approve"}]).wait()
         results = {e["id"]: json.loads(e["content"]) for e in events if e["type"] == "tool_result"}
-    first, fixed, absent = results["c1"], results["c2"], results["c3"]
+    first, fixed, absent, install = results["c1"], results["c2"], results["c3"], results["c4"]
     assert (first["ok"], first["format"]["ok"], first["lint"]["ok"], first["types"]["ok"]) == (
         False,
         False,
@@ -131,6 +139,13 @@ async def test_starter_files_pass_the_checks_and_findings_are_reported(home):
     assert (fixed["format"], fixed["lint"], fixed["types"]["ok"]) == ({"ok": True}, {"ok": True}, False)
     assert flawed.read_text(encoding="utf-8") == "def size(text: str) -> int:\n    return text.missing()\n"
     assert absent == {"error": "check: /plugins/absent is not a directory"}
+    # Sources with a finding are not installed.
+    assert (install["application"], install["stage"], install["checks"]["types"]) == (
+        "rejected",
+        "checks",
+        fixed["types"],
+    )
+    assert "basic" not in profile.bundles()
 
 
 async def test_creator_profile_mounts_skills_read_only(home):

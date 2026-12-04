@@ -50,8 +50,9 @@ market [target=<words>]                             plugins of the market source
 template target=<name> [variant=basic|tool-and-route|ui-panel] starter bundle files; variant default basic
 check target=<dir> [fix=true]                       format, lint and type findings of a plugin's sources (ruff, ty);
                                                     fix: format them and apply the safe lint fixes first
-install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>), a market
-                                                    source that lists the package, or PyPI
+install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>; its sources
+                                                    pass `check` first), a market source that lists the package,
+                                                    or PyPI
 uninstall_bundle target=<bundle>                    remove an installed bundle
 set_bundle_enabled target=<bundle> enabled=<bool>   enable or disable a bundle
 set_plugin_enabled target=<entry id> enabled=<bool> enable or disable an entry

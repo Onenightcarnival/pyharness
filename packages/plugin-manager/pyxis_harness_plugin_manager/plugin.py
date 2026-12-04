@@ -246,7 +246,16 @@ def apply(ctx: Any, config: Config) -> None:
             if not target:
                 return json.dumps({"error": "install_bundle: target=<directory> required"})
             path = await resolve_path(target, session_id)
-            if manage.looks_like_path(target) or Path(str(path)).exists():
+            directory = Path(str(path))
+            report = await check(directory) if directory.is_dir() else {"ok": True}
+            if not report["ok"]:  # sources with findings are not installed
+                result = {
+                    "application": "rejected",
+                    "stage": "checks",
+                    "checks": report,
+                    "next": PROMPTS["plugin_manager"]["findings"],
+                }
+            elif manage.looks_like_path(target) or directory.exists():
                 result = finish(
                     await manage.install_bundle(profile, path, baseline=baseline),
                     f"install bundle from {target}",
