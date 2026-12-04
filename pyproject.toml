@@ -72,7 +72,12 @@ unsupported-operator = "ignore"
 line-length = 120
 src = [".", "packages/*", "tests"]
 target-version = "py312"
-extend-exclude = [".venv", "examples/pyxis-harness-audit/build"]
+extend-exclude = [
+    ".venv",
+    "examples/pyxis-harness-audit/build",
+    # Starter files of plugins: checked with their own settings (tests/test_creator.py).
+    "packages/plugin-manager/pyxis_harness_plugin_manager/skills/pyxis-harness-plugin-development/templates",
+]
 
 [tool.ruff.format]
 docstring-code-format = true

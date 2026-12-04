@@ -22,3 +22,12 @@ packages = ["__MODULE__"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "AGENTS.md" = "__MODULE__/AGENTS.md"
+
+# `plugin_manager action=check` runs ruff and ty with these settings.
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "RET", "PTH", "A", "ASYNC", "BLE001", "RUF"]
+ignore = ["B008", "RUF001", "RUF002", "RUF003"]  # FastAPI parameter defaults; text in other scripts

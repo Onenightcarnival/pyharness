@@ -102,6 +102,23 @@ Placeholders in prompt text are `string.Template` fields (`${limit}`; `$$` is a 
 
 `dependencies` starts with the harness line the bundle is written for, `pyxis-harness-core>=X.Y.0,<X.(Y+1).0` (`plugin_manager action=template` writes it for this harness): versions of one minor line are compatible, and a bundle written for another line is rejected when it is installed. The packages that come with the harness (`pydantic`, `langchain-core`, `langchain`, `fastapi`) are not listed. Every other package is pinned to an exact version (`httpx==0.28.1`).
 
+## Checks
+
+`plugin_manager action=check target=/plugins/<name>` runs three checks in the plugin's directory. `ruff` and `ty` come with the harness.
+
+| check | command | settings in the plugin's `pyproject.toml` |
+|---|---|---|
+| `format` | `ruff format --check` | `[tool.ruff]` |
+| `lint` | `ruff check` | `[tool.ruff.lint]` |
+| `types` | `ty check`, imports resolved in the harness environment | `[tool.ty]` |
+
+| subject | rule |
+|---|---|
+| before an install | the result is `ok: true` |
+| `fix=true` | formats the sources and applies the lint fixes ruff marks safe, then reports what remains |
+| a suppression | on the line it covers, with its rule: `# noqa: <rule>`, `# ty: ignore[<rule>]` |
+| the settings | those of the templates; a rule is added or removed there, not on the command line |
+
 ## Text
 
 `AGENTS.md`, comments, docstrings, tool descriptions and prompt sections state the contract in the present tense: behavior, inputs and outputs, failures, ownership. No history, no reasoning, no instructions to the reader. One fact is written in one place.

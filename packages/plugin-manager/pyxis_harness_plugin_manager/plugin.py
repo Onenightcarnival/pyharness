@@ -14,6 +14,8 @@ from pydantic import BaseModel, Field
 import pyxis_harness
 from pyxis_harness import manage, package_prompts, package_root
 
+from .checks import check
+
 PROMPTS = package_prompts(__file__)
 
 name = "pyxis-harness-plugin-manager"
@@ -32,6 +34,7 @@ Action = Literal[
     "list",
     "market",
     "template",
+    "check",
     "install_bundle",
     "uninstall_bundle",
     "set_bundle_enabled",
@@ -84,7 +87,9 @@ def _template_files(variant: str) -> Iterator[tuple[str, str]]:
     if not root.is_dir():
         raise ValueError(f"unknown template {variant!r}; variants: {', '.join(template_variants())}")
     for path in sorted(root.rglob("*")):
-        if path.is_file() and "__pycache__" not in path.parts:  # an installer compiles the templates' .py files
+        # An installer compiles the templates' .py files; a tool run there leaves its cache in a dot directory.
+        parts = path.relative_to(root).parts
+        if path.is_file() and not any(part == "__pycache__" or part.startswith(".") for part in parts):
             yield path.relative_to(root).as_posix(), path.read_text(encoding="utf-8")
 
 
@@ -185,6 +190,7 @@ def apply(ctx: Any, config: Config) -> None:
         target: str | None = None,
         enabled: bool | None = None,
         variant: str | None = None,
+        fix: bool | None = None,
     ) -> str:
         profile = ctx.get("profile", None)
         if profile is None:
@@ -226,8 +232,16 @@ def apply(ctx: Any, config: Config) -> None:
             result = {
                 "write_under": root,
                 "files": files,
-                "then": f"plugin_manager action=install_bundle target={root}",
+                "then": f"plugin_manager action=check target={root}",
             }
+        elif action == "check":
+            if not target:
+                return json.dumps({"error": "check: target=<directory> required"})
+            path = await resolve_path(target, session_id)
+            if not Path(str(path)).is_dir():
+                return json.dumps({"error": f"check: {target} is not a directory"})
+            result = await check(Path(str(path)), fix=bool(fix))
+            result["then"] = PROMPTS["plugin_manager"]["checked" if result["ok"] else "findings"]
         elif action == "install_bundle":
             if not target:
                 return json.dumps({"error": "install_bundle: target=<directory> required"})

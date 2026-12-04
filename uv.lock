@@ -2427,6 +2427,8 @@ dependencies = [
     { name = "langchain" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-tools" },
+    { name = "ruff" },
+    { name = "ty" },
 ]
 
 [package.metadata]
@@ -2434,6 +2436,8 @@ requires-dist = [
     { name = "langchain", specifier = "==1.4.7" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "ruff", specifier = "==0.17.3" },
+    { name = "ty", specifier = "==1.1.0" },
 ]
 
 [[package]]

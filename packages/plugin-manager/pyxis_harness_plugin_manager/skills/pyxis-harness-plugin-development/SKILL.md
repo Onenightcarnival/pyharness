@@ -7,7 +7,7 @@ description: "Use when designing, reviewing, writing, installing, enabling, disa
 
 A plugin is a Python distribution installed into the current profile with `plugin_manager action=install_bundle`. The change affects every session of the profile and survives restarts. Profile files (`profile.yaml`, `harness.patch.yaml`, `pyproject.toml`, `uv.lock`) change only through `plugin_manager`; a hand-made write there is denied by the file tools.
 
-Every mutating `plugin_manager` action waits for the user's approval; `list` and `template` do not. Call mutating actions only when their result decides the next step.
+Every mutating `plugin_manager` action waits for the user's approval; `list`, `template` and `check` do not. Call mutating actions only when their result decides the next step.
 
 ## Design or review
 
@@ -18,12 +18,13 @@ Read the references below and inspect the proposed or existing plugin against th
 1. Resolve the requested result: a tool, a listener on an event, a prompt section, an HTTP route, a service, or a combination. Choose a small first version; install it before refinement.
 2. Discover only the APIs that version needs: `harness_inspect topic=services name=<key>` for methods and signatures, `topic=events` for event names and dispatch modes, `topic=config name=<entry id>` for a config schema and the package directory, `topic=tools` and `topic=routes` for what exists. Read `references/practices.md` before choosing an extension point for anything beyond a plain tool, and `references/conventions.md` before a plugin grows beyond one file.
 3. `plugin_manager action=template target=<name>` returns starter files (`variant=tool-and-route` adds a listener and a route; `variant=ui-panel` adds a Web UI panel with a browser module). Write them under `/plugins/<name>/` with the file tools, then edit; `/plugins/` is the profile's plugin source directory, the same in every session. The same files are in this skill's `templates/` directory with `__DIST__`, `__MODULE__`, `__BUNDLE__`, `__TITLE__` tokens. Check the module imports (`python -c "import ..."` through the shell when available, from the directory on disk named in the "Plugin sources" section of the system prompt) before installing.
-4. `plugin_manager action=install_bundle target=/plugins/<name>`. Read the result's `application`:
+4. `plugin_manager action=check target=/plugins/<name>` reports what ruff (format, lint) and ty (types) find in the sources, with the settings in the plugin's `pyproject.toml`. `fix=true` formats the sources and applies the safe lint fixes first. Fix every remaining finding in the sources and check again; install only sources whose result is `ok: true`. A finding the code cannot avoid is suppressed on its line with the rule named (`# noqa: <rule>`, `# ty: ignore[<rule>]`) and a reason.
+5. `plugin_manager action=install_bundle target=/plugins/<name>`. Read the result's `application`:
    - `rejected`: `stage` and `errors` say why; the profile is unchanged. Fix and install again.
    - `restart-scheduled`: saved; the harness restarts after this turn and this session continues in the next generation. End the turn with a one-line status.
    - `saved-restart-required`: saved; unsupervised harness, applies on the next start.
-5. In the new generation: `harness_inspect topic=plugins name=<entry id>` shows the entry `active`; exercise the capability (call the tool, request the route through the shell or ask the user); fix defects in the same plugin. A rollback marker in the continuation message means the generation failed to boot and the previous configuration runs: read `boot-error.json` in the profile's `runtime/` directory through `harness_inspect topic=overview` paths, fix, reinstall.
-6. Finish with the entry id, what was verified, and what was not. Do not add speculative features.
+6. In the new generation: `harness_inspect topic=plugins name=<entry id>` shows the entry `active`; exercise the capability (call the tool, request the route through the shell or ask the user); fix defects in the same plugin. A rollback marker in the continuation message means the generation failed to boot and the previous configuration runs: read `boot-error.json` in the profile's `runtime/` directory through `harness_inspect topic=overview` paths, fix, reinstall.
+7. Finish with the entry id, what was verified, and what was not. Do not add speculative features.
 
 ## Install a published plugin
 
@@ -47,7 +48,7 @@ Paths are relative to this skill's directory, which the skill catalog shows. Rea
 |---|---|
 | Bundle layout, entry points, plugin forms, `inject`, `Config`, ownership of registrations | `references/host-plugin.md` |
 | Choosing extension points: tool pipeline, events, prompt, services, stability rules | `references/practices.md` |
-| Code conventions: module layout beyond one file, `__all__`, Protocols instead of import cycles, `config.toml` / `prompts.toml`, pinned dependencies | `references/conventions.md` |
+| Code conventions: module layout beyond one file, `__all__`, Protocols instead of import cycles, `config.toml` / `prompts.toml`, pinned dependencies, the format, lint and type checks | `references/conventions.md` |
 | HTTP routes and pages on `ctx.http` | `references/http.md` |
 | Web UI panels, sidebar rows, settings and right-sidebar tabs: browser module, slots, `ctx.host.call` | `references/ui-plugin.md` |
 | What can be verified after the restart, and what cannot | `references/verification.md` |

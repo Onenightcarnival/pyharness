@@ -27,6 +27,9 @@ Saved. Restart after this turn; this session continues in the new generation.
 Turn end: one-line status.
 '''
 saved_restart_required = "Saved. Unsupervised harness: the change applies on the next start (`pyh run` supervises restarts)."
+# `then` of a check result.
+checked = "The sources pass. Install: plugin_manager action=install_bundle target=<the same directory>."
+findings = "Fix the findings in the sources, then check again; fix=true formats and applies the safe lint fixes."
 
 [dev_context]
 # System-prompt section `dev-context`; the installation, profile, workspace and Web UI lines follow it.
@@ -45,6 +48,8 @@ action                                              effect
 list                                                entries with state; installed bundles
 market [target=<words>]                             plugins of the market sources: version, installed, update
 template target=<name> [variant=basic|tool-and-route|ui-panel] starter bundle files; variant default basic
+check target=<dir> [fix=true]                       format, lint and type findings of a plugin's sources (ruff, ty);
+                                                    fix: format them and apply the safe lint fixes first
 install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>), a market
                                                     source that lists the package, or PyPI
 uninstall_bundle target=<bundle>                    remove an installed bundle

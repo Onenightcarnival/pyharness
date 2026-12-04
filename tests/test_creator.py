@@ -18,6 +18,7 @@ from pyxis_harness_plugin_manager import (
     render_template,
     template_variants,
 )
+from pyxis_harness_plugin_manager.checks import check
 from pyxis_harness_plugin_manager.reference import PACKAGES_MD, render_packages
 from testkit import scripted
 
@@ -85,6 +86,51 @@ def test_templates_render_in_an_installed_package(tmp_path, monkeypatch):
     for variant in template_variants():
         files = render_template("My Audit", variant)
         assert files and not [name for name in files if "__pycache__" in name]
+
+
+async def test_starter_files_pass_the_checks_and_findings_are_reported(home):
+    profile = Profile.init("creator", template="creator", home=str(home))
+    sources = profile.documents / "plugins"
+    for variant in template_variants():
+        for path, text in render_template(variant, variant).items():
+            (sources / variant / path).parent.mkdir(parents=True, exist_ok=True)
+            (sources / variant / path).write_text(text, encoding="utf-8")
+        assert await check(sources / variant) == {
+            "ok": True,
+            "format": {"ok": True},
+            "lint": {"ok": True},
+            "types": {"ok": True},
+        }
+    flawed = sources / "basic" / "pyh_basic" / "flawed.py"
+    flawed.write_text("import os\n\ndef   size(text:str)->int:\n    return text.missing( )\n", encoding="utf-8")
+
+    def call(index: int, **args) -> dict:
+        return {"content": "", "tool_calls": [{"name": "plugin_manager", "args": args, "id": f"c{index}"}]}
+
+    replies = [
+        call(1, action="check", target="/plugins/basic"),
+        call(2, action="check", target="/plugins/basic", fix=True),
+        call(3, action="check", target="/plugins/absent"),
+        {"content": "done"},
+    ]
+    async with Harness(profile, patch=patch_for(replies)) as h:
+        agents = h.get("agents")
+        session = await agents.create_session()
+        events = await agents.start_run(session["id"], "go").wait()  # no approval: nothing of the profile changes
+        results = {e["id"]: json.loads(e["content"]) for e in events if e["type"] == "tool_result"}
+    first, fixed, absent = results["c1"], results["c2"], results["c3"]
+    assert (first["ok"], first["format"]["ok"], first["lint"]["ok"], first["types"]["ok"]) == (
+        False,
+        False,
+        False,
+        False,
+    )
+    assert "F401" in first["lint"]["findings"] and "pyh_basic/flawed.py:4" in first["types"]["findings"]
+    assert "check again" in first["then"]
+    # The safe fixes are applied; the type finding is the author's to fix.
+    assert (fixed["format"], fixed["lint"], fixed["types"]["ok"]) == ({"ok": True}, {"ok": True}, False)
+    assert flawed.read_text(encoding="utf-8") == "def size(text: str) -> int:\n    return text.missing()\n"
+    assert absent == {"error": "check: /plugins/absent is not a directory"}
 
 
 async def test_creator_profile_mounts_skills_read_only(home):
