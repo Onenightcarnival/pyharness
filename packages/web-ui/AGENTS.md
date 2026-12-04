@@ -102,7 +102,7 @@ window.__PyhModules__.load({
 });
 ```
 
-`require("pyxis-harness")` 给出的函数：`h`、`icon`、`esc`、`toast`、`json`、`api`、`markdown`、`copyText`、`writeClipboard`、`confirmDialog`、`confirmRestart`、`promptDialog`、`waitForRestart`、`openPanel(key)`（打开一个 `main` 槽位的页面，如 `plugins`）、`T`、`locale`。
+`require("pyxis-harness")` 给出的函数：`h`、`icon`、`esc`、`toast`、`json`、`api`、`markdown`、`copyText`、`writeClipboard`、`confirmDialog`、`confirmRestart`、`promptDialog`、`waitForRestart`、`openPanel(key)`（打开一个 `main` 槽位的页面，如 `plugins`）、`modelSelect(attr, current, emptyLabel)`（模型目录的下拉框的 HTML）、`parseAmount`、`fmtAmount`、`amountAttrs`（token 数的输入：读、写、输入框属性）、`T`、`locale`。
 
 | `id` | 规则 |
 |---|---|

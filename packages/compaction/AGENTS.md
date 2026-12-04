@@ -6,8 +6,9 @@
 |---|---|
 | 条目 | `compaction`（`base` bundle） |
 | 服务 | `CompactionService`，`ctx.compaction` |
-| 注入 | `agentLoop`、`llm`；`http`（可选） |
+| 注入 | `agentLoop`、`llm`；`http`、`webui`（可选） |
 | 路由 | `/api/settings/compaction` |
+| 界面 | 设置 → 通用里的「上下文压缩」块（`settings.general` 槽位） |
 
 ## 文件
 
@@ -17,6 +18,7 @@
 | `service.py` | `CompactionService` 及其中间件：压力下的自动压缩、`/compact` 命令 |
 | `checkpoint.py` | 检查点消息：标记、摘要提示词、上下文测量、切点选择、对话记录渲染 |
 | `routes.py` | 设置路由 |
+| `client.js` | 客户端模块：设置块 |
 | `prompts.toml` | 模型可见的文本 |
 
 ## 设置

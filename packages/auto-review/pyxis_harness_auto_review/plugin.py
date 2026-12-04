@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -14,7 +15,7 @@ MODE: dict[str, str] = package_toml(__file__)["MODE"]
 name = "pyxis-harness-auto-review"
 doc = (
     "Auto review permission mode: a model reviews each gated tool call before it runs; a denied call asks the user. "
-    "Its settings are served under ``/api/settings/review``."
+    "Its settings: ``/api/settings/review`` and a block of the General settings tab."
 )
 inject = ["agentLoop", "llm"]
 
@@ -44,5 +45,8 @@ def apply(ctx: Any, config: Config) -> None:
         http = ctx.get("http", None)
         if http is not None and hasattr(http, "include_router"):
             http.include_router(build_router(ctx, config), prefix="/api", tags=[name])
+        webui = ctx.get("webui", None)
+        if webui is not None and hasattr(webui, "register_client"):
+            webui.register_client(Path(__file__).with_name("client.js"))
 
     ctx.on("app/ready", mount)

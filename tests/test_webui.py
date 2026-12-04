@@ -27,6 +27,9 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         webui = h.get("webui")
         assert "uiplugin" in [c["entry"] for c in webui.clients()]  # beside built-in modules such as the terminal tab
         assert {s["name"] for s in webui.slots()} >= {"main", "sidebar.panellist", "rightbar.tabs", "settings.sections"}
+        # A plugin with a few settings shows them in the General tab, from its own module.
+        assert next(s for s in webui.slots() if s["name"] == "settings.general")["kind"] == "list"
+        assert {"compaction", "auto-review"} <= {c["entry"] for c in webui.clients()}
         assert next(s for s in webui.slots() if s["name"] == "file.renderers")["kind"] == "keyed"
         # The agent knows what the user's pointing and hand edits look like.
         assert "<attached-selection" in h.get("prompt").render("standard")

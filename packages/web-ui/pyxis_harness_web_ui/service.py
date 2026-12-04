@@ -59,6 +59,12 @@ SLOTS: list[dict[str, Any]] = [
         "props": {},
     },
     {
+        "name": "settings.general",
+        "kind": "list",
+        "entry": "{id, order?} + mount(el, props); a block of the General tab of the Settings, below the built-in rows",
+        "props": {},
+    },
+    {
         "name": "rightbar.tabs",
         "kind": "keyed",
         "entry": dedent(

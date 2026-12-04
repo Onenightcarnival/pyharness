@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import time
 import uuid
+from pathlib import Path
 from string import Template
 from typing import Any, ClassVar
 
@@ -100,6 +101,9 @@ class CompactionService(Service):
         http = self.ctx.get("http", None)
         if http is not None and hasattr(http, "include_router"):
             http.include_router(build_router(self), prefix="/api", tags=[self.name])
+        webui = self.ctx.get("webui", None)
+        if webui is not None and hasattr(webui, "register_client"):
+            webui.register_client(Path(__file__).with_name("client.js"))
 
     # ------------------------------------------------------------------ settings
     def settings(self) -> dict[str, Any]:

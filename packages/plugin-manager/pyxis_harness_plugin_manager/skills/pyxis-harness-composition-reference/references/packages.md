@@ -16,7 +16,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |
 | `pyxis-harness-api` | function |  | http, agents, llm | yes | REST and SSE API over ``ctx.agents``, under ``/api`` on ``ctx.http``. |
 | `pyxis-harness-ask-user` | service | askUser | tools | yes | Plugin that provides one service under ``key``. |
-| `pyxis-harness-auto-review` | function |  | agentLoop, llm | yes | Auto review permission mode: a model reviews each gated tool call before it runs; a denied call asks the user. Its settings are served under ``/api/settings/review``. |
+| `pyxis-harness-auto-review` | function |  | agentLoop, llm | yes | Auto review permission mode: a model reviews each gated tool call before it runs; a denied call asks the user. Its settings: ``/api/settings/review`` and a block of the General settings tab. |
 | `pyxis-harness-checkpoint-memory` | function |  |  | yes | Persistence provider in process memory, for temporary sessions: ``ctx.temporary``. |
 | `pyxis-harness-checkpoint-postgres` | function |  |  | yes | Persistence provider on PostgreSQL: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-checkpoint-sqlite` | function |  |  | yes | Persistence provider on SQLite: ``ctx.checkpointer`` and ``ctx.store``. |

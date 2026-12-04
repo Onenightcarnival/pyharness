@@ -5,8 +5,9 @@
 | 项 | 值 |
 |---|---|
 | 条目 | `auto-review`（`base` bundle） |
-| 注入 | `agentLoop`、`llm`；`http`（可选） |
+| 注入 | `agentLoop`、`llm`；`http`、`webui`（可选） |
 | 路由 | `/api/settings/review` |
+| 界面 | 设置 → 通用里的「自动审查」块（`settings.general` 槽位） |
 | 权限模式 | `auto-review`；基于 `workspace-write` |
 | 来源 | dsh 的 `dsh-experimental-auto-review` |
 
@@ -17,6 +18,7 @@
 | `__init__.py` | 导出 |
 | `plugin.py` | `apply`、`Config`、`MODE`：向 agent loop 贡献权限模式；挂载路由 |
 | `routes.py` | 设置路由 |
+| `client.js` | 客户端模块：设置块 |
 | `middleware.py` | `ReviewMiddleware`、`reviewed`、`review_of`、`note` |
 | `review.py` | `Review`、`parse`、`history`、`prompt`、`tool_schema` |
 | `config.toml` | `MODE`、`NOTES`、`HISTORY` |
