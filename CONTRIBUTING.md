@@ -46,6 +46,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `packages/meta` | `pyxis-harness`：入口发行包；依赖全部插件包，带 `base` bundle |
 | `packages/plugin-manager/pyxis_harness_plugin_manager/skills` | agent 可读的 skills；`references/packages.md` 由 `scripts/gen_packages.py` 生成 |
 | `scripts/` | 维护脚本 |
+| `desktop/` | 桌面壳（Electron）：最小可运行；设计见 `desktop/AGENTS.md`；不属于 workspace |
 | `examples/pyxis-harness-audit` | 第三方 bundle 示例；不属于 workspace |
 | `examples/patches` | patch 示例：Postgres、shell |
 | `tests/` | 测试 |
