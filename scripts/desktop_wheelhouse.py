@@ -80,9 +80,20 @@ def fetch(wheel: dict[str, Any], directory: Path) -> int:
     return target.stat().st_size
 
 
+def build(directory: Path) -> None:
+    """
+    Build the wheel of every distribution of the workspace into ``directory``.
+
+    One distribution at a time: built together (``--all-packages``), the builds fetch the same build
+    requirements at once and, on Windows, time out waiting on each other's locks of the uv cache.
+    """
+    for project in sorted((ROOT / "packages").glob("*/pyproject.toml")):
+        name = tomllib.loads(project.read_text(encoding="utf-8"))["project"]["name"]
+        subprocess.run(["uv", "build", "--package", name, "--wheel", "-o", str(directory), "-q"], cwd=ROOT, check=True)
+
+
 def main(directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["uv", "build", "--all-packages", "--wheel", "-o", str(directory), "-q"], cwd=ROOT, check=True)
     wanted = locked()
     packages = tomllib.loads((ROOT / "uv.lock").read_text(encoding="utf-8"))["package"]
     chosen = [
@@ -91,6 +102,11 @@ def main(directory: Path) -> None:
         if wanted.get(canonicalize_name(package["name"])) == package.get("version") and package.get("wheels")
     ]
     missing = sorted(set(wanted) - {canonicalize_name(name) for name, _, _ in chosen})
+    kept = {filename(wheel) for _, wheel, _ in chosen}
+    for wheel in directory.glob("*.whl"):  # of an earlier run: the harness, another version of a dependency
+        if wheel.name not in kept:
+            wheel.unlink()
+    build(directory)
     with ThreadPoolExecutor(WORKERS) as pool:
         sizes = list(pool.map(lambda item: fetch(item[1], directory), chosen))
     foreign = sorted(name for name, _, native in chosen if not native)
