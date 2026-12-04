@@ -24,7 +24,7 @@ def usage(prompt, completion, **more):
     return {"prompt_tokens": prompt, "completion_tokens": completion, "total_tokens": prompt + completion, **more}
 
 
-def service(chunks=None, message=None, final_usage=None):
+def service(chunks=(), message=None, final_usage=None):
     """A transport that answers a stream request with ``chunks`` and a plain one with ``message``."""
     requests = []
 
@@ -34,7 +34,7 @@ def service(chunks=None, message=None, final_usage=None):
         if body.get("stream"):
             text = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
             return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=text)
-        choice = {"index": 0, "message": {"role": "assistant", **message}, "finish_reason": "stop"}
+        choice = {"index": 0, "message": {"role": "assistant", **(message or {})}, "finish_reason": "stop"}
         result = {"id": "c1", "object": "chat.completion", "created": 1, "model": "m", "choices": [choice]}
         return httpx.Response(200, json={**result, "usage": final_usage})
 

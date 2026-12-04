@@ -88,7 +88,9 @@ class SubscriptionsService(Service):
         if provider is None:
             raise RuntimeError(f"unknown subscription provider {provider_id!r}")
         account = options.get("account")
-        effort = options.get("reasoning_effort") or (self.defaults.get(provider_id, model) if self.defaults else None)
+        effort = options.get("reasoning_effort") or (
+            self.defaults.get(str(provider_id), model) if self.defaults else None
+        )
         return provider.chat_model(
             model,
             account,

@@ -11,6 +11,7 @@ from .catalog import PROTOCOLS
 from .failures import CODE, TRANSIENT_CODES
 
 Modality = Literal["text", "image"]
+TEXT: tuple[Modality, ...] = ("text",)
 
 ModelFactory = Callable[..., BaseChatModel]
 
@@ -24,7 +25,7 @@ class ModelEntry(BaseModel):
     name: str | None = None
     context_window: int | None = Field(None, gt=0)
     max_tokens: int | None = Field(None, gt=0)
-    input: list[Modality] = Field(default_factory=lambda: ["text"], description="Input modalities the model accepts.")
+    input: list[Modality] = Field(default_factory=lambda: list(TEXT), description="Input modalities the model accepts.")
     options: dict[str, Any] = Field(default_factory=dict, description="Keyword arguments for this model only.")
 
     @field_validator("input")

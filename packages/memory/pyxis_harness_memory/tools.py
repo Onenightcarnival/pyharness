@@ -27,7 +27,7 @@ SAVE_DESCRIPTION: str = PROMPTS["tools"]["SAVE_DESCRIPTION"]
 # ---------------------------------------------------------------------- change schemas (one per kind, as dsh-memory)
 def _fields_model(kind: str) -> type[BaseModel]:
     spec = {key: (str | None, Field(None, description=FIELD_DESCRIPTIONS[key])) for key in FIELDS[kind]}
-    return create_model(f"{kind.capitalize()}Fields", __config__=ConfigDict(extra="forbid"), **spec)  # type: ignore[call-overload]
+    return create_model(f"{kind.capitalize()}Fields", __config__=ConfigDict(extra="forbid"), **spec)  # ty: ignore[no-matching-overload]
 
 
 FIELDS_DOC = "Only changed fields. Omitted fields stay unchanged; an empty string clears a field."
@@ -38,7 +38,7 @@ REF_DOC = "Optional batch-local reference name for a new entry, e.g. project1; u
 class ProfileChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     kind: Literal["profile"] = Field(description=KIND_GUIDE["profile"])
-    fields: _fields_model("profile") = Field(description=FIELDS_DOC)  # type: ignore[valid-type]
+    fields: _fields_model("profile") = Field(description=FIELDS_DOC)  # ty: ignore[invalid-type-form]
 
 
 class WorkChange(BaseModel):
@@ -46,7 +46,7 @@ class WorkChange(BaseModel):
     kind: Literal["work"] = Field(description=KIND_GUIDE["work"])
     id: str | None = Field(None, description=ID_DOC)
     ref: str | None = Field(None, description=REF_DOC)
-    fields: _fields_model("work") = Field(description=FIELDS_DOC)  # type: ignore[valid-type]
+    fields: _fields_model("work") = Field(description=FIELDS_DOC)  # ty: ignore[invalid-type-form]
 
 
 class ProjectChange(BaseModel):
@@ -54,7 +54,7 @@ class ProjectChange(BaseModel):
     kind: Literal["project"] = Field(description=KIND_GUIDE["project"])
     id: str | None = Field(None, description=ID_DOC)
     ref: str | None = Field(None, description=REF_DOC)
-    fields: _fields_model("project") = Field(description=FIELDS_DOC)  # type: ignore[valid-type]
+    fields: _fields_model("project") = Field(description=FIELDS_DOC)  # ty: ignore[invalid-type-form]
 
 
 class LessonChange(BaseModel):
@@ -62,7 +62,7 @@ class LessonChange(BaseModel):
     kind: Literal["lesson"] = Field(description=KIND_GUIDE["lesson"])
     id: str | None = Field(None, description=ID_DOC)
     ref: str | None = Field(None, description=REF_DOC)
-    fields: _fields_model("lesson") = Field(description=FIELDS_DOC)  # type: ignore[valid-type]
+    fields: _fields_model("lesson") = Field(description=FIELDS_DOC)  # ty: ignore[invalid-type-form]
 
 
 class RemoveChange(BaseModel):

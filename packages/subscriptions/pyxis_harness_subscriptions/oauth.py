@@ -74,7 +74,7 @@ class LoginAttempt:
         self.redirect_uri = ""
         self.manual_only = False
         self.authorize_url = ""
-        self._server: asyncio.AbstractServer | None = None
+        self._server: asyncio.Server | None = None
         self._result: asyncio.Future[Callback] = asyncio.get_event_loop().create_future()
         self._validate: Any = None
 

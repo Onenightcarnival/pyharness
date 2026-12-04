@@ -11,7 +11,7 @@ import types
 import httpx
 import pytest
 import yaml
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_agent_loop_deepagents import ContextMeter, RequestScope, context_sizes
@@ -118,7 +118,7 @@ async def test_tools_execute_waterfall_can_short_circuit(profile, tmp_path):
                 return ToolMessage(content="blocked", name=call.name, tool_call_id=call.id, status="error")
             return await next()
 
-    sys.modules["tk_blocker"] = types.SimpleNamespace(apply=apply, inject=["tools"], __name__="tk_blocker")
+    sys.modules["tk_blocker"] = types.SimpleNamespace(apply=apply, inject=["tools"], __name__="tk_blocker")  # ty: ignore[invalid-assignment]
     testtools.RESULTS.clear()
     replies = [{"content": "", "tool_calls": [{"name": "shout", "args": {"text": "x"}, "id": "c1"}]}, {"content": "ok"}]
     patch = scripted_patch(replies, extra=[{"id": "blocker", "name": "tk_blocker"}])
@@ -391,7 +391,7 @@ async def test_only_the_main_request_is_measured():
 
     agents = Agents()
     meter = ContextMeter(types.SimpleNamespace(get=lambda key, default=None: agents if key == "agents" else default))
-    sent = [[SystemMessage("s" * 40), HumanMessage("hi")]]
+    sent: list[list[BaseMessage]] = [[SystemMessage("s" * 40), HumanMessage("hi")]]
     # A model call outside the main agent's request (a subagent, a reviewer, a summarizer) is not measured.
     await meter.on_chat_model_start({}, sent, metadata={"thread_id": "s1"})
     assert published == []

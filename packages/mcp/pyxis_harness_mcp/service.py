@@ -133,7 +133,8 @@ class MCPService(Service):
             http.include_router(build_router(self), prefix="/api", tags=[self.name])
 
     async def _load(self, name: str, cfg: ServerConfig) -> list[Any]:
-        client = MultiServerMCPClient({name: connection_of(cfg, self.data_dir())})
+        # The connection is a plain mapping whose keys depend on the transport.
+        client = MultiServerMCPClient({name: connection_of(cfg, self.data_dir())})  # ty: ignore[invalid-argument-type]
         return list(await client.get_tools())
 
     def data_dir(self) -> Path | None:

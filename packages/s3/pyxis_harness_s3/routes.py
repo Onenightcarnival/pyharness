@@ -198,7 +198,8 @@ def build_router(service: Host) -> APIRouter:
         data = await body(request)
         if not data.get("id") or not data.get("key"):
             raise HTTPException(400, "id and key are required")
-        expires = data.get("expiresIn") if isinstance(data.get("expiresIn"), (int, float)) else 3600
+        asked = data.get("expiresIn")
+        expires = asked if isinstance(asked, (int, float)) else 3600
         return await guarded(
             str(data["id"]),
             lambda b: b.presign(str(data["key"]), int(expires), "PUT" if data.get("method") == "PUT" else "GET"),

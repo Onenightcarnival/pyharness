@@ -60,7 +60,7 @@ class CompactionMiddleware(AgentMiddleware):
         self.service = service
 
     @property
-    def name(self) -> str:  # type: ignore[override]
+    def name(self) -> str:
         return "PyHarnessCompaction"
 
     @hook_config(can_jump_to=["end"])
@@ -72,7 +72,7 @@ class CompactionMiddleware(AgentMiddleware):
         last = messages[-1]
         if command_of(last) == "compact":
             update = await self.service.compact_messages(messages[:-1], trigger="manual", spec=spec)
-            return {"messages": update or [RemoveMessage(id=last.id)], "jump_to": "end"}
+            return {"messages": update or [RemoveMessage(id=str(last.id))], "jump_to": "end"}
         if not self.service.config.auto:
             return None
         try:

@@ -61,6 +61,7 @@ def imports(path: Path) -> set[str]:
 
 def set_version():
     spec = importlib.util.spec_from_file_location("set_version", ROOT / "scripts" / "set_version.py")
+    assert spec is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

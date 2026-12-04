@@ -276,7 +276,7 @@ class LLMService(Service):
             )
         try:
             translated = translate_options(kind, options)
-            arguments = {**translated, **client_options(kind, translated)}
+            arguments: dict[str, Any] = {**translated, **client_options(kind, translated)}
             if kind in KINDS:
                 arguments.setdefault("stream_usage", True)  # ask the service for the usage of a stream
                 built = model_class(kind)(model=model, **arguments)
@@ -355,7 +355,7 @@ class LLMService(Service):
 
     def directory(self) -> dict[str, Any]:
         """Selector view: routes with their model catalogs and the default spec."""
-        groups = []
+        groups: list[dict[str, Any]] = []
         for route, cfg in self.routes().items():
             models = [
                 {

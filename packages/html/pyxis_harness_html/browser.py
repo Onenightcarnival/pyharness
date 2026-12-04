@@ -8,7 +8,7 @@ import shutil
 import signal
 import sys
 import tempfile
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -230,7 +230,7 @@ class Launch:
 
 
 @contextlib.asynccontextmanager
-async def open_tab(launch: Launch) -> AsyncIterator[Tab]:
+async def open_tab(launch: Launch) -> AsyncGenerator[Tab, None]:
     """A blank tab of a browser started for it: headless, with a profile of its own, removed afterwards."""
     if launch.scratch is not None:
         launch.scratch.mkdir(parents=True, exist_ok=True)

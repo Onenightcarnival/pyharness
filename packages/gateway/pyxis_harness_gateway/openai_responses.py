@@ -128,8 +128,9 @@ def parse_request(body: Any) -> ParsedRequest:
         raise invalid("request body must be a JSON object")
     if body.get("previous_response_id") is not None:
         raise unsupported("previous_response_id")
-    text = body.get("text") if is_record(body.get("text")) else {}
-    text_format = text.get("format") if is_record(text.get("format")) else {}
+    text = body.get("text")
+    text_format = text.get("format") if is_record(text) else None
+    text_format = text_format if is_record(text_format) else {}
     if text_format.get("type") not in (None, "text"):
         raise unsupported(f"text.format.type={text_format.get('type')}")
     system: list[str] = []
@@ -145,7 +146,8 @@ def parse_request(body: Any) -> ParsedRequest:
     else:
         raise invalid('"input" must be a string or a list of items', "input")
     declared = _tools(body.get("tools"))
-    reasoning = body.get("reasoning") if is_record(body.get("reasoning")) else {}
+    reasoning = body.get("reasoning")
+    reasoning = reasoning if is_record(reasoning) else {}
     return ParsedRequest(
         model=optional_string(body.get("model"), "model"),
         stream=optional_boolean(body.get("stream"), "stream") or False,

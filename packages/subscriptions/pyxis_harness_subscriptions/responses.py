@@ -3,13 +3,21 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import AsyncIterator, Iterable, Iterator
+from collections.abc import AsyncIterator, Iterable, Iterator, Sequence
 from typing import Any
 
 import httpx
 from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.messages import (
+    AIMessage,
+    AIMessageChunk,
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+    ToolMessage,
+)
+from langchain_core.messages.ai import add_ai_message_chunks
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from langchain_core.utils.function_calling import convert_to_openai_tool
 from langgraph.config import get_config
@@ -61,7 +69,7 @@ def short_call_id(call_id: str) -> str:
 
 
 def to_responses_input(
-    messages: list[BaseMessage], *, repair: bool = True, shorten_ids: bool = False, namespace: str | None = None
+    messages: Sequence[BaseMessage], *, repair: bool = True, shorten_ids: bool = False, namespace: str | None = None
 ) -> tuple[str | None, list[dict[str, Any]]]:
     """
     ``(instructions, input)``: system messages become the instructions; tool calls / results become
@@ -338,7 +346,8 @@ class ResponsesChatModel(BaseChatModel):
     ) -> ChatResult:
         final: AIMessageChunk | None = None
         async for chunk in self._astream(messages, stop=stop, run_manager=run_manager, **kwargs):
-            final = chunk.message if final is None else final + chunk.message
+            if isinstance(chunk.message, AIMessageChunk):
+                final = chunk.message if final is None else add_ai_message_chunks(final, chunk.message)
         message = final if final is not None else AIMessageChunk(content="")
         return ChatResult(
             generations=[

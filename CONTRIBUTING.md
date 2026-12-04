@@ -9,6 +9,7 @@ uv sync                         # workspace 与 dev 依赖组
 uv run pytest -q                # 全部测试
 uv run ruff format .            # 格式化
 uv run ruff check --fix .       # lint；规则见 pyproject.toml [tool.ruff]
+uv run ty check                 # 类型检查；配置见 pyproject.toml [tool.ty]
 uv run python scripts/gen_packages.py   # 新增或改动插件包后：重新生成 skills 的包清单
 uv run python scripts/set_version.py X  # 发布前：全部发行包改为版本 X
 ```
@@ -22,6 +23,16 @@ uv run python scripts/set_version.py X  # 发布前：全部发行包改为版�
 ```bash
 PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q tests/test_postgres.py
 ```
+
+## 类型检查
+
+| 项 | 内容 |
+|---|---|
+| 工具 | ty；配置在 `pyproject.toml` 的 `[tool.ty]` |
+| 范围 | 整个仓库；诊断为零 |
+| 平台 | `python-platform = "all"`：Windows 与 POSIX 的代码在任一平台上都检查 |
+| `tests/` | 关闭三条判空规则：`not-subscriptable`、`missing-union-attribute`、`unsupported-operator` |
+| 抑制 | 写在该行的 `# ty: ignore[规则]`，仅用于第三方库的签名表达不了的写法；不用 `# type: ignore` |
 
 ## 目录
 
@@ -41,7 +52,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `tests/testkit` | 测试用插件 |
 | `docs/` | 设计文档 |
 | `manual/` | 用户手册；`images/`：界面的整页截图，1280×800，8 位调色板 PNG |
-| `.github/workflows/ci.yml` | CI，Python 3.12：全量测试；Windows 上的终端测试；Postgres 测试 |
+| `.github/workflows/ci.yml` | CI，Python 3.12：lint、格式、类型、全量测试；Windows 上的终端测试；Postgres 测试 |
 | `.github/workflows/release.yml` | 发布：构建全部发行包，上传 PyPI 或 TestPyPI；标签触发时创建 GitHub Release |
 
 ## 发布
@@ -79,4 +90,4 @@ uvx twine check --strict dist/*
 |---|---|
 | 粒度 | 一个提交一件事 |
 | 说明首行 | 英文祈使句，不超过 72 个字符 |
-| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run pytest -q` 通过；CI 检查格式与 lint |
+| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 通过；CI 检查格式、lint 与类型 |

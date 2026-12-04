@@ -80,7 +80,7 @@ class RequestScope(AgentMiddleware):
     """Innermost of the harness's middleware: marks the main agent's model call for ``ContextMeter``."""
 
     @property
-    def name(self) -> str:  # type: ignore[override]
+    def name(self) -> str:
         return "PyHarnessRequestScope"
 
     async def awrap_model_call(self, request: Any, handler: Any) -> Any:
@@ -135,7 +135,7 @@ class HarnessMiddleware(AgentMiddleware):
         self._slots: dict[str | None, tuple[int, asyncio.Semaphore]] = {}  # session → (limit, calls in flight)
 
     @property
-    def name(self) -> str:  # type: ignore[override]
+    def name(self) -> str:
         return "PyHarnessMiddleware"
 
     async def awrap_tool_call(self, request: Any, handler: Any) -> Any:

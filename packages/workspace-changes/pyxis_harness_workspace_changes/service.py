@@ -235,7 +235,7 @@ class WorkspaceChangesService(Service):
         parts = status.split("\0")
         for i in range(0, len(parts) - 1, 2):
             statuses[parts[i + 1]] = parts[i][:1]
-        files = []
+        files: list[dict[str, Any]] = []
         for rec in numstat.split("\0"):
             if not rec:
                 continue

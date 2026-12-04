@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import base64
+import builtins
 import contextlib
 import json
 import re
 import secrets
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -179,7 +180,7 @@ def normalize_secrets(
     return out
 
 
-def missing_secrets(target: dict[str, Any]) -> list[str]:
+def missing_secrets(target: Mapping[str, Any]) -> list[str]:
     """Names of the secret variables whose value is not stored."""
     return [name for name, value in target["secrets"].items() if not value]
 
@@ -415,7 +416,7 @@ class TargetStore:
         self._listeners.append(listener)
         return lambda: self._listeners.remove(listener) if listener in self._listeners else None
 
-    def list(self) -> list[dict[str, Any]]:
+    def list(self) -> builtins.list[dict[str, Any]]:
         return self._load()["targets"]
 
     def find(self, id_or_name: str) -> dict[str, Any] | None:
@@ -464,7 +465,7 @@ class TargetStore:
         self._save(file)
         return target
 
-    def replace_all(self, targets: list[dict[str, Any]], history_limit: int | None = None) -> None:
+    def replace_all(self, targets: builtins.list[dict[str, Any]], history_limit: int | None = None) -> None:
         """Write the whole target list at once (an import); ``history_limit`` sets that setting."""
         file = self._load()
         file["targets"] = list(targets)
@@ -533,7 +534,7 @@ class HistoryStore:
         self._limit = limit
         self._entries: list[dict[str, Any]] | None = None
 
-    def list(self, target_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list(self, target_id: str | None = None, limit: int = 50) -> builtins.list[dict[str, Any]]:
         """Newest first; ``target_id`` narrows to one target or to the direct scope."""
         entries = self._load()
         if target_id is not None:
@@ -568,7 +569,7 @@ class HistoryStore:
             self._rewrite(keep)
         return removed
 
-    def _load(self) -> list[dict[str, Any]]:
+    def _load(self) -> builtins.list[dict[str, Any]]:
         if self._entries is not None:
             return self._entries
         try:
@@ -592,7 +593,7 @@ class HistoryStore:
         self._entries = entries[-self._limit() :]
         return self._entries
 
-    def _rewrite(self, entries: list[dict[str, Any]]) -> None:
+    def _rewrite(self, entries: builtins.list[dict[str, Any]]) -> None:
         write_private(self.path, "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in entries))
         self._entries = entries
 
@@ -710,7 +711,7 @@ class RequestStore:
         self.path = path
         self._entries: list[dict[str, Any]] | None = None
 
-    def list(self, target_id: str | None = None) -> list[dict[str, Any]]:
+    def list(self, target_id: str | None = None) -> builtins.list[dict[str, Any]]:
         """Requests of one target or scope, or all of them, in creation order."""
         entries = self._load()
         return list(entries) if target_id is None else [r for r in entries if r["targetId"] == target_id]
@@ -750,7 +751,7 @@ class RequestStore:
             raise StoreError(f"request '{request_id}' not found")
         self._save([r for r in self._load() if r["id"] != request_id])
 
-    def replace_all(self, requests: list[dict[str, Any]]) -> None:
+    def replace_all(self, requests: builtins.list[dict[str, Any]]) -> None:
         """Write the whole request list at once (an import)."""
         self._save(list(requests))
 
@@ -762,7 +763,7 @@ class RequestStore:
             self._save(keep)
         return len(entries) - len(keep)
 
-    def _load(self) -> list[dict[str, Any]]:
+    def _load(self) -> builtins.list[dict[str, Any]]:
         if self._entries is not None:
             return self._entries
         try:
@@ -797,7 +798,7 @@ class RequestStore:
         self._entries = entries
         return entries
 
-    def _save(self, entries: list[dict[str, Any]]) -> None:
+    def _save(self, entries: builtins.list[dict[str, Any]]) -> None:
         text = json.dumps({"version": FORMAT_VERSION, "requests": entries}, ensure_ascii=False, indent=2) + "\n"
         write_private(self.path, text)
         self._entries = entries
@@ -834,7 +835,7 @@ class ValueStore:
         stored = self._load().get(scope_id, {}).get(name)
         return None if stored is None else dict(stored)
 
-    def list(self, scope_id: str) -> list[dict[str, Any]]:
+    def list(self, scope_id: str) -> builtins.list[dict[str, Any]]:
         """Secret-free view of a scope's values, by name."""
         scope = self._load().get(scope_id, {})
         return [

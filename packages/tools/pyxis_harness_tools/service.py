@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from textwrap import dedent
@@ -79,7 +80,7 @@ class ToolsService(Service):
         tool: BaseTool | Callable[..., Any],
         *,
         approval: bool | dict[str, Any] = False,
-        tags: tuple[str, ...] | list[str] = (),
+        tags: tuple[str, ...] | builtins.list[str] = (),
     ) -> Callable[[], Any]:
         """
         Register a tool owned by the calling plugin; returns the disposer.
@@ -132,10 +133,10 @@ class ToolsService(Service):
 
         return self.caller.on_dispose(dispose)
 
-    def list(self) -> list[BaseTool]:
+    def list(self) -> builtins.list[BaseTool]:
         return [record.tool for record in self._records.values()]
 
-    def records(self) -> list[ToolRecord]:
+    def records(self) -> builtins.list[ToolRecord]:
         return list(self._records.values())
 
     def owner_of(self, name: str) -> str | None:

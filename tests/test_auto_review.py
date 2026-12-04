@@ -63,7 +63,7 @@ def test_history_keeps_instructions_and_calls_only():
     ]
     assert history(messages, subagent=True)[0]["role"] == "parent-instruction"
     system, user = prompt(messages, {"name": "danger", "args": {"target": "prod"}, "id": "d1"}, workspace="/ws")
-    document = json.loads(user.content)
+    document = json.loads(str(user.content))
     assert system.type == "system" and document["pending"] == {"name": "danger", "args": {"target": "prod"}}
     assert document["environment"] == {"workspace": "/ws"}
 

@@ -24,7 +24,7 @@ class FakeS3:
 
     def _err(self, code: str, message: str) -> Exception:
         exc = Exception(message)
-        exc.response = {"Error": {"Code": code, "Message": message}}  # type: ignore[attr-defined]
+        exc.response = {"Error": {"Code": code, "Message": message}}  # ty: ignore[missing-attribute]
         return exc
 
     def list_objects_v2(self, Bucket, Prefix="", Delimiter=None, MaxKeys=1000, ContinuationToken=None):

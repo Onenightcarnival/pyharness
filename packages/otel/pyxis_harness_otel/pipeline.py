@@ -13,7 +13,7 @@ from opentelemetry.exporter.otlp.proto.http import Compression
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExportResult
+from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter, SpanExportResult
 
 from .config import DEFAULT_SERVICE, VERSION, Config
 from .spans import AGENT_SYSTEM
@@ -55,7 +55,7 @@ def basic_auth(public_key: str, secret: str) -> dict[str, str]:
 
 
 # ---------------------------------------------------------------------- pipeline
-class CountingExporter:
+class CountingExporter(SpanExporter):
     """Wraps the OTLP exporter: batches / spans / last result and the last trace ids, for the status page."""
 
     def __init__(self, inner: Any) -> None:
@@ -67,7 +67,7 @@ class CountingExporter:
         self.last_error: str | None = None
         self.trace_ids: deque[str] = deque(maxlen=50)
 
-    def export(self, spans: Any) -> Any:
+    def export(self, spans: Any) -> SpanExportResult:
         try:
             result = self.inner.export(spans)
         except Exception as exc:  # noqa: BLE001

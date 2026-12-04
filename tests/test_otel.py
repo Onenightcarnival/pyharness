@@ -96,16 +96,16 @@ async def test_turn_trace_and_routes(home):
         )
         assert (
             entry.attributes["pyxis_harness.turn.end_reason"] == "completed"
-            and json.loads(entry.attributes["gen_ai.input.messages"])[0]["parts"][0]["content"] == "say hi"
+            and json.loads(str(entry.attributes["gen_ai.input.messages"]))[0]["parts"][0]["content"] == "say hi"
         )
-        assert json.loads(agent.attributes["gen_ai.output.messages"])[0]["parts"][0]["content"] == "done: hi"
+        assert json.loads(str(agent.attributes["gen_ai.output.messages"]))[0]["parts"][0]["content"] == "done: hi"
         steps = [s for s in exporter.get_finished_spans() if s.name == "react step"]
         assert len(steps) == 2 and all(s.parent.span_id == agent.context.span_id for s in steps)
         tool = spans["execute_tool shout"]
         assert (
             tool.attributes["gen_ai.tool.name"] == "shout"
             and tool.attributes["gen_ai.tool.call.id"] == "c1"
-            and json.loads(tool.attributes["gen_ai.tool.call.arguments"]) == {"text": "hi"}
+            and json.loads(str(tool.attributes["gen_ai.tool.call.arguments"])) == {"text": "hi"}
         )
         assert tool.parent.span_id == steps[0].context.span_id and "HI" in tool.attributes["gen_ai.tool.call.result"]
         llms = [s for s in exporter.get_finished_spans() if s.name.startswith("chat")]
@@ -114,7 +114,7 @@ async def test_turn_trace_and_routes(home):
             and llms[0].attributes["gen_ai.response.finish_reasons"] == ("tool_calls",)
             and llms[1].attributes["gen_ai.response.finish_reasons"] == ("stop",)
         )
-        assert json.loads(llms[0].attributes["gen_ai.output.messages"])[0]["parts"][0]["type"] == "tool_call"
+        assert json.loads(str(llms[0].attributes["gen_ai.output.messages"]))[0]["parts"][0]["type"] == "tool_call"
         assert "gen_ai.system_instructions" in llms[0].attributes and "gen_ai.tool.definitions" in llms[0].attributes
         assert (
             all(s.end_time >= s.start_time for s in exporter.get_finished_spans())

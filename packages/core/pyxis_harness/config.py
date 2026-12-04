@@ -167,9 +167,8 @@ def apply_patch(tree: Tree, ops: list[PatchOp], source: str) -> list[str]:
 
 
 def _insert(tree: Tree, entry: Entry, op: PatchOp, source: str, warnings: list[str]) -> None:
-    if op.before or op.after:
-        anchor = op.before or op.after
-        hit = find(tree, anchor)  # type: ignore[arg-type]
+    if anchor := op.before or op.after:
+        hit = find(tree, anchor)
         if hit is None:
             warnings.append(f"{source}: anchor {anchor!r} for {entry.id!r} not found; appended instead")
         else:

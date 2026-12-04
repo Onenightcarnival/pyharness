@@ -106,7 +106,7 @@ def describe_wheel(data: bytes) -> dict[str, Any]:
         meta = Parser().parsestr(archive.read(info).decode("utf-8", "replace"))
         entry_points = info.replace("METADATA", "entry_points.txt")
         parser = configparser.ConfigParser(delimiters=("=",), interpolation=None)
-        parser.optionxform = str  # type: ignore[assignment,method-assign]
+        parser.optionxform = lambda optionstr: optionstr  # names keep their case
         if entry_points in names:
             parser.read_string(archive.read(entry_points).decode("utf-8", "replace"))
     urls = dict(item.split(",", 1) for item in meta.get_all("Project-URL") or [] if "," in item)

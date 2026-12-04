@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 import pytest
-from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, HumanMessage, ToolMessage
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_gateway import anthropic_messages, openai_chat, openai_responses
@@ -126,6 +126,7 @@ async def test_chat_completions_parse_and_materialize():
     assert generation.tools[0]["function"]["name"] == "get_weather"
     system, user, assistant, tool = generation.messages
     assert system.content == parsed.system and user.content == "Weather?"
+    assert isinstance(assistant, AIMessage)
     assert assistant.tool_calls[0]["args"] == {"city": "Paris"} and assistant.tool_calls[0]["id"] == "call_1"
     assert isinstance(tool, ToolMessage) and tool.tool_call_id == "call_1" and tool.content == "Sunny"
 
@@ -159,7 +160,8 @@ async def test_chat_completions_parse_and_materialize():
     with_image = await materialize(
         images, Target("x", "y"), lambda image: asyncio.sleep(0, "data:image/png;base64,QQ==")
     )
-    assert [part["type"] for part in with_image.messages[0].content] == ["image_url", "image_url"]
+    parts: Any = with_image.messages[0].content
+    assert [part["type"] for part in parts] == ["image_url", "image_url"]
 
 
 def test_chat_completions_stream_and_complete_object():
@@ -393,7 +395,7 @@ async def test_backend_overrides_and_upstream_errors():
         def astream(self, messages: Any, **options: Any) -> Any:
             calls.append(("astream", "", options))
             error = RuntimeError("rate limited")
-            error.status_code = 429  # type: ignore[attr-defined]
+            error.status_code = 429  # ty: ignore[missing-attribute]
             raise error
 
     class Llm:
@@ -409,7 +411,7 @@ async def test_backend_overrides_and_upstream_errors():
             return "openai" if route == "oa" else "anthropic"
 
     backend = LangChainBackend(Llm())
-    messages = [HumanMessage(content="hi")]
+    messages: list[BaseMessage] = [HumanMessage(content="hi")]
     with pytest.raises(UpstreamError) as info:
         _ = [c async for c in backend.stream(Generation(Target("oa", "m"), messages, stop=["END"]))]
     assert info.value.status == 429 and info.value.code == "upstream_error"

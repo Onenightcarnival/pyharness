@@ -129,7 +129,7 @@ def _install_signal_handlers(harness: Harness) -> None:
     if hasattr(signal, "SIGHUP"):
         handlers.append((signal.SIGHUP, lambda: lifecycle.request_restart("restart signal")))
     for sig, handler in handlers:
-        with contextlib.suppress((NotImplementedError, RuntimeError)):
+        with contextlib.suppress(NotImplementedError, RuntimeError):
             loop.add_signal_handler(sig, handler)
 
 

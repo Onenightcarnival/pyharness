@@ -21,7 +21,7 @@ class Section:
 
     def render(self) -> str:
         text = self.content() if callable(self.content) else self.content
-        return (text or "").strip()
+        return str(text or "").strip()
 
 
 class PromptService(Service):

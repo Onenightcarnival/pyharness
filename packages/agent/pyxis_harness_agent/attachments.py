@@ -48,7 +48,7 @@ def strip(content: str) -> str:
     return PATTERN.sub("", content or "").rstrip()
 
 
-def describe(content: str) -> tuple[str, list[dict[str, Any]]]:
+def describe(content: Any) -> tuple[str, list[dict[str, Any]]]:
     """
     ``(typed text, attachments)`` of a message's content.
 

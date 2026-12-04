@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
 from langchain_core.messages import BaseMessage
@@ -44,7 +44,7 @@ def is_content_delta(chunk: Chunk) -> bool:
     return chunk["type"] in ("text-delta", "reasoning-delta", "tool-call-delta")
 
 
-def _usage(metadata: dict[str, Any]) -> dict[str, int]:
+def _usage(metadata: Mapping[str, Any]) -> dict[str, int]:
     inputs = metadata.get("input_token_details") or {}
     outputs = metadata.get("output_token_details") or {}
     return {
@@ -167,7 +167,8 @@ async def normalize(stream: AsyncIterator[BaseMessage]) -> AsyncIterator[Chunk]:
     async for message in stream:
         for chunk in blocks.feed(message):
             yield chunk
-        usage = add_usage(usage, getattr(message, "usage_metadata", None)) if usage or message.usage_metadata else usage
+        spent = getattr(message, "usage_metadata", None)
+        usage = add_usage(usage, spent) if usage or spent else usage
         metadata = getattr(message, "response_metadata", None) or {}
         reason = metadata.get("finish_reason") or metadata.get("stop_reason") or reason
     for chunk in blocks.finish():

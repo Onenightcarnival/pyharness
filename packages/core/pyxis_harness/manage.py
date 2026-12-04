@@ -4,7 +4,7 @@ import asyncio
 import contextlib
 import os
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -67,7 +67,7 @@ class _Transaction:
 
 
 @contextlib.asynccontextmanager
-async def _locked(profile: Profile) -> AsyncIterator[None]:
+async def _locked(profile: Profile) -> AsyncGenerator[None, None]:
     async with _process_lock, profile.alock():
         yield
 

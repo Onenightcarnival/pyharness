@@ -27,10 +27,13 @@ class Host(Protocol):
     """The service, as the tools use it."""
 
     store: TargetStore
-    requests: RequestStore | None
     history: HistoryStore
-    values: ValueStore | None
     engine: HttpEngine
+
+    @property
+    def requests(self) -> RequestStore | None: ...
+    @property
+    def values(self) -> ValueStore | None: ...
 
 
 def to_output(exchange: dict[str, Any]) -> dict[str, Any]:

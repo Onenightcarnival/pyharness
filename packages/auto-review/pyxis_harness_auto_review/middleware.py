@@ -7,7 +7,7 @@ from typing import Any
 from langchain.agents.middleware import AgentMiddleware
 from langchain.agents.middleware.types import ExtendedModelResponse, ModelResponse
 from langchain.tools.tool_node import ToolCallRequest
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, ToolCall
 from langgraph.config import get_config
 from langgraph.constants import TAG_NOSTREAM
 
@@ -91,26 +91,26 @@ class ReviewMiddleware(AgentMiddleware):
         self._subagent = subagent
 
     @property
-    def name(self) -> str:  # type: ignore[override]
+    def name(self) -> str:
         return "PyHarnessAutoReview"
 
     async def awrap_model_call(self, request: Any, handler: Any) -> Any:
         response = await handler(request)
         message = _ai_message(response)
         calls = [call for call in (message.tool_calls if message else []) if self._gated(call, request)]
-        if not calls:
+        if message is None or not calls:
             return response
         session_id = (get_config().get("configurable") or {}).get("thread_id")
         workspace = await self._workspace(session_id)
         reviews: dict[str, dict[str, str]] = {}
         for call in calls:
             review = await self._review(request, call, workspace)
-            reviews[call["id"]] = review.record()
+            reviews[str(call["id"])] = review.record()
             await self._publish(session_id, call, review)
         message.additional_kwargs["pyharness"] = {"kind": KIND, "reviews": reviews}
         return response
 
-    def _gated(self, call: dict[str, Any], request: Any) -> bool:
+    def _gated(self, call: ToolCall, request: Any) -> bool:
         gate = self._gates.get(call["name"])
         if gate is None or not call.get("id"):
             return False
@@ -122,7 +122,7 @@ class ReviewMiddleware(AgentMiddleware):
         except Exception:  # noqa: BLE001 - a predicate that needs the tool's own runtime: reviewed
             return True
 
-    async def _review(self, request: Any, call: dict[str, Any], workspace: str | None) -> Review:
+    async def _review(self, request: Any, call: ToolCall, workspace: str | None) -> Review:
         model = self._ctx.llm.resolve(self._config.model) if self._config.model else request.model
         messages = prompt(
             request.messages,
@@ -151,7 +151,7 @@ class ReviewMiddleware(AgentMiddleware):
         record = await agents.get_session(session_id)
         return str(workspaces.open((record or {}).get("workspace") or None).root)
 
-    async def _publish(self, session_id: str | None, call: dict[str, Any], review: Review) -> None:
+    async def _publish(self, session_id: str | None, call: ToolCall, review: Review) -> None:
         agents = self._ctx.get("agents", None)
         if agents is not None and hasattr(agents, "publish"):
             await agents.publish(session_id, {"type": EVENT, "id": call["id"], "name": call["name"], **review.record()})

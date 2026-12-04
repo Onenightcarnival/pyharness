@@ -148,7 +148,8 @@ def parse_request(body: Any) -> ParsedRequest:
         else:
             raise unsupported(f"{where}.role={role}")
     declared = _tools(body.get("tools"))
-    stream_options = body.get("stream_options") if is_record(body.get("stream_options")) else {}
+    stream_options = body.get("stream_options")
+    stream_options = stream_options if is_record(stream_options) else {}
     max_tokens = optional_integer(body.get("max_completion_tokens"), "max_completion_tokens")
     return ParsedRequest(
         model=optional_string(body.get("model"), "model"),

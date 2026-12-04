@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 import datetime as dt
 import mimetypes
 import re
@@ -272,7 +273,7 @@ class Bucket:
         marker = clean_key(key).rstrip("/") + "/"
         self.client.put_object(Bucket=self.bucket, Key=self.prefix + marker, Body=b"", ContentLength=0)
 
-    def delete(self, keys: list[str]) -> dict[str, Any]:
+    def delete(self, keys: builtins.list[str]) -> dict[str, Any]:
         targets: list[str] = []
         for key in keys:
             k = clean_key(key)
@@ -283,8 +284,7 @@ class Bucket:
                 targets.append(self.prefix + k)
             else:
                 targets.append(self.prefix + k)
-        seen: set[str] = set()
-        unique = [t for t in targets if not (t in seen or seen.add(t))]
+        unique = list(dict.fromkeys(targets))
         deleted = 0
         errors: list[dict[str, str]] = []
         for i in range(0, len(unique), DELETE_BATCH):

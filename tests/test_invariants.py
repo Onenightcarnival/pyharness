@@ -157,7 +157,7 @@ async def test_ready_listener_returning_a_value_does_not_skip_the_agent_build(pr
     def apply(ctx):
         ctx.on("app/ready", lambda: ctx.prompt.add("extra", "extra section"))  # returns a disposer
 
-    sys.modules["tk_returning"] = types.SimpleNamespace(apply=apply, inject=["prompt"], __name__="tk_returning")
+    sys.modules["tk_returning"] = types.SimpleNamespace(apply=apply, inject=["prompt"], __name__="tk_returning")  # ty: ignore[invalid-assignment]
     patch = scripted([{"content": "built"}], extra=[{"id": "returning", "name": "tk_returning", "after": "prompt"}])
     async with Harness(profile, patch=patch) as h:
         assert h.get("agents").graph is not None
@@ -179,7 +179,7 @@ async def test_approval_gates_are_per_owner(profile):
         ctx.tools.require_approval("execute", {"allowed_decisions": ["approve", "reject", "edit"]})
         raise RuntimeError("fails after gating")
 
-    sys.modules["tk_gatefail"] = types.SimpleNamespace(apply=gate_then_fail, inject=["tools"], __name__="tk_gatefail")
+    sys.modules["tk_gatefail"] = types.SimpleNamespace(apply=gate_then_fail, inject=["tools"], __name__="tk_gatefail")  # ty: ignore[invalid-assignment]
     patch = scripted(
         [],
         extra=[

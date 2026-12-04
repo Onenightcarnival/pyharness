@@ -5,7 +5,7 @@ import hashlib
 import os
 import sys
 import sysconfig
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 
 from .protocol import ENV_READY
@@ -141,7 +141,7 @@ class ProfileDir:
         return True
 
     @contextlib.contextmanager
-    def lock(self) -> Iterator[None]:
+    def lock(self) -> Generator[None, None, None]:
         """Exclusive cross-process lock on the profile (``flock``; no-op without ``fcntl``)."""
         self.runtime.mkdir(parents=True, exist_ok=True)
         lock_path = self.runtime / "profile.lock"

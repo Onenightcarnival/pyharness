@@ -19,7 +19,7 @@ class _Server(uvicorn.Server):
     """``uvicorn.Server`` without signal handlers; the worker owns signals."""
 
     @contextlib.contextmanager
-    def capture_signals(self):  # type: ignore[override]
+    def capture_signals(self):
         yield
 
 
@@ -42,7 +42,7 @@ class Listener:
             with contextlib.suppress(Exception, asyncio.CancelledError):
                 await asyncio.wait_for(task, SHUTDOWN_TIMEOUT_S + 10)
 
-    async def _start(self, host: str, port: int) -> None:
+    async def _start(self, host: str, port: int) -> int:
         sock = socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET, socket.SOCK_STREAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
@@ -65,6 +65,7 @@ class Listener:
             await asyncio.sleep(0.02)
         self._server, self._task = server, task
         self.listening = {"host": host, "port": sock.getsockname()[1]}
+        return self.listening["port"]
 
     async def apply(self, enabled: bool, host: str, port: int) -> None:
         async with self._lock:
@@ -73,12 +74,12 @@ class Listener:
             if not enabled:
                 return
             try:
-                await self._start(host, port)
+                bound = await self._start(host, port)
             except OSError as exc:
                 self.error = str(exc)
                 self.logger.warning("gateway: cannot listen on %s:%s: %s", host, port, exc)
                 return
-            self.logger.info("gateway: listening on http://%s:%s/v1", host, self.listening["port"])
+            self.logger.info("gateway: listening on http://%s:%s/v1", host, bound)
 
     async def close(self) -> None:
         async with self._lock:

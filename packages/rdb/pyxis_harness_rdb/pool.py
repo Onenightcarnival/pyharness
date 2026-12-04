@@ -43,7 +43,7 @@ def connect(profile: dict[str, Any], password: str) -> Driver:
             if want == "any":
                 return driver
             try:
-                state = driver.session_state()  # type: ignore[attr-defined]
+                state = driver.session_state()
             except Exception as exc:  # noqa: BLE001
                 driver.close()
                 failures.append(f"{host}:{port}: {str(exc).strip()}")

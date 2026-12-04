@@ -5,7 +5,7 @@ import contextlib
 import json
 import logging
 import time
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncGenerator, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -77,7 +77,7 @@ class Lifecycle:
         return self.restart_pending is None and self.exit_code is None
 
     @contextlib.asynccontextmanager
-    async def hold(self, label: str = "work", *, session: str | None = None) -> AsyncIterator[None]:
+    async def hold(self, label: str = "work", *, session: str | None = None) -> AsyncGenerator[None, None]:
         self._seq += 1
         token = self._seq
         self._active[token] = (label, session)

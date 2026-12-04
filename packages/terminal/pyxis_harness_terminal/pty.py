@@ -14,10 +14,11 @@ from typing import Any
 
 try:  # POSIX only: elsewhere ``pty_available()`` is false and no terminal opens
     import fcntl
-    import pty
     import termios
 except ImportError:
-    fcntl = pty = termios = None  # type: ignore[assignment]
+    POSIX = False
+else:
+    POSIX = True
 
 
 class Terminal:
@@ -167,4 +168,4 @@ class Terminal:
 
 
 def pty_available() -> bool:
-    return pty is not None and os.name == "posix"
+    return POSIX and os.name == "posix"

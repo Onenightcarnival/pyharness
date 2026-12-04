@@ -1072,7 +1072,7 @@ async def test_secret_variables(lab):
     file = json.loads(store.path.read_text())
     file["targets"][0]["secrets"] = {"client_secret": "", "unused": ""}
     store.path.write_text(json.dumps(file))
-    assert summarize(store.find("secrets"))["secrets"] == {"client_secret": "", "unused": ""}
+    assert summarize(store.find("secrets") or {})["secrets"] == {"client_secret": "", "unused": ""}
     calls = api.token_calls
     refused = await lab.send("secrets", "POST", "/token", "panel", body="{{client_secret}}")
     assert "response" not in refused and api.token_calls == calls and refused["request"]["url"] == ""
@@ -1525,8 +1525,8 @@ async def test_stored_data_from_before_these_fields(tmp_path):
     history = HistoryStore(tmp_path / "history.jsonl", lambda: 100)
     engine = HttpEngine(store, history, httpx.MockTransport(api), requests, values)
     # A target without secrets and saved requests without capture rules load with the defaults.
-    assert store.find("legacy")["secrets"] == {} and summarize(store.find("legacy"))["secrets"] == {}
-    assert summarize(store.find("legacy"))["auth"] == {"type": "bearer", "hint": "leg…-1"}
+    assert store.find("legacy")["secrets"] == {} and summarize(store.find("legacy") or {})["secrets"] == {}
+    assert summarize(store.find("legacy") or {})["auth"] == {"type": "bearer", "hint": "leg…-1"}
     assert requests.get(request_id)["captures"] == [] and requests.get("cccccccccccc")["captures"] == []
     assert requests.get("dddddddddddd")["captures"] == [rule("token", "access_token")]
     assert values.list(target_id) == [] and not values.path.exists()
@@ -1710,10 +1710,10 @@ async def test_import_into_an_empty_configuration(lab, tmp_path):
     assert other.store.settings() == {"agentTools": False, "historyLimit": 300}
     assert len(RequestStore(other.requests.path).list()) == 4
     stored = TargetStore(other.store.path).find("api")
-    summary = summarize(stored)
+    summary = summarize(stored or {})
     assert summary["auth"] == {"type": "bearer", "hint": "", "missing": True}
     assert summary["secrets"] == {"client_secret": ""}
-    assert summarize(other.store.find("legacy"))["auth"] == {"type": "basic", "username": "svc", "missing": True}
+    assert summarize(other.store.find("legacy") or {})["auth"] == {"type": "basic", "username": "svc", "missing": True}
     assert secrets_of(stored["auth"]) == []
     legacy = other.store.find("legacy")["id"]
     refused = await other.send("legacy", "GET", "/echo")
@@ -1725,18 +1725,18 @@ async def test_import_into_an_empty_configuration(lab, tmp_path):
     blank = {"type": "basic", "username": "svc", "password": ""}
     rejects(lambda: other.store.update(legacy, {"auth": blank}), "auth.password is required")
     other.store.update(legacy, {"auth": {**blank, "password": "filled-in-password"}})
-    assert summarize(other.store.find("legacy"))["auth"] == {"type": "basic", "username": "svc"}
+    assert summarize(other.store.find("legacy") or {})["auth"] == {"type": "basic", "username": "svc"}
     assert "error" not in await other.send("legacy", "GET", "/echo")
     pair = base64.b64encode(b"svc:filled-in-password").decode()
     assert other.api.seen_at("/echo")["authorization"] == f"Basic {pair}"
     tid = stored["id"]
     rejects(lambda: other.store.update(tid, {"secrets": {"client_secret": ""}}), '"client_secret" is required')
     other.store.update(tid, {"auth": {"type": "bearer", "token": "filled-in-token"}})
-    assert summarize(other.store.find("api"))["auth"] == {"type": "bearer", "hint": "fil…en"}
+    assert summarize(other.store.find("api") or {})["auth"] == {"type": "bearer", "hint": "fil…en"}
     unfilled = await other.send("api", "POST", "/token", body="{{client_secret}}")
     assert unfilled["error"].startswith("secret variable {{client_secret}} of target 'api' is not filled in")
     other.store.update(tid, {"secrets": {"client_secret": "filled-in-secret"}})
-    assert summarize(other.store.find("api"))["secrets"] == {"client_secret": "fil…et"}
+    assert summarize(other.store.find("api") or {})["secrets"] == {"client_secret": "fil…et"}
     assert "error" not in await other.send("api", "POST", "/token", body="{{client_secret}}")
     assert other.api.token_bodies == ["filled-in-secret"]
     await other.engine.aclose()

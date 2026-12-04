@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 import hmac
 import json
 import re
@@ -114,7 +115,7 @@ class KeyStore:
             raise KeyStoreError("missing", "key not found")
         return record
 
-    def list(self) -> list[dict[str, Any]]:
+    def list(self) -> builtins.list[dict[str, Any]]:
         return [_view(record) for record in self._keys]
 
     def reveal(self, key_id: str) -> str | None:

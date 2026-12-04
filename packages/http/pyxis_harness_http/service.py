@@ -26,7 +26,7 @@ class _Server(uvicorn.Server):
     """``uvicorn.Server`` without signal handlers; the worker owns signals."""
 
     @contextlib.contextmanager
-    def capture_signals(self):  # type: ignore[override]
+    def capture_signals(self):
         yield
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 import uuid
+from collections.abc import Sequence
 from string import Template
 from typing import Any
 
@@ -47,7 +48,7 @@ def summary_of(content: Any) -> str:
     return match.group(1).strip() if match else text
 
 
-def measure(messages: list[BaseMessage]) -> int:
+def measure(messages: Sequence[BaseMessage]) -> int:
     """
     Tokens in context: the latest response's usage (input + output) plus an estimate of what follows it.
 
@@ -55,22 +56,22 @@ def measure(messages: list[BaseMessage]) -> int:
     covers everything after a compaction until the next model call.
     """
     anchor: int | None = None
+    usage: dict[str, Any] = {}
     for i in range(len(messages) - 1, -1, -1):
         m = messages[i]
         if is_checkpoint(m):
             break
-        usage = getattr(m, "usage_metadata", None)
-        if isinstance(m, AIMessage) and isinstance(usage, dict) and usage.get("input_tokens") is not None:
-            anchor = i
+        reported = getattr(m, "usage_metadata", None)
+        if isinstance(m, AIMessage) and isinstance(reported, dict) and reported.get("input_tokens") is not None:
+            anchor, usage = i, reported
             break
     if anchor is None:
         return count_tokens_approximately(messages)
-    usage = messages[anchor].usage_metadata  # type: ignore[union-attr]
     base = int(usage.get("input_tokens") or 0) + int(usage.get("output_tokens") or 0)
     return base + (count_tokens_approximately(messages[anchor + 1 :]) if anchor + 1 < len(messages) else 0)
 
 
-def cut_index(messages: list[BaseMessage], retain_tokens: int) -> int | None:
+def cut_index(messages: Sequence[BaseMessage], retain_tokens: int) -> int | None:
     """
     Index of the first message kept verbatim; ``None`` when nothing before it is worth summarizing.
 
@@ -95,7 +96,7 @@ def cut_index(messages: list[BaseMessage], retain_tokens: int) -> int | None:
     return keep
 
 
-def transcript(messages: list[BaseMessage], tool_result_chars: int) -> str:
+def transcript(messages: Sequence[BaseMessage], tool_result_chars: int) -> str:
     """Plain-text rendering of messages for the summarizer (provider-neutral: no tool schemas needed)."""
     lines: list[str] = []
     for m in messages:

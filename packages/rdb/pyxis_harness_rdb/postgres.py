@@ -6,6 +6,7 @@ from textwrap import dedent
 from typing import Any
 
 import psycopg
+from psycopg import sql
 from psycopg.types.string import TextLoader
 
 from pyxis_harness import package_toml
@@ -56,7 +57,8 @@ class PgDriver(Driver):
 
     def _timeout(self, ms: int | None) -> None:
         with contextlib.suppress(Exception):
-            self.conn.execute(f"SET statement_timeout = {int(ms)}" if ms else "SET statement_timeout = DEFAULT")
+            limit = sql.Literal(int(ms)) if ms else sql.SQL("DEFAULT")
+            self.conn.execute(sql.SQL("SET statement_timeout = {}").format(limit))
 
     def query(self, sql: str, params: list[Any] | None, max_rows: int, timeout_ms: int) -> QueryResult:
         with self.lock:

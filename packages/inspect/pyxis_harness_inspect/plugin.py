@@ -240,7 +240,7 @@ class Inspector:
             "entries": self.ctx.loader.summary(),
             "services": sorted(self.ctx.scope.all_services()),
             "events": [f"{d.name} ({d.mode})" for d in self.ctx.events.declarations()],
-            "topics": list(Topic.__args__),  # type: ignore[attr-defined]
+            "topics": list(Topic.__args__),
         }
 
 

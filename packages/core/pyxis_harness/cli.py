@@ -117,7 +117,7 @@ def cmd_exec(args: argparse.Namespace) -> int:
     setup_logging(args.log_level or "WARNING")
     profile = _profile(args)
     # Headless: `http` disabled; plugins injecting it stay PENDING, the required ones included.
-    patch = [{"id": args.http_entry, "disabled": True}] if args.http_entry else []
+    patch: list[dict[str, Any]] = [{"id": args.http_entry, "disabled": True}] if args.http_entry else []
 
     async def main() -> int:
         harness = Harness(

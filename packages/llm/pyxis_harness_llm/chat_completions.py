@@ -84,12 +84,12 @@ class ChatCompletions:
 
     def _stream(self, *args: Any, **kwargs: Any) -> Iterator[Any]:
         usage = RunningUsage()
-        for chunk in super()._stream(*args, **kwargs):  # type: ignore[misc]
+        for chunk in super()._stream(*args, **kwargs):  # ty: ignore[missing-attribute]
             yield usage.apply(chunk)
 
     async def _astream(self, *args: Any, **kwargs: Any) -> AsyncIterator[Any]:
         usage = RunningUsage()
-        async for chunk in super()._astream(*args, **kwargs):  # type: ignore[misc]
+        async for chunk in super()._astream(*args, **kwargs):  # ty: ignore[missing-attribute]
             yield usage.apply(chunk)
 
     def _convert_chunk_to_generation_chunk(
@@ -99,7 +99,7 @@ class ChatCompletions:
         choice = choices[0] if choices and isinstance(choices[0], dict) else {}
         if not chunk.get("usage") and isinstance(choice.get("usage"), dict):
             chunk = {**chunk, "usage": choice["usage"]}
-        generation = super()._convert_chunk_to_generation_chunk(  # type: ignore[misc]
+        generation = super()._convert_chunk_to_generation_chunk(  # ty: ignore[missing-attribute]
             chunk, default_chunk_class, base_generation_info
         )
         message = getattr(generation, "message", None)
@@ -112,7 +112,7 @@ class ChatCompletions:
         return generation
 
     def _create_chat_result(self, response: Any, generation_info: dict | None = None) -> Any:
-        result = super()._create_chat_result(response, generation_info)  # type: ignore[misc]
+        result = super()._create_chat_result(response, generation_info)  # ty: ignore[missing-attribute]
         data = response if isinstance(response, dict) else response.model_dump()
         choices = data.get("choices") or []
         for generation, choice in zip(result.generations, choices, strict=False):

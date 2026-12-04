@@ -104,7 +104,7 @@ def page_rows(
     where_parts: list[str] = []
     params: list[Any] = []
     for f in filters or []:
-        col, op = f.get("column"), str(f.get("op", "=")).lower()
+        col, op = str(f.get("column")), str(f.get("op", "=")).lower()
         if col not in names:
             raise EngineError(f"unknown column '{col}'")
         if op not in FILTER_OPS:

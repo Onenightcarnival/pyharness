@@ -70,8 +70,8 @@ def build_turn_spans(
         "langfuse.session.id": session_id,
         "session.id": session_id,
     }
-    if (session or {}).get("workspace"):
-        common["pyxis_harness.session.workspace"] = str(session["workspace"])
+    if workspace := (session or {}).get("workspace"):
+        common["pyxis_harness.session.workspace"] = str(workspace)
     end_reason = {"completed": "completed", "error": "error", "cancelled": "aborted", "interrupted": "interrupted"}.get(
         outcome, outcome
     )

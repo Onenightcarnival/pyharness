@@ -129,11 +129,7 @@ def children_of(entries: list[dict[str, Any]], node_id: str) -> list[dict[str, A
         return []
     kind = node["kind"]
     if kind == "profile":
-        out = [
-            e
-            for e in entries
-            if e["kind"] == "work" or (e["kind"] == "project" and not (e["fields"].get("workId") or ""))
-        ]
+        out = [e for e in entries if e["kind"] == "work" or (e["kind"] == "project" and not e["fields"].get("workId"))]
     elif kind == "work":
         out = [e for e in entries if e["kind"] == "project" and e["fields"].get("workId") == node_id]
     elif kind == "project":
@@ -199,7 +195,7 @@ def validate_snapshot(entries: Any) -> None:
             parent = by_id.get(fields.get("parentId") or "")
             if parent is None or parent["kind"] != "project":
                 raise MemoryStoreError("reference", entry["id"])
-        if entry["kind"] == "project" and (fields.get("workId") or ""):
+        if entry["kind"] == "project" and fields.get("workId"):
             work = by_id.get(fields["workId"])
             if work is None or work["kind"] != "work":
                 raise MemoryStoreError("reference", entry["id"])
@@ -395,7 +391,7 @@ class MemoryStore:
                 cid, kind = change.get("id"), change.get("kind")
                 if not isinstance(cid, str) or not ID_RE.match(cid) or kind not in KINDS:
                     raise MemoryStoreError("invalid")
-                existing = next((e for e in nxt if e["id"] == cid), None)
+                existing: dict[str, Any] | None = next((e for e in nxt if e["id"] == cid), None)
                 if existing is not None and existing["kind"] != kind:
                     raise MemoryStoreError("invalid")
                 if change.get("remove"):

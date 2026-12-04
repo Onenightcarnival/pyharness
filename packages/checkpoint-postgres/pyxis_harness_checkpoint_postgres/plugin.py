@@ -4,7 +4,8 @@ from typing import Any
 
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.store.postgres.aio import AsyncPostgresStore
-from psycopg.rows import dict_row
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow, dict_row
 from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, Field
 
@@ -20,7 +21,7 @@ class Config(BaseModel):
 
 
 async def apply(ctx: Any, config: Config) -> None:
-    pool = AsyncConnectionPool(
+    pool: AsyncConnectionPool[AsyncConnection[DictRow]] = AsyncConnectionPool(
         conninfo=config.dsn,
         min_size=config.pool_min,
         max_size=config.pool_max,

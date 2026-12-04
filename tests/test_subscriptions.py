@@ -230,7 +230,7 @@ def test_responses_input_and_translation():
         list(ResponsesTranslator("t").feed(None, json.dumps({"type": "response.completed", "response": {}})))
 
 
-CHATGPT_SESSION = {
+CHATGPT_SESSION: dict[str, Any] = {
     "accessToken": "at",
     "refreshToken": "rt",
     "clientId": "client-abc123",

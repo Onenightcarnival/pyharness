@@ -7,7 +7,7 @@ requires-python = ">=3.12"
 dependencies = ["pyxis-harness", "pyxis-harness-agent", "pyxis-harness-agent-loop-deepagents", "pyxis-harness-api", "pyxis-harness-ask-user", "pyxis-harness-auto-review", "pyxis-harness-checkpoint-memory", "pyxis-harness-checkpoint-postgres", "pyxis-harness-checkpoint-sqlite", "pyxis-harness-compaction", "pyxis-harness-config-center", "pyxis-harness-core", "pyxis-harness-gateway", "pyxis-harness-html", "pyxis-harness-http", "pyxis-harness-http-client", "pyxis-harness-inspect", "pyxis-harness-launcher", "pyxis-harness-llm", "pyxis-harness-market", "pyxis-harness-mcp", "pyxis-harness-memory", "pyxis-harness-otel", "pyxis-harness-plugin-manager", "pyxis-harness-terminal", "pyxis-harness-prompt", "pyxis-harness-rdb", "pyxis-harness-s3", "pyxis-harness-subscriptions", "pyxis-harness-tools", "pyxis-harness-web-tools", "pyxis-harness-web-ui", "pyxis-harness-workspace", "pyxis-harness-workspace-changes"]
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "pytest-asyncio==1.4.1", "httpx==0.28.1", "pip==26.2.2", "ruff==0.17.3"]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.4.1", "httpx==0.28.1", "pip==26.2.2", "ruff==0.17.3", "ty==1.1.0"]
 
 [tool.uv]
 package = false
@@ -55,6 +55,18 @@ pyxis-harness-workspace-changes = { workspace = true }
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+
+[tool.ty.environment]
+python-platform = "all"                 # code for Windows and for POSIX is checked on either
+
+[[tool.ty.overrides]]
+include = ["tests/**"]
+
+[tool.ty.overrides.rules]
+# A test reads a value it has just asserted on, or fails at that line.
+not-subscriptable = "ignore"
+missing-union-attribute = "ignore"
+unsupported-operator = "ignore"
 
 [tool.ruff]
 line-length = 120

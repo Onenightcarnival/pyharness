@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import contextlib
 import time
 import uuid
@@ -130,7 +131,7 @@ class JobRegistry:
     def get(self, job_id: str) -> Job | None:
         return self.jobs.get(job_id)
 
-    def list(self, session_id: str | None = None) -> list[Job]:
+    def list(self, session_id: str | None = None) -> builtins.list[Job]:
         jobs = [j for j in self.jobs.values() if session_id is None or j.session_id == session_id]
         return sorted(jobs, key=lambda j: j.started_at, reverse=True)
 

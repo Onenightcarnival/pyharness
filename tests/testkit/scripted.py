@@ -69,12 +69,11 @@ class ScriptedModel(BaseChatModel):
             reply = self.replies[index]
             if reply.get("error"):
                 raise ScriptedError(**reply["error"])
-            extra = {"reasoning_content": reply["reasoning"]} if reply.get("reasoning") else {}
-            content: Any = reply.get("content", "")
+            extra: dict[str, Any] = {"reasoning_content": reply["reasoning"]} if reply.get("reasoning") else {}
+            content: str | list[str | dict[Any, Any]] = reply.get("content", "")
             if reply.get("images"):
-                content = [{"type": "text", "text": content}] + [
-                    {"type": "image_url", "image_url": {"url": u}} for u in reply["images"]
-                ]
+                images = [{"type": "image_url", "image_url": {"url": u}} for u in reply["images"]]
+                content = [{"type": "text", "text": content}, *images]
             message = AIMessage(content=content, tool_calls=reply.get("tool_calls", []), additional_kwargs=extra)
         else:
             message = AIMessage(content="(script exhausted)")

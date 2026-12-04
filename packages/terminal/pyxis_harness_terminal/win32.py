@@ -4,7 +4,7 @@ import ctypes
 import subprocess
 from ctypes import wintypes
 from functools import cache
-from typing import Any, ClassVar
+from typing import Any
 
 CREATE_NO_WINDOW = 0x08000000
 KILL_ON_JOB_CLOSE = 0x00002000
@@ -14,7 +14,7 @@ PROCESS_SET_QUOTA = 0x0100
 
 
 class BasicLimits(ctypes.Structure):  # JOBOBJECT_BASIC_LIMIT_INFORMATION
-    _fields_: ClassVar[list[Any]] = [
+    _fields_ = [
         ("PerProcessUserTimeLimit", ctypes.c_int64),
         ("PerJobUserTimeLimit", ctypes.c_int64),
         ("LimitFlags", wintypes.DWORD),
@@ -28,7 +28,7 @@ class BasicLimits(ctypes.Structure):  # JOBOBJECT_BASIC_LIMIT_INFORMATION
 
 
 class IoCounters(ctypes.Structure):  # IO_COUNTERS
-    _fields_: ClassVar[list[Any]] = [
+    _fields_ = [
         ("ReadOperationCount", ctypes.c_uint64),
         ("WriteOperationCount", ctypes.c_uint64),
         ("OtherOperationCount", ctypes.c_uint64),
@@ -39,7 +39,7 @@ class IoCounters(ctypes.Structure):  # IO_COUNTERS
 
 
 class ExtendedLimits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-    _fields_: ClassVar[list[Any]] = [
+    _fields_ = [
         ("BasicLimitInformation", BasicLimits),
         ("IoInfo", IoCounters),
         ("ProcessMemoryLimit", ctypes.c_size_t),
@@ -51,7 +51,7 @@ class ExtendedLimits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
 
 @cache
 def kernel32() -> Any:
-    api = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
     signatures = {
         "CreateJobObjectW": ([wintypes.LPVOID, wintypes.LPCWSTR], wintypes.HANDLE),
         "SetInformationJobObject": ([wintypes.HANDLE, ctypes.c_int, wintypes.LPVOID, wintypes.DWORD], wintypes.BOOL),

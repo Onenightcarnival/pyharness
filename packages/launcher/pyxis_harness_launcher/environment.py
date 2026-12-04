@@ -145,7 +145,7 @@ def wheel_info(wheel: Path) -> tuple[str, str, list[str]]:
         meta = Parser().parsestr(archive.read(info).decode("utf-8"))
         entry_points = info.replace("METADATA", "entry_points.txt")
         parser = configparser.ConfigParser(delimiters=("=",))
-        parser.optionxform = str  # type: ignore[assignment,method-assign]
+        parser.optionxform = lambda optionstr: optionstr  # names keep their case
         if entry_points in archive.namelist():
             parser.read_string(archive.read(entry_points).decode("utf-8"))
     bundles = list(parser[BUNDLE_GROUP]) if parser.has_section(BUNDLE_GROUP) else []
@@ -165,7 +165,7 @@ def repack(dist: metadata.Distribution, out_dir: Path) -> Path:
     record: list[str] = []
     with zipfile.ZipFile(wheel, "w", zipfile.ZIP_DEFLATED) as archive:
         for file in sorted(dist.files or [], key=str):
-            path = Path(dist.locate_file(file)).resolve()  # type: ignore[arg-type]
+            path = Path(str(dist.locate_file(file))).resolve()
             if root not in path.parents or not path.is_file() or path.suffix == ".pyc":
                 continue
             name = path.relative_to(root).as_posix()

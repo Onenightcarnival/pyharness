@@ -6,6 +6,7 @@ import logging
 import os
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
 
 from .environment import build, lock, prepare, prune
@@ -110,8 +111,8 @@ def cmd_upgrade(profile: ProfileDir, args: argparse.Namespace) -> int:
         before = project.kernel()
         declare_kernel(project, version=args.to, force=True)
         write_project(profile, project)
-        for step, options in ((lock, {"upgrade": KERNEL}), (build, {})):
-            code, out = step(profile, echo=True, **options)
+        for step in (partial(lock, upgrade=KERNEL), build):
+            code, out = step(profile, echo=True)
             if code != 0:
                 profile.write_state(saved)
                 print(f"upgrade rejected: {out.strip()[-4000:]}", file=sys.stderr)

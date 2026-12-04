@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 import io
 import os
 import re
@@ -136,7 +137,7 @@ class SkillStore:
                 }
         return out
 
-    def list(self) -> list[dict[str, Any]]:
+    def list(self) -> builtins.list[dict[str, Any]]:
         skills = self._scan(self.disabled_dir, False)
         skills.update(self._scan(self.enabled_dir, True))  # an enabled copy wins
         return [skills[k] for k in sorted(skills)]
@@ -227,7 +228,7 @@ class SkillStore:
     def exists(self, name: str) -> bool:
         return any((root / name).is_dir() for root in (self.enabled_dir, self.disabled_dir))
 
-    def _occupants(self, name: str) -> list[Path]:
+    def _occupants(self, name: str) -> builtins.list[Path]:
         """Existing entries named ``name`` in the enabled and the disabled directory."""
         return [root / name for root in (self.enabled_dir, self.disabled_dir) if os.path.lexists(root / name)]
 

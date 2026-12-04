@@ -99,7 +99,10 @@ def harness_line(version: str = pyxis_harness.__version__) -> str:
 
     Versions of one minor line are compatible with each other; the next line may not be.
     """
-    major, minor = (int(part) for part in re.match(r"(\d+)\.(\d+)", version).groups())  # type: ignore[union-attr]
+    line = re.match(r"(\d+)\.(\d+)", version)
+    if line is None:
+        raise ValueError(f"version {version!r}: MAJOR.MINOR expected")
+    major, minor = (int(part) for part in line.groups())
     return f"pyxis-harness-core>={major}.{minor}.0,<{major}.{minor + 1}.0"
 
 

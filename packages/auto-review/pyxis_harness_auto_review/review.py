@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolCall
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from pyxis_harness import package_prompts, package_toml
@@ -68,7 +69,7 @@ def _text(message: BaseMessage) -> str:
     return attachments.strip(str(message.text)).strip()
 
 
-def history(messages: list[BaseMessage], *, subagent: bool = False) -> list[dict[str, Any]]:
+def history(messages: Sequence[BaseMessage], *, subagent: bool = False) -> list[dict[str, Any]]:
     """
     Items a review reads, oldest first.
 
@@ -109,8 +110,8 @@ def tool_schema(tools: list[Any], name: str) -> dict[str, Any] | None:
 
 
 def prompt(
-    messages: list[BaseMessage],
-    call: dict[str, Any],
+    messages: Sequence[BaseMessage],
+    call: ToolCall,
     *,
     tool: dict[str, Any] | None = None,
     workspace: str | None = None,

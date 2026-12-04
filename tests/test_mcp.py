@@ -91,7 +91,7 @@ async def test_credentials_at_start_and_probe(home, monkeypatch, caplog):
     monkeypatch.setenv("PYH_T_MCP_ENV", "from-env")
     profile = Profile.init("web", home=str(home))
     profile.credentials.set("PYH_T_MCP_TOKEN", "s3cr3t-token")
-    demo = {"command": sys.executable, "args": [str(SERVER)]}
+    demo: dict[str, Any] = {"command": sys.executable, "args": [str(SERVER)]}
     servers = {
         "stored": {**demo, "env": {"MCP_TEST_TOKEN": "tok:${credential:PYH_T_MCP_TOKEN}", "PLAIN": "plain"}},
         "waiting": {**demo, "env": {"MCP_TEST_TOKEN": "${credential:PYH_T_MCP_ABSENT}"}},

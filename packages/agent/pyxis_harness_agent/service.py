@@ -650,8 +650,8 @@ class AgentService(Service):
             if node == "__interrupt__":
                 continue
             for message in _iter_messages(update):
-                if isinstance(message, HumanMessage) and _checkpoint(message):
-                    out.append({"type": "compact", **_checkpoint(message), "summary": _summary(message.content)})
+                if isinstance(message, HumanMessage) and (marker := _checkpoint(message)):
+                    out.append({"type": "compact", **marker, "summary": _summary(message.content)})
                     continue
                 if isinstance(message, AIMessage):
                     for url in _images(message.content):

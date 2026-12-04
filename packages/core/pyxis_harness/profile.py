@@ -7,7 +7,7 @@ import importlib
 import os
 import sys
 import sysconfig
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
@@ -327,7 +327,7 @@ class Profile(ProfileDir):
         return out
 
     @contextlib.asynccontextmanager
-    async def alock(self, poll: float = 0.1) -> AsyncIterator[None]:
+    async def alock(self, poll: float = 0.1) -> AsyncGenerator[None, None]:
         """:meth:`lock` for async code; waits by polling."""
         self.runtime.mkdir(parents=True, exist_ok=True)
         lock_path = self.runtime / "profile.lock"
