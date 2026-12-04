@@ -6,7 +6,8 @@ MCP 服务器的工具：启动时注册进 `ctx.tools`。
 |---|---|
 | 条目 | `mcp`（`base` bundle） |
 | 服务 | `MCPService`，`ctx.mcp` |
-| 注入 | `tools` |
+| 注入 | `tools`；`http`（可选） |
+| 路由 | `/api/settings/mcp` |
 
 ## 文件
 
@@ -15,6 +16,7 @@ MCP 服务器的工具：启动时注册进 `ctx.tools`。
 | `__init__.py` | 导出 |
 | `service.py` | `MCPService`、`managed_bun` |
 | `config.py` | `mcp` 条目的配置模型 |
+| `routes.py` | 设置路由：服务器列表的读取与替换 |
 | `templates.py` | MCP 服务器传输字符串中的凭据模板 |
 
 ## 配置
@@ -27,6 +29,22 @@ MCP 服务器的工具：启动时注册进 `ctx.tools`。
 | `servers.<name>.approval` | 该服务器全部工具的审批门：`true` 或 LangChain `InterruptOnConfig` |
 | `servers.<name>.prefix` | 工具名为 `<server>_<tool>`（默认） |
 | `connect_timeout` | 列出一个服务器的工具的秒数上限；超出 → 状态 `error` |
+
+## 设置
+
+| 方法 | 路径 | 请求 | 应答 |
+|---|---|---|---|
+| GET | `/settings/mcp` | | `{"servers"}`：`MCPService.servers()` |
+| PUT | `/settings/mcp` | `{"servers": {name: server}}` | 整体替换服务器列表；写入 profile 补丁，下一代生效 |
+
+| 项 | 契约 |
+|---|---|
+| 服务器名 | 字母、数字、`-`、`_`，至多 64 个字符 |
+| 传输 | `command` 与 `url` 恰有其一 |
+| `env`、`headers` 的显示 | 含凭据模板的值原样；其余为掩码 `MASK` |
+| 掩码值的写回 | `MCPService.restore(name, server)`：换回该服务器已存的值；没有已存值 → 422 |
+| `application` | 受托管：`restart-scheduled`（已请求重启）；否则 `saved-restart-required` |
+| 无 profile | 409 |
 
 ## 连接
 

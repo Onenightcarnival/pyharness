@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -1907,9 +1907,11 @@ name = "pyxis-harness-auto-review"
 version = "0.1.1.dev11"
 source = { editable = "packages/auto-review" }
 dependencies = [
+    { name = "fastapi" },
     { name = "langchain" },
     { name = "langchain-core" },
     { name = "langgraph" },
+    { name = "pydantic" },
     { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-agent-loop-deepagents" },
     { name = "pyxis-harness-core" },
@@ -1918,9 +1920,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
     { name = "langchain", specifier = "==1.4.7" },
     { name = "langchain-core", specifier = "==1.7.1" },
     { name = "langgraph", specifier = "==1.2.18" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
     { name = "pyxis-harness-core", editable = "packages/core" },
@@ -1983,9 +1987,11 @@ name = "pyxis-harness-compaction"
 version = "0.1.1.dev11"
 source = { editable = "packages/compaction" }
 dependencies = [
+    { name = "fastapi" },
     { name = "langchain" },
     { name = "langchain-core" },
     { name = "langgraph" },
+    { name = "pydantic" },
     { name = "pyxis-harness-agent-loop-deepagents" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-llm" },
@@ -1993,9 +1999,11 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
     { name = "langchain", specifier = "==1.4.7" },
     { name = "langchain-core", specifier = "==1.7.1" },
     { name = "langgraph", specifier = "==1.2.18" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
@@ -2234,18 +2242,22 @@ name = "pyxis-harness-mcp"
 version = "0.1.1.dev11"
 source = { editable = "packages/mcp" }
 dependencies = [
+    { name = "fastapi" },
     { name = "httpx" },
     { name = "langchain-core" },
     { name = "langchain-mcp-adapters" },
+    { name = "pydantic" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-tools" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
     { name = "httpx", specifier = "==0.28.1" },
     { name = "langchain-core", specifier = "==1.7.1" },
     { name = "langchain-mcp-adapters", specifier = "==0.3.2" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
 ]

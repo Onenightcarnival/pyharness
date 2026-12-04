@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from pyxis_harness import Service, manage
 from pyxis_harness.credentials import REFERENCE
-from pyxis_harness_mcp import MASK, ServerConfig, references
+from pyxis_harness_mcp import ServerConfig, references
 
 from .environment import BUN_VERSION, BunManager
 from .skills import SkillError, SkillStore
@@ -112,16 +112,10 @@ class ConfigCenterService(Service):
             raw = data.get("server")
             if not isinstance(raw, dict):
                 raise HTTPException(400, "server is required")
-            previous = mcp.config.servers.get(str(data.get("name") or ""))
-            for secret in ("env", "headers"):
-                values = dict(raw.get(secret) or {})
-                for key, value in list(values.items()):
-                    if value == MASK:
-                        kept = (getattr(previous, secret, None) or {}).get(key) if previous is not None else None
-                        if kept is None:
-                            raise HTTPException(422, f"{secret} {key}: value required")
-                        values[key] = kept
-                raw[secret] = values
+            try:
+                raw = mcp.restore(str(data.get("name") or ""), raw)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from None
             try:
                 cfg = ServerConfig.model_validate({k: v for k, v in raw.items() if k in ServerConfig.model_fields})
             except Exception as exc:

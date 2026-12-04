@@ -48,7 +48,7 @@
 | `skills/open` | POST | 在系统文件管理器中打开目录 |
 | `environment` | GET、POST | bun 状态、安装 |
 
-MCP 服务器列表的保存：API 的 `PUT /api/settings/mcp`，重启后生效。
+MCP 服务器列表的保存：`pyxis-harness-mcp` 的 `PUT /api/settings/mcp`，重启后生效。连接测试中的掩码值：`ctx.mcp.restore`。
 
 ### `mcp/credentials`
 

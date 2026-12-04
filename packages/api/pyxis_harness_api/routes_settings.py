@@ -8,7 +8,7 @@ from pyxis_harness import manage
 from pyxis_harness.credentials import reference_for
 from pyxis_harness_llm import PROTOCOLS, LLMConfig, LLMConfigError, ProviderConfig, split_spec, type_info
 
-from .models import AgentDefaults, CompactionSettings, DefaultModel, ModelRetry, ReviewSettings, RouteSettings
+from .models import AgentDefaults, DefaultModel, ModelRetry, RouteSettings
 
 
 def build_settings_router(ctx: Any, llm_entry: str) -> APIRouter:
@@ -97,58 +97,6 @@ def build_settings_router(ctx: Any, llm_entry: str) -> APIRouter:
         if changed:
             await manage.set_entry_config(profile(), "agents", changed, merge=True, preflight=False)
         return {**defaults, "presets": loop.presets(), "modes": loop.modes(), **limits()}
-
-    def compaction_service() -> Any:
-        service = ctx.get("compaction", None)
-        if service is None:
-            raise HTTPException(503, "compaction plugin unavailable")
-        return service
-
-    @router.get("/settings/compaction")
-    async def get_compaction_settings() -> dict[str, Any]:
-        return compaction_service().settings()
-
-    @router.put("/settings/compaction")
-    async def put_compaction_settings(body: CompactionSettings) -> dict[str, Any]:
-        """Apply in place (the next model call uses the new values) and persist in the profile patch."""
-        service = compaction_service()
-        fields = {k: v for k, v in body.model_dump().items() if v is not None}
-        if "summary_model" in body.model_fields_set:
-            fields["summary_model"] = known_model(body.summary_model)
-        try:
-            settings = service.update(**fields)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from None
-        await manage.set_entry_config(profile(), "compaction", fields, merge=True, preflight=False)
-        return {"application": "applied", **settings}
-
-    def known_model(spec: str | None) -> str | None:
-        """``spec`` when the registry resolves it; ``None`` for an empty one."""
-        if not spec:
-            return None
-        try:
-            llm().resolve(spec)
-        except (LLMConfigError, ValueError) as exc:
-            raise HTTPException(422, f"unknown model {spec!r}: {exc}") from None
-        return spec
-
-    def review_config() -> Any:
-        config = ctx.get("autoReview", None)
-        if config is None:
-            raise HTTPException(503, "auto-review plugin unavailable")
-        return config
-
-    @router.get("/settings/review")
-    async def get_review_settings() -> dict[str, Any]:
-        return {"model": review_config().model}
-
-    @router.put("/settings/review")
-    async def put_review_settings(body: ReviewSettings) -> dict[str, Any]:
-        """Apply in place (the next review uses the model) and persist in the profile patch."""
-        config = review_config()
-        config.model = known_model(body.model)
-        await manage.set_entry_config(profile(), "auto-review", {"model": config.model}, merge=True, preflight=False)
-        return {"application": "applied", "model": config.model}
 
     @router.get("/settings/models")
     async def get_model_settings() -> dict[str, Any]:

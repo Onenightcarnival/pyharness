@@ -16,9 +16,9 @@
 | `__init__.py` | 导出 |
 | `plugin.py` | `Config`、路由器组合、`apply` |
 | `models.py` | 请求体（pydantic 模型）、图片附件的上限 |
-| `routes_harness.py` | health、插件、重启、MCP 设置、高亮 |
+| `routes_harness.py` | health、插件、重启、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
-| `routes_settings.py` | agent 默认值、压缩、模型路由与凭据 |
+| `routes_settings.py` | agent 默认值、模型路由与凭据 |
 | `references.py` | 随消息发送的引用的内容：`@path`、选区、手改；块的格式由 `pyxis-harness-agent` 的 `attachments` 定义 |
 | `highlight.py` | Pygments 高亮 |
 | `config.toml` | `pyxis_harness_api` 的数据；每个模块一张表；`package_toml(__file__)` 读取 |
@@ -28,7 +28,7 @@
 | 路由器 | 路由 |
 |---|---|
 | `build_router` | harness、会话、工作区路由（一个 `APIRouter`） |
-| `build_settings_router` | agent 默认值、压缩、模型路由 |
+| `build_settings_router` | agent 默认值、模型路由 |
 
 `apply`：两个路由器都挂到 `ctx.http`。
 
@@ -48,8 +48,6 @@
 | DELETE | `/plugins/bundles/{name}` | | 卸载一个安装在 profile 中的 bundle | `uninstall_plugin` |
 | PUT | `/plugins/entries/{id}` | `{"enabled"}` | 启用或停用安装在 profile 中的 bundle 的一个条目 | `toggle_entry` |
 | POST | `/restart` | | 运行中的轮次结束后重启（受托管） | `restart_now` |
-| GET | `/settings/mcp` | | MCP 服务器（密钥已掩码）与状态 | `get_mcp_settings` |
-| PUT | `/settings/mcp` | `{"servers": {name: server}}` | 替换 MCP 服务器列表；排定重启 | `put_mcp_settings` |
 | POST | `/highlight` | `{"items": [{code, lang?, filename?}]}` | 每项的 Pygments token span | `highlight_code` |
 | GET | `/highlight.css` | | 明、暗主题的 token 颜色 | `highlight_css` |
 
@@ -103,10 +101,6 @@
 | GET | `/models` | | 选择器目录：路由、模型、默认值 | `model_directory` |
 | GET | `/agent` | | 预设、模式、新会话的默认值、审批时限 `approval_timeout` | `agent_options` |
 | PUT | `/settings/agent` | `{"default_preset"?, "default_mode"?, "approval_timeout"?, "max_steps"?, "max_parallel_tool_calls"?}` | 新会话的默认值；审批时限（秒，`null`：不超时）；每轮步数上限（`null`：不限）；并行工具调用数；立即生效；持久化 | `put_agent_defaults` |
-| GET | `/settings/review` | | 自动审查的模型：`{"model"}` | `get_review_settings` |
-| PUT | `/settings/review` | `{"model"}` | 审查模型（`route:model`；`null`：与被审调用相同）；立即生效；持久化；未知模型 → 422 | `put_review_settings` |
-| GET | `/settings/compaction` | | 压缩设置 | `get_compaction_settings` |
-| PUT | `/settings/compaction` | `{"auto"?, "threshold_ratio"?, "retain_ratio"?, "default_context_window"?, "summary_model"?}` | 压缩设置；立即生效；持久化 | `put_compaction_settings` |
 | GET | `/settings/models` | | 已配置的路由及其凭据状态、目录、`groups`（全部可选模型，含插件发布的路由）、未声明时的 `default_context_window` 与 `default_max_tokens` | `get_model_settings` |
 | PUT | `/settings/models` | `{"default"}` | 新会话的默认模型 | `put_default_model` |
 | PUT | `/settings/model-retry` | `{"retry"}` | 没有自有策略的路由的重试策略 | `put_model_retry` |

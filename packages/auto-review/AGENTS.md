@@ -5,7 +5,8 @@
 | 项 | 值 |
 |---|---|
 | 条目 | `auto-review`（`base` bundle） |
-| 注入 | `agentLoop`、`llm` |
+| 注入 | `agentLoop`、`llm`；`http`（可选） |
+| 路由 | `/api/settings/review` |
 | 权限模式 | `auto-review`；基于 `workspace-write` |
 | 来源 | dsh 的 `dsh-experimental-auto-review` |
 
@@ -14,7 +15,8 @@
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 导出 |
-| `plugin.py` | `apply`、`Config`、`MODE`：向 agent loop 贡献权限模式 |
+| `plugin.py` | `apply`、`Config`、`MODE`：向 agent loop 贡献权限模式；挂载路由 |
+| `routes.py` | 设置路由 |
 | `middleware.py` | `ReviewMiddleware`、`reviewed`、`review_of`、`note` |
 | `review.py` | `Review`、`parse`、`history`、`prompt`、`tool_schema` |
 | `config.toml` | `MODE`、`NOTES`、`HISTORY` |
@@ -27,7 +29,14 @@
 | `model` | `None` | 审查用的模型；`None`：被审调用所在请求的模型 |
 | `timeout` | `60.0` | 一次审查的时限（秒） |
 
-`ctx.autoReview`：生效中的配置对象；settings API 就地修改 `model`，下一次审查起生效。
+`ctx.autoReview`：生效中的配置对象。
+
+| 方法 | 路径 | 请求 | 应答 |
+|---|---|---|---|
+| GET | `/settings/review` | | `{"model"}` |
+| PUT | `/settings/review` | `{"model"}`（`route:model`；`null`：与被审调用相同） | `{"application": "applied", "model"}`；注册表解析不了 → 422 |
+
+`PUT`：就地修改 `ctx.autoReview.model`，下一次审查起生效；写入 profile 补丁中本条目的配置。
 
 ## 流程
 

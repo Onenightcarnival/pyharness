@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -65,37 +65,6 @@ class InstallBody(BaseModel):
 
 class EnabledBody(BaseModel):
     enabled: bool
-
-
-class MCPServerBody(BaseModel):
-    transport: Literal["stdio", "streamable_http", "sse"] | None = None
-    command: str | None = None
-    args: list[str] = Field(default_factory=list)
-    env: dict[str, str] = Field(default_factory=dict)
-    cwd: str | None = None
-    url: str | None = None
-    headers: dict[str, str] = Field(default_factory=dict)
-    enabled: bool = True
-    approval: bool | dict[str, Any] = False
-    prefix: bool = True
-
-    @model_validator(mode="after")
-    def one_transport(self) -> MCPServerBody:
-        if bool(self.command) == bool(self.url):
-            raise ValueError("a server needs exactly one of command (stdio) or url (streamable_http / sse)")
-        return self
-
-
-class MCPSettings(BaseModel):
-    servers: dict[str, MCPServerBody] = Field(default_factory=dict)
-
-    @field_validator("servers")
-    @classmethod
-    def names(cls, value: dict[str, MCPServerBody]) -> dict[str, MCPServerBody]:
-        for name in value:
-            if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", name):
-                raise ValueError(f"server name {name!r}: letters, digits, - and _ only")
-        return value
 
 
 class HighlightItem(BaseModel):
@@ -168,22 +137,6 @@ class QuestionAnswers(BaseModel):
 
     answers: list[dict[str, Any]]
     interrupt_id: str | None = Field(None, description="Which pending interrupt; the only ask_user one when omitted.")
-
-
-class ReviewSettings(BaseModel):
-    """Fields of the auto-review plugin's configuration."""
-
-    model: str | None = Field(None, description="Reviewer model, `route:model`; null: the model of the reviewed call.")
-
-
-class CompactionSettings(BaseModel):
-    """Fields of the compaction plugin's configuration; ``None`` keeps the saved value."""
-
-    auto: bool | None = None
-    threshold_ratio: float | None = Field(None, gt=0, le=1)
-    retain_ratio: float | None = Field(None, ge=0, lt=1)
-    default_context_window: int | None = Field(None, gt=0)
-    summary_model: str | None = None
 
 
 class RouteSettings(BaseModel):

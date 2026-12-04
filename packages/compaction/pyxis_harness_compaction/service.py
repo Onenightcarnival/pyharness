@@ -13,7 +13,8 @@ from langgraph.config import get_config
 from langgraph.graph.message import REMOVE_ALL_MESSAGES
 from pydantic import BaseModel, Field
 
-from pyxis_harness import Service, package_prompts
+from pyxis_harness import Service, manage, package_prompts
+from pyxis_harness_llm import LLMConfigError
 
 from .checkpoint import (
     INSTRUCTION,
@@ -25,6 +26,7 @@ from .checkpoint import (
     measure,
     transcript,
 )
+from .routes import build_router
 
 PROMPTS = package_prompts(__file__)
 
@@ -92,6 +94,12 @@ class CompactionService(Service):
 
     async def start(self) -> None:
         self.ctx.agentLoop.add_middleware(CompactionMiddleware(self))
+        self.ctx.on("app/ready", self._mount)
+
+    def _mount(self) -> None:
+        http = self.ctx.get("http", None)
+        if http is not None and hasattr(http, "include_router"):
+            http.include_router(build_router(self), prefix="/api", tags=[self.name])
 
     # ------------------------------------------------------------------ settings
     def settings(self) -> dict[str, Any]:
@@ -101,6 +109,20 @@ class CompactionService(Service):
         """Replace the given configuration fields in place (validated); the next model call uses them."""
         self.config = Config.model_validate({**self.config.model_dump(), **fields})
         return self.settings()
+
+    async def save(self, fields: dict[str, Any]) -> dict[str, Any]:
+        """:meth:`update`, persisted in the profile patch; a ``summary_model`` unknown to the registry is refused."""
+        spec = fields.get("summary_model")
+        if spec:
+            try:
+                self.ctx.llm.resolve(spec)
+            except (LLMConfigError, ValueError) as exc:
+                raise ValueError(f"unknown model {spec!r}: {exc}") from None
+        settings = self.update(**fields)
+        profile = self.ctx.get("profile", None)
+        if profile is not None:
+            await manage.set_entry_config(profile, self.ctx.entry_id, fields, merge=True, preflight=False)
+        return settings
 
     def window(self, spec: str | None) -> int:
         try:

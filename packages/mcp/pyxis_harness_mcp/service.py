@@ -14,6 +14,7 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 from pyxis_harness import Service
 
 from .config import Config, ServerConfig
+from .routes import build_router
 from .templates import expand, has_template, redact, references
 
 
@@ -124,6 +125,12 @@ class MCPService(Service):
                         "mcp tool %s of %s not registered: %s", tool.name, name, redact(str(exc), values)
                     )
             self._status[name] = {"state": "connected", "tools": registered}
+        self.ctx.on("app/ready", self._mount)
+
+    def _mount(self) -> None:
+        http = self.ctx.get("http", None)
+        if http is not None and hasattr(http, "include_router"):
+            http.include_router(build_router(self), prefix="/api", tags=[self.name])
 
     async def _load(self, name: str, cfg: ServerConfig) -> list[Any]:
         client = MultiServerMCPClient({name: connection_of(cfg, self.data_dir())})
@@ -200,4 +207,29 @@ class MCPService(Service):
                 **data,
                 **self._status.get(name, {"state": "disabled" if not cfg.enabled else "unknown", "tools": []}),
             }
+        return out
+
+    def restore(self, name: str, data: dict[str, Any]) -> dict[str, Any]:
+        """
+        A server as :meth:`servers` shows it, with the stored values back in place.
+
+        | ``env``, ``headers`` value | becomes                                              |
+        |----------------------------|------------------------------------------------------|
+        | :data:`MASK`               | the stored value of server ``name``; none: refused   |
+        | any other                  | itself                                               |
+        """
+        previous = self.config.servers.get(name)
+        out = dict(data)
+        for secret in ("env", "headers"):
+            values = dict(data.get(secret) or {})
+            for key, value in values.items():
+                if value != MASK:
+                    continue
+                kept = getattr(previous, secret).get(key) if previous is not None else None
+                if kept is None:
+                    raise ValueError(f"{secret} {key} of server {name!r}: value required")
+                values[key] = kept
+            out.pop(secret, None)
+            if values:
+                out[secret] = values
         return out

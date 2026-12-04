@@ -8,12 +8,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pyxis_harness import manage
 
 from .highlight import render, style_css
-from .models import EnabledBody, HighlightRequest, InstallBody, MCPSettings
-
-try:
-    from pyxis_harness_mcp import MASK
-except ImportError:  # optional plugin package; the route answers 503 without the mcp service
-    MASK = None
+from .models import EnabledBody, HighlightRequest, InstallBody
 
 
 def build_harness_router(ctx: Any) -> APIRouter:
@@ -123,49 +118,6 @@ def build_harness_router(ctx: Any) -> APIRouter:
             "entries": ctx.loader.snapshot(),
             "bundles": profile.installed_bundles() if profile is not None else [],
         }
-
-    @router.get("/settings/mcp")
-    async def get_mcp_settings() -> dict[str, Any]:
-        """
-        Configured MCP servers (env and header values masked, credential templates as written) with their
-        connection status.
-        """
-        mcp = ctx.get("mcp", None)
-        if mcp is None:
-            raise HTTPException(503, "mcp plugin not mounted")
-        return {"servers": mcp.servers()}
-
-    @router.put("/settings/mcp")
-    async def put_mcp_settings(body: MCPSettings) -> dict[str, Any]:
-        """
-        Replace the MCP server list in the profile patch; a masked value keeps the stored one, any other value
-        (a ``${credential:REF}`` template included) is stored as written. Restart to apply.
-        """
-        mcp = ctx.get("mcp", None)
-        if mcp is None:
-            raise HTTPException(503, "mcp plugin not mounted")
-        current = mcp.config.servers
-        servers: dict[str, Any] = {}
-        for name, server in body.servers.items():
-            data = server.model_dump(exclude_none=True)
-            previous = current.get(name)
-            for secret in ("env", "headers"):
-                values = dict(data.get(secret) or {})
-                for key, value in list(values.items()):
-                    if value == MASK:
-                        kept = (getattr(previous, secret, None) or {}).get(key) if previous is not None else None
-                        if kept is None:
-                            raise HTTPException(422, f"{secret} {key} of server {name!r}: value required")
-                        values[key] = kept
-                if values:
-                    data[secret] = values
-                else:
-                    data.pop(secret, None)
-            servers[name] = data
-        result = await manage.set_entry_config(
-            plugin_profile(), "mcp", {"servers": servers}, merge=False, preflight=False
-        )
-        return applied(result, "MCP servers changed")
 
     @router.post("/highlight")
     async def highlight_code(body: HighlightRequest) -> dict[str, Any]:
