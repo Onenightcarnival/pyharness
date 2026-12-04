@@ -66,7 +66,9 @@ def cmd_run(profile: ProfileDir, args: argparse.Namespace, argv: list[str]) -> i
     os.environ.setdefault("PYH_CWD", str(Path.cwd()))
     if args.log_level:
         os.environ["PYH_LOG_LEVEL"] = args.log_level
-    return Supervisor(profile, extra_patches=args.patch, boot_timeout=args.boot_timeout, bootstrap=True).run()
+    return Supervisor(
+        profile, extra_patches=args.patch, boot_timeout=args.boot_timeout, bootstrap=True, lifeline=args.lifeline
+    ).run()
 
 
 def _overlays(profile: ProfileDir) -> list[str]:
@@ -150,6 +152,7 @@ def main(argv: list[str] | None = None) -> None:
         parser.add_argument("command")
         parser.add_argument("--patch", action="append", default=[])
         parser.add_argument("--no-supervisor", action="store_true")
+        parser.add_argument("--lifeline", action="store_true")
         parser.add_argument("--boot-timeout", type=float, default=120.0)
         parser.add_argument("--log-level", default=None)
         sys.exit(cmd_run(profile, parser.parse_args(argv), argv))

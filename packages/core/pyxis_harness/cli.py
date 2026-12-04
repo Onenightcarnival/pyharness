@@ -47,7 +47,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         for problem in prepare(profile):
             print(f"environment: {problem}", file=sys.stderr)
         return asyncio.run(run_generation(profile, extra_patches=args.patch))
-    return Supervisor(profile, extra_patches=args.patch, boot_timeout=args.boot_timeout).run()
+    return Supervisor(profile, extra_patches=args.patch, boot_timeout=args.boot_timeout, lifeline=args.lifeline).run()
 
 
 def cmd_dump(args: argparse.Namespace) -> int:
@@ -198,6 +198,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--patch", action="append", default=[], help="extra patch file applied last (repeatable)")
     p.add_argument(
         "--no-supervisor", action="store_true", help="run one generation without a supervisor; a restart request exits"
+    )
+    p.add_argument(
+        "--lifeline",
+        action="store_true",
+        help="stop when standard input closes: for a program that starts pyh and keeps the other end open",
     )
     p.add_argument("--boot-timeout", type=float, default=120.0)
     p.add_argument("--log-level", default=None)

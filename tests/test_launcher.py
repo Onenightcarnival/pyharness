@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from pyxis_harness import Profile
@@ -71,6 +72,37 @@ def test_run_supervises_generations_of_the_environment(home, tmp_path):
     for generation in (1, 3):  # the workers ran on the environment's interpreter, not on the launcher's
         assert json.loads((markers / f"gen-{generation}.json").read_text())["prefix"] == str(profile.env())
     assert sys.prefix != str(profile.env())
+
+
+def test_run_with_a_lifeline_stops_when_its_standard_input_closes(home):
+    assert pyh(home, "init", "-p", "line", "--template", "empty").returncode == 0
+    profile = Profile("line", home=str(home))
+    command = [
+        sys.executable,
+        "-m",
+        "pyxis_harness_launcher.cli",
+        "--home",
+        str(home),
+        "run",
+        "-p",
+        "line",
+        "--lifeline",
+    ]
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        deadline = time.monotonic() + 120
+        while not (profile.runtime / "ready-1.json").exists() and time.monotonic() < deadline:
+            assert proc.poll() is None, "the supervisor exited before its worker was ready"
+            time.sleep(0.2)
+        time.sleep(1)
+        assert proc.poll() is None  # it runs for as long as the line is held
+        proc.stdin.close()  # what the exit of the program that started it does
+        assert proc.wait(60) == 0
+    finally:
+        proc.kill()
+    history = [json.loads(line) for line in (profile.runtime / "supervisor.log.jsonl").read_text().splitlines()]
+    assert [(h["generation"], h["event"]) for h in history] == [(1, "ready"), (1, "exited")]
+    assert not (profile.runtime / "supervisor.pid").exists()
 
 
 def test_restart_into_a_broken_harness_rolls_back_to_the_previous_harness(home, tmp_path):

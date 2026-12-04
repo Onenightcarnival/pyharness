@@ -170,6 +170,14 @@ harness 的声明（`declare_kernel`）：
 | SIGINT、SIGTERM | 停止 worker，退出 0 |
 | SIGHUP | 转发；worker 在 hold 全部释放后重启 |
 
+| `lifeline`（`pyh run --lifeline`） | 契约 |
+|---|---|
+| 用途 | 由另一个程序启动（桌面壳）：那个程序不在了，harness 也停止 |
+| 约定 | 启动方把 supervisor 的标准输入接成管道，握住写端，不写入；写端随启动方的进程结束而关闭，无论它怎样结束 |
+| 标准输入关闭 | 与收到 SIGTERM 相同：停止 worker，退出 0 |
+| worker 的标准输入 | 空设备 |
+| 平台 | POSIX 与 Windows 相同 |
+
 事件追加写入 `runtime/supervisor.log.jsonl`。
 
 ## 命令行（`cli.py`）
@@ -181,6 +189,7 @@ pyh [--home HOME] <command> [-p PROFILE] ...
 | 命令 | 运行处 | 效果 |
 |---|---|---|
 | `run` | 启动器 | `prepare`；profile 不存在时在环境内 `init`；supervisor |
+| `run --lifeline` | 启动器 | 同 `run`；标准输入关闭时停止 |
 | `run --no-supervisor` | 环境 | 一代，不受管理 |
 | `upgrade [--to VERSION]` | 启动器 | 把 profile 的 harness 换到本启动器的版本或指定版本 |
 | 其余（`init`、`plugin`、`exec`、`preflight`、`dump-config`、`restart`） | 环境 | `prepare`，然后 `<环境的解释器> -m pyxis_harness.cli <原参数>` |

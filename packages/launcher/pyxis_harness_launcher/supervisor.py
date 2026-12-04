@@ -6,6 +6,8 @@ import logging
 import os
 import signal
 import subprocess
+import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -32,6 +34,7 @@ class Supervisor:
         crash_window: float = 60.0,
         python: str | None = None,
         bootstrap: bool = False,
+        lifeline: bool = False,
     ) -> None:
         self.profile = profile
         self.extra_patches = list(extra_patches or [])
@@ -40,6 +43,7 @@ class Supervisor:
         self.crash_window = crash_window
         self.python = python  # default: the interpreter of the profile's environment, read at each start
         self.bootstrap = bootstrap  # a profile without a project gets one that declares the harness
+        self.lifeline = lifeline  # standard input is held open by what started this process: stop when it closes
         self.generation = 0
         self.proc: subprocess.Popen[bytes] | None = None
         self._stopping = False
@@ -61,6 +65,24 @@ class Supervisor:
         signal.signal(signal.SIGTERM, stop)
         if hasattr(signal, "SIGHUP"):
             signal.signal(signal.SIGHUP, restart)
+
+    def _watch_lifeline(self) -> None:
+        """
+        Stop, as on SIGTERM, when standard input closes.
+
+        The program that started this process holds the other end and writes nothing: the end closes when that
+        program exits, however it exits. The worker gets no standard input of its own.
+        """
+
+        def watch() -> None:
+            with contextlib.suppress(OSError, ValueError):
+                while sys.stdin.buffer.read(4096):
+                    pass
+            log.info("standard input closed: stopping")
+            self._stopping = True
+            self._signal_worker(signal.SIGTERM)
+
+        threading.Thread(target=watch, name="lifeline", daemon=True).start()
 
     def _signal_worker(self, sig: int) -> None:
         if self.proc is not None and self.proc.poll() is None:
@@ -101,7 +123,9 @@ class Supervisor:
         env.setdefault("PYH_CWD", str(Path.cwd()))
         env["PYH_GENERATION"] = str(self.generation)
         log.info("starting generation %d", self.generation)
-        self.proc = subprocess.Popen(cmd, env=env)
+        self.proc = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL if self.lifeline else None)
+        if self._stopping:  # asked to stop while the environment was prepared
+            self._signal_worker(signal.SIGTERM)
         return self.proc, ready
 
     def _wait_ready(self, proc: subprocess.Popen[bytes], ready: Path) -> bool:
@@ -141,6 +165,8 @@ class Supervisor:
         self.profile.runtime.mkdir(parents=True, exist_ok=True)
         (self.profile.runtime / "supervisor.pid").write_text(str(os.getpid()), encoding="utf-8")
         self._install_signals()
+        if self.lifeline:
+            self._watch_lifeline()
         rolled_back_once = False
         try:
             while not self._stopping:
