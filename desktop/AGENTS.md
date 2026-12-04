@@ -5,7 +5,7 @@
 | 项 | 值 |
 |---|---|
 | 运行时 | Electron 44（Chromium 152）；主进程为无构建步骤的 CommonJS |
-| 后端 | `pyh run`：一个子进程，自成进程组 |
+| 后端 | `pyh run --lifeline`：一个子进程，自成进程组；应用握着它的标准输入 |
 | 安装包 | macOS arm64 的 DMG（ad-hoc 签名，未公证）；Windows x64 的 NSIS 安装程序（未签名） |
 | 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
 | 内核 | 固定为随包的那个 harness 版本；换内核即换壳 |
@@ -35,7 +35,7 @@
 | 内核 | 已有 profile 声明的 harness 版本与随包的不同：`pyh upgrade` 把它移到随包的版本（见「更新」） |
 | 目录选择 | 一个回环端点，供 harness 的目录对话框命令调用（见「目录选择」） |
 | patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置，关闭 `market` 的 `harness_updates`，把 `workspace` 的 `picker_command` 设为应用的目录对话框；作为最后一层传给 `pyh run --patch` |
-| 后端 | `pyh run --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/backend.log`，每次运行应用一份 |
+| 后端 | `pyh run --lifeline --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/backend.log`，每次运行应用一份 |
 | 就绪 | `GET /api/health` 应答 200；至多等 `BOOT_TIMEOUT_MS`（首次启动要构建 profile 的环境） |
 | 窗口 | 先显示 `splash.html`，就绪后加载 `http://127.0.0.1:<http 端口>` |
 | 启动失败 | 后端先退出或超时：窗口显示原因、日志路径与日志末尾 |
@@ -156,11 +156,14 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 
 ## 退出
 
-| 步骤 | 契约 |
+后端的标准输入是一根管道，写端在应用手里（启动器的 `lifeline`）：写端一关，后端自行停止。
+
+| 情形 | 契约 |
 |---|---|
-| `before-quit` | 先结束后端，再退出应用 |
-| 结束后端（POSIX） | 向它的进程组发 `SIGTERM`；`STOP_TIMEOUT_MS` 后仍在则 `SIGKILL` |
-| 结束后端（Windows） | `taskkill /T /F` 结束它的进程树：没有可用来请求退出的信号 |
+| 退出应用（`before-quit`） | 关闭写端，等后端结束，再退出应用 |
+| 应用进程被强行结束、崩溃 | 写端随进程关闭：后端同样停止，不留在后台 |
+| POSIX 上另外 | 向后端的进程组发 `SIGTERM`；`STOP_TIMEOUT_MS` 后仍在则 `SIGKILL` |
+| Windows 上 | `STOP_TIMEOUT_MS` 后仍在：`taskkill /T /F` 结束它的进程树 |
 
 ## 探测模式
 

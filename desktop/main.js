@@ -175,13 +175,15 @@ function startBackend(ports, runtime, picker) {
   }
   fs.writeFileSync(patch, JSON.stringify(layer, null, 2)); // JSON is YAML
   const log = fs.openSync(logPath(), 'a');
-  const child = spawn(command, [...args, 'run', '--patch', patch], {
+  // --lifeline: the harness stops when this process is gone, however it goes; its standard input is the line.
+  const child = spawn(command, [...args, 'run', '--lifeline', '--patch', patch], {
     env: launcherEnv(runtime, {}),
-    stdio: ['ignore', log, log],
+    stdio: ['pipe', log, log],
     detached: process.platform !== 'win32',
     windowsHide: true,
   });
   fs.closeSync(log);
+  child.stdin.on('error', () => {}); // the harness went first
   return child;
 }
 
@@ -202,31 +204,31 @@ async function waitReady(child, origin) {
 }
 
 /**
- * End the harness with every process it started.
+ * End the harness with every process it started: its lifeline is closed, which asks it to stop.
  *
- * | platform | how                                                                                 |
- * |----------|-------------------------------------------------------------------------------------|
- * | POSIX    | its process group is asked to stop (`SIGTERM`), and killed after `STOP_TIMEOUT_MS`  |
- * | Windows  | its process tree is ended (`taskkill /T /F`): there is no signal to ask with        |
+ * | platform | besides                           | after `STOP_TIMEOUT_MS`                      |
+ * |----------|-----------------------------------|----------------------------------------------|
+ * | POSIX    | `SIGTERM` to its process group    | `SIGKILL` to the group                       |
+ * | Windows  |                                   | its process tree is ended (`taskkill /T /F`) |
  */
 function stopBackend() {
   const child = backend;
   backend = null;
   if (!child || child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
+  const signal = (name) => {
+    try {
+      process.kill(-child.pid, name);
+    } catch { /* already gone */ }
+  };
+  const force = () => {
+    if (process.platform !== 'win32') signal('SIGKILL');
+    else spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).once('error', () => child.kill());
+  };
   return new Promise((resolve) => {
-    child.once('exit', resolve);
-    if (process.platform === 'win32') {
-      spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).once('error', () => child.kill());
-      return;
-    }
-    const signal = (name) => {
-      try {
-        process.kill(-child.pid, name);
-      } catch { /* already gone */ }
-    };
-    const timer = setTimeout(() => signal('SIGKILL'), STOP_TIMEOUT_MS);
-    child.once('exit', () => clearTimeout(timer));
-    signal('SIGTERM');
+    const timer = setTimeout(force, STOP_TIMEOUT_MS);
+    child.once('exit', () => { clearTimeout(timer); resolve(); });
+    child.stdin.end();
+    if (process.platform !== 'win32') signal('SIGTERM');
   });
 }
 

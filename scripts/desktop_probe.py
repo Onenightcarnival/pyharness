@@ -28,10 +28,10 @@ def main(executable: Path) -> None:
     """
     with tempfile.TemporaryDirectory(prefix="pyh-desktop-probe-", ignore_cleanup_errors=True) as directory:
         out = Path(directory)
+        # A cache of its own: the environment is built from the wheels the app ships, whatever was built before.
+        env = {**os.environ, "PYH_DESKTOP_PROBE": str(out), "UV_CACHE_DIR": str(out / "uv-cache")}
         try:
-            subprocess.run(
-                [str(executable)], env={**os.environ, "PYH_DESKTOP_PROBE": str(out)}, timeout=TIMEOUT, check=False
-            )
+            subprocess.run([str(executable)], env=env, timeout=TIMEOUT, check=False)
         except subprocess.TimeoutExpired:
             print(f"the app did not finish its probe within {TIMEOUT:g} s")
         report_file, log_file = out / "probe.json", out / "user-data" / "logs" / "backend.log"

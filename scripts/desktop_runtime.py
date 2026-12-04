@@ -38,7 +38,8 @@ def main(directory: Path) -> None:
     interpreter = python / ("python.exe" if sys.platform == "win32" else "bin/python3")
     project = tomllib.loads((ROOT / "packages" / "launcher" / "pyproject.toml").read_text(encoding="utf-8"))
     install = ["uv", "pip", "install", "--python", str(interpreter), "--system", "--break-system-packages"]
-    source = ["--offline", "--no-index", "--find-links", str(wheels)]
+    # No cache: uv keeps a wheel of a flat index by its file name, and a rebuilt harness keeps its version.
+    source = ["--offline", "--no-index", "--no-cache", "--find-links", str(wheels)]
     subprocess.run([*install, *source, f"{LAUNCHER}=={project['project']['version']}", "-q"], cwd=ROOT, check=True)
     for scripts in (python / "bin", python / "Scripts"):  # entry scripts name this directory's path: not relocatable
         for script in ("pyh", "pyh.exe"):
