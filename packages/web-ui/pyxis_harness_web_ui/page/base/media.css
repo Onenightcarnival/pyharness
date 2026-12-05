@@ -40,16 +40,9 @@
 .disclosure[data-open] .drow .lead .leadIcon { opacity: 0; }
 .disclosure[data-open] .drow .lead .chevron { opacity: 1; }
 
-@media (max-width: 760px) {
-  .frame, .frame[data-collapsed], .frame[data-rightbar], .frame[data-collapsed][data-rightbar] { grid-template-columns: minmax(0, 1fr) 0px; }
+@media (max-width: 767px) {
   .rightbar { position: fixed; inset: 0; z-index: 40; border-left: none; }
   .rbHandle { display: none; }
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 40; transform: translateX(-100%); visibility: hidden; transition: transform 0.25s var(--ease), visibility 0s 0.25s; }
-  .frame[data-drawer] .sidebar { transform: none; visibility: visible; transition: transform 0.25s var(--ease); box-shadow: 0 0 40px rgba(0, 0, 0, 0.12); }
-  .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.24); }
-  .frame[data-drawer] .scrim { display: block; }
-  .openSidebar { display: inline-flex !important; }
-  .topBar[data-panel] { display: flex; }
   .collapseSidebar { display: none; }
   .conversation { --chat-width: calc(100% - 32px); }
   .column { padding-left: 0; padding-right: 0; }

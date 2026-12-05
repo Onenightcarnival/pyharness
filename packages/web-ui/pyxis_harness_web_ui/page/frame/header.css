@@ -5,7 +5,6 @@
 .topBar[data-bordered] { border-bottom: 0.5px solid var(--border-l3); }
 .topBar .crumb { min-width: 0; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; }
 .topBar .spacer { flex: 1; }
-.openSidebar { display: none; }
 .crumbTags { display: inline-flex; align-items: center; gap: 6px; min-width: 0; margin-left: 8px; }
 .crumbTags .tag { max-width: 200px; overflow: hidden; text-overflow: ellipsis; display: inline-flex; gap: 4px; align-items: center; }
 .crumbTags .tag .ico { width: 12px; height: 12px; }

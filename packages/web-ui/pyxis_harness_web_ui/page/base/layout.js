@@ -1,1 +1,1 @@
-export const mobile = () => window.matchMedia('(max-width: 760px)').matches;
+export const mobile = () => window.innerWidth < 768;

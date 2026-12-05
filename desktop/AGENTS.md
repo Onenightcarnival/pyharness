@@ -152,7 +152,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 | 项 | 契约 |
 |---|---|
 | 边框 | 没有标题栏，页面顶到窗口上沿；系统的窗口按钮与页面的第一行同在一行（Web UI 的「宿主窗口」契约） |
-| macOS | `titleBarStyle: hiddenInset`；红绿灯在侧栏的第一行（高 52px）里垂直居中，与折叠按钮同行；标志与名称在下一行 |
+| macOS | `titleBarStyle: hiddenInset`；红绿灯在侧栏的第一行（高 52px）里垂直居中，与折叠按钮同行；标志与名称在下一行；侧栏收起后整列隐藏，红绿灯之后是「展开侧栏」「新会话」两个按钮 |
 | Windows | `titleBarStyle: hidden` 加 `titleBarOverlay`：右上角，高 32px，底色取页面顶边的颜色，按钮符号按底色深浅取浅色或深色 |
 | Linux | 系统自己的标题栏 |
 | 颜色 | 页面加载后与主题变化时，`preload.js` 报告页面顶边的颜色；窗口背景与 Windows 的按钮底色随之更新 |
@@ -182,7 +182,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
 | `probe.json` 的 `harness`、`update` | `/api/market/harness` 的应答；`update.js` 查到的新版本（`{version, page}` 或 `null`） |
-| `probe.json` 的 `window` | 页面上的宿主窗口标记；标志行、标志、名称、折叠按钮的位置，名称是否放得下，拖动区域；侧边栏折叠时的位置 |
+| `probe.json` 的 `window` | 页面上的宿主窗口标记；标志行、标志、名称、折叠按钮的位置，名称是否放得下，拖动区域；侧边栏收起后标志行、标志与中间栏的位置 |
 | `probe.json` 的 `pick` | `POST /api/workspaces/pick` 的应答：经应用的端点选到的目录 |
 | `ui.png` | 加载后的窗口；屏幕未点亮（锁屏、无显示器）时没有，原因记在 `probe.json` 的 `pictures`，不影响检查结果 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |

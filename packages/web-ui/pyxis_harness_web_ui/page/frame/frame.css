@@ -1,9 +1,31 @@
 .seat { display: contents; }
 .seat[hidden] { display: none; }
-.frame { display: grid; grid-template-columns: 260px minmax(0, 1fr) 0px; height: 100%; transition: grid-template-columns 0.3s var(--ease); }
-.frame[data-rightbar] { grid-template-columns: 260px minmax(0, 1fr) var(--rb-width, 380px); }
-.frame[data-collapsed][data-rightbar] { grid-template-columns: 56px minmax(0, 1fr) var(--rb-width, 380px); }
-.frame[data-resizing] { transition: none; user-select: none; }
+/* Columns, as dsh's frame lays them out: the tracks ease only across a discrete open or close (`data-animating`), never
+   with the window's own width; a drag writes widths at pointer cadence. */
+.frame { position: relative; display: grid; grid-template-columns: var(--sb-width, 280px) minmax(0, 1fr) 0px; height: 100%; }
+.frame[data-rightbar] { grid-template-columns: var(--sb-width, 280px) minmax(0, 1fr) var(--rb-width, 380px); }
+.frame[data-animating] { transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out); }
+.frame[data-dragging], .frame[data-resizing] { transition: none; user-select: none; }
+.sidebarCol { grid-column: 1; min-width: 0; overflow: hidden; background: var(--sidebar-fill); border-right: 0.5px solid var(--border-l3); }
+.sidebarCol > * { height: 100%; box-sizing: border-box; }
+.frame[data-sidebar-hidden] .sidebarCol { border-right: none; }
+.center { grid-column: 2; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.mainSlot { flex: 1; min-height: 0; overflow: auto; }
+/* The handle: an 8px strip on the sidebar's border. */
+.handle { position: absolute; top: 0; bottom: 0; left: var(--sb-width, 280px); z-index: 11; width: 8px; margin-left: -4px; cursor: col-resize; touch-action: none; }
+.frame[data-animating] .handle { transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out); }
+.frame:is([data-collapsed], [data-drawer]) .handle { display: none; }
+/* The leading seat: the controls that bring a sidebar back when none of it is on screen, at the main area's top left. */
+.leadingSeat { position: absolute; top: 11px; left: 12px; z-index: 15; display: none; align-items: center; gap: 8px; -webkit-app-region: no-drag; }
+.frame:is([data-drawer], [data-sidebar-hidden]) .leadingSeat { display: flex; }
+.frame:is([data-drawer], [data-sidebar-hidden]) { --lead-clearance: 84px; }
+.frame:is([data-drawer], [data-sidebar-hidden]) .topBar { padding-left: var(--lead-clearance); }
+.frame:is([data-drawer], [data-sidebar-hidden]) .mainSlot { padding-top: 48px; }
+/* Below 768px the sidebar is a drawer over the main area. */
+.frame[data-drawer] .sidebarCol { position: absolute; inset: 0 auto 0 0; z-index: 71; width: min(300px, 86vw); border-right: none; box-shadow: 0 0 40px rgba(0, 0, 0, 0.12); transform: translateX(0); visibility: visible; transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out); }
+.frame[data-drawer][data-collapsed] .sidebarCol { box-shadow: none; transform: translateX(-100%); visibility: hidden; transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out), visibility 0s linear var(--ds-transition-duration-slow); }
+.scrim { position: absolute; inset: 0; z-index: 70; background: var(--dsw-alias-bg-mask-1); backdrop-filter: var(--dsw-mask-blur); opacity: 0; pointer-events: none; transition: opacity var(--ds-transition-duration-slow) var(--ds-ease-in-out); }
+.frame[data-drawer]:not([data-collapsed]) .scrim { opacity: 1; pointer-events: auto; }
 /* A host window without a title bar marks the page (`data-window`: its platform) and draws its controls over the
    page's top edge. The first row of every column drags the window; the rows next to the controls leave them room:
    `--window-lead` at the top left (macOS), `--window-trail` at the top right (Windows). Full screen: no controls. */
@@ -13,14 +35,15 @@ html[data-window='win32'] { --window-trail: 146px; }
 html[data-window][data-window-fullscreen] { --window-lead: 0px; --window-trail: 0px; }
 html[data-window] :is(.logoRow, .topBar, .pageHead, .rbStrip) { -webkit-app-region: drag; }
 html[data-window] :is(.logoRow, .topBar, .pageHead, .rbStrip) :is(button, a, input, select, textarea, [role='button'], [role='tab'], .crumb) { -webkit-app-region: no-drag; }
-html[data-window] .frame[data-collapsed] .logoRow { -webkit-app-region: no-drag; }
+html[data-window] .sidebar[data-rail] .logoRow { -webkit-app-region: no-drag; }
 html[data-window] .frame .sidebar { padding-top: 0; }
 html[data-window] .logoRow { height: 52px; }
 /* macOS: the window's buttons and the collapse button share the first row; the mark and the name take the row below. */
-html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .logoRow { display: grid; grid-template: "lights collapse" 52px "brand brand" 44px / 1fr auto; row-gap: 0; height: auto; padding-top: 0; padding-bottom: 0; }
-html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .brand { grid-area: brand; }
-html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .collapseSidebar { grid-area: collapse; }
-/* A collapsed sidebar is narrower than the controls at the top left: it starts below them. */
-html[data-window='darwin']:not([data-window-fullscreen]) .frame[data-collapsed] .sidebar { padding-top: 40px; }
+html[data-window='darwin']:not([data-window-fullscreen]) .sidebar .logoRow { display: grid; grid-template: "lights collapse" 52px "brand brand" 44px / 1fr auto; row-gap: 0; height: auto; padding-top: 0; padding-bottom: 0; }
+html[data-window='darwin']:not([data-window-fullscreen]) .sidebar .brand { grid-area: brand; }
+html[data-window='darwin']:not([data-window-fullscreen]) .sidebar .collapseSidebar { grid-area: collapse; }
+/* macOS: a collapsed sidebar leaves the screen whole; the leading seat sits after the window's buttons. */
+html[data-window='darwin']:not([data-window-fullscreen]) .leadingSeat { left: 88px; }
+html[data-window='darwin']:not([data-window-fullscreen]) .frame:is([data-drawer], [data-sidebar-hidden]) { --lead-clearance: 160px; }
 html[data-window] .frame:not([data-rightbar]) .topBar { padding-right: calc(28px + var(--window-trail)); }
 html[data-window] .rbStrip { padding-right: calc(8px + var(--window-trail)); }

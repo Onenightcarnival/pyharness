@@ -50,6 +50,12 @@ COMMAND = """
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
 }
 """
+HOST = """
+(mark) => {
+  if (mark) document.documentElement.dataset.window = mark; else delete document.documentElement.dataset.window;
+  window.dispatchEvent(new Event('resize'));
+}
+"""
 IDLE = "document.getElementById('send').dataset.mode !== 'stop' && !document.querySelector('#approval .approval')"
 FAILED = "[...document.querySelectorAll('.pluginFail')].map((el) => el.textContent.trim())"
 
@@ -350,6 +356,41 @@ async def seats(page: Page) -> str:
     return ", ".join(f"{owner} took {seat} and gave it back" for seat, owner in others) or "no plugin offers a region"
 
 
+async def sidebar(page: Page) -> str:
+    width = "Math.round(document.getElementById('sidebarSeat').getBoundingClientRect().width)"
+    rail = "document.getElementById('sidebar').hasAttribute('data-rail')"
+    wide = await page.run(width)
+    await page.click("#collapse")
+    await page.wait(f"{rail} && {width} === 56", VIEW, "the sidebar as a rail")
+    await page.click("#logoRow")
+    await page.wait(f"!{rail} && {width} === {wide}", VIEW, "the sidebar at its width again")
+
+    async def drag(start: int, end: int) -> None:
+        for kind, x in (
+            ("mousePressed", start),
+            ("mouseMoved", (start + end) // 2),
+            ("mouseMoved", end),
+            ("mouseReleased", end),
+        ):
+            await page.tab.call(
+                "Input.dispatchMouseEvent", type=kind, x=x, y=300, button="left", buttons=1, clickCount=1
+            )
+
+    await drag(wide, wide + 60)
+    await page.wait(f"{width} === {wide + 60}", VIEW, "the sidebar 60 px wider after a drag of its border")
+    await drag(wide + 60, wide)
+    await page.wait(f"{width} === {wide}", VIEW, "the sidebar at its width after the drag back")
+
+    await page.call(HOST, "darwin")
+    await page.click("#collapse")
+    seat = "Math.round(document.getElementById('expand').getBoundingClientRect().left)"
+    await page.wait(f"{width} === 0 && {seat} === 88", VIEW, "no sidebar, and its controls after the window's buttons")
+    await page.click("#expand")
+    await page.wait(f"{width} === {wide}", VIEW, "the sidebar back from the leading seat")
+    await page.call(HOST, None)
+    return f"{wide} px wide, a 56 px rail, dragged to {wide + 60} px and back; gone and back in a macOS window"
+
+
 async def quiet(page: Page) -> str:
     if page.session:
         await page.run(f"fetch('/api/sessions/{page.session}', {{ method: 'DELETE' }}).then((r) => r.status)")
@@ -372,6 +413,7 @@ STEPS: list[tuple[str, Callable[[Page], Awaitable[str]]]] = [
     ("pins", pins),
     ("menus", menus),
     ("actions", actions),
+    ("sidebar", sidebar),
     ("seats", seats),
     ("console", quiet),
 ]
@@ -396,6 +438,7 @@ async def main(url: str) -> None:
     | `pins`       | a switch in Settings unpins a sidebar panel and pins it back              |
     | `menus`      | the model menu opens Settings; opening Settings closes a menu; `/new`    |
     | `actions`    | a module imported by a page script reaches the right sidebar's actions   |
+    | `sidebar`    | it collapses to a rail and back, follows a drag of its border, leaves a macOS window whole |
     | `seats`      | each region a plugin offers takes its seat and gives it back              |
     | `console`    | the page logged no error and raised nothing; the session is deleted      |
     """

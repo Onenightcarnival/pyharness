@@ -17,7 +17,7 @@
 .rowPin .ico { width: 14px; height: 14px; }
 .panelItem:has(:focus-visible) .rowPin { opacity: 1; }
 .panelItem:has(:focus-visible) .panelRow { padding-right: 38px; }
-.frame[data-collapsed] .rowPin { display: none; }
+.sidebar[data-rail] .rowPin { display: none; }
 .region { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .regionHead { flex: none; display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 4px 0 12px; color: var(--label-tertiary); font-size: 12px; line-height: 20px; }
 .regionHead > span:first-child { flex: 1; }
@@ -71,3 +71,25 @@
 .dot { width: 6px; height: 6px; border-radius: 50%; corner-shape: round; background: var(--success); flex: none; }
 .dot[data-state='off'] { background: var(--error); }
 .dot[data-state='warn'] { background: var(--warn); }
+.sidebar { min-width: 0; overflow: hidden; display: flex; flex-direction: column; padding: 6px 8px; background: var(--sidebar-fill); }
+.sidebar[data-rail] { padding: 6px 6px; }
+.sidebar[data-rail] .brandName, .sidebar[data-rail] .buildBadge, .sidebar[data-rail] .newSession span, .sidebar[data-rail] .panelRow span, .sidebar[data-rail] .region, .sidebar[data-rail] .moreRow span, .sidebar[data-rail] .collapseSidebar { display: none; }
+.sidebar[data-rail] .logoRow { justify-content: center; padding: 8px 0; cursor: pointer; }
+.sidebar[data-rail] .newSession { width: 40px; height: 40px; padding: 0; margin: 0 auto 8px; }
+.sidebar[data-rail] .panelRow { justify-content: center; padding: 7px 0; margin: 0; }
+.sidebar[data-rail] .foot { justify-content: center; margin: auto 0 0; padding-left: 0; padding-right: 0; }
+.sidebar[data-rail] .moreRow { justify-content: center; padding: 7px 0; }
+.sidebar[data-rail] .moreRow .profileMeta { display: none; }
+/* Collapse, as dsh's sidebar does it: the wide layout holds its width and fades while the column slides shut; the
+   rail's controls come in from the right once the fade has settled. Expanding fades the wide layout back in. */
+.sidebar[data-fading] > * { opacity: 0; transition: opacity 150ms var(--ds-ease-in-out); }
+.sidebar[data-wide-in] > * { animation: wide-in 200ms var(--ds-ease-in-out); }
+.sidebar[data-rail-in] :is(.logoRow, .newSession, .panelList) { animation: rail-in 150ms var(--ds-ease-in-out) backwards; }
+.sidebar[data-rail-in] .foot { animation: rail-fade-in 150ms var(--ds-ease-in-out) backwards; }
+@keyframes wide-in { from { opacity: 0; } }
+@keyframes rail-in { from { opacity: 0; transform: translateX(49px); } }
+@keyframes rail-fade-in { from { opacity: 0; } }
+@media (hover: hover) {
+  .sidebar[data-rail] .logoRow:hover .brand { display: none; }
+  .sidebar[data-rail] .logoRow:hover .collapseSidebar { display: inline-flex; }
+}

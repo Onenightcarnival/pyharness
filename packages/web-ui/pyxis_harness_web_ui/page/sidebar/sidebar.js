@@ -120,6 +120,26 @@ function showCurrent() {
   $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 
+let shown = 'wide';
+let settling = null;
+function followLayout() {
+  const next = state.sidebar || 'wide'; const el = $('sidebar');
+  if (next === shown) return;
+  clearTimeout(settling);
+  for (const mark of ['data-fading', 'data-wide-in', 'data-rail-in']) el.removeAttribute(mark);
+  if (next === 'wide') {
+    el.removeAttribute('data-rail'); el.style.width = `${state.sidebarWidth}px`; el.setAttribute('data-wide-in', '');
+    settling = setTimeout(() => { el.style.width = ''; el.removeAttribute('data-wide-in'); }, 300);
+  } else if (shown === 'wide') {
+    el.style.width = `${el.offsetWidth}px`; el.setAttribute('data-fading', '');
+    settling = setTimeout(() => {
+      el.style.width = ''; el.removeAttribute('data-fading'); el.toggleAttribute('data-rail', next === 'rail'); el.toggleAttribute('data-rail-in', next === 'rail');
+      settling = setTimeout(() => el.removeAttribute('data-rail-in'), 150);
+    }, 150);
+  } else el.toggleAttribute('data-rail', next === 'rail');
+  shown = next;
+}
+
 export function wire() {
   $('sessions').addEventListener('click', async (e) => {
     const sessionMenu = e.target.closest('[data-session-menu]');
@@ -167,12 +187,17 @@ export function wire() {
     openRowMenu($('viewOptions'), `<div class="menuGroup">${esc(T.groupBy)}</div>${row('group:workspace', T.groupWorkspace, group === 'workspace', 'folder')}${row('group:none', T.groupNone, group === 'none', 'list')}<div class="menuGroup">${esc(T.orderBy)}</div>${row('order:updated', T.orderUpdated, order === 'updated', 'refresh')}${row('order:created', T.orderCreated, order === 'created', 'plus-circle')}`, (pick) => { const [k, v] = pick.split(':'); sidebarView[k] = v; saveSidebarView(); renderSessions(); });
   };
   $('sessions').addEventListener('keydown', (e) => { const row = e.target.closest('.sessionRow'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(row.dataset.id); } });
-  $('collapse').onclick = (e) => { e.stopPropagation(); act('collapseSidebar'); };
+  $('collapse').onclick = (e) => { e.stopPropagation(); act(shown === 'wide' ? 'collapseSidebar' : 'showSidebar'); };
   $('logoRow').onclick = () => act('showSidebar');
   slotRegister('web-ui', { slot: 'topbar', key: 'sidebar.expand', place: 'lead', order: 0 }, (host) => {
     host.innerHTML = `<button class="iconButton openSidebar" id="expand" data-i18n-title="expand"><svg class="ico"><use href="#i-panel"/></svg></button>`; localize(host);
     host.firstChild.onclick = () => act('showSidebar');
   });
+  slotRegister('web-ui', { slot: 'topbar', key: 'sidebar.new', place: 'lead', order: 1 }, (host) => {
+    host.innerHTML = `<button class="iconButton" id="leadNew" data-i18n-title="newSession"><svg class="ico"><use href="#i-plus-circle"/></svg></button>`; localize(host);
+    host.firstChild.onclick = () => newSession();
+  });
+  on('layout', followLayout);
   $('addWorkspace').onclick = async () => { const chosen = await chooseDirectory(state.health?.workspace?.path || null); if (chosen) { await useWorkspace(chosen); newSession(); closeDrawer(); } };
   $('moreButton').onclick = () => {
     if (moreMenu) { closeMoreMenu(); return; }
@@ -216,6 +241,7 @@ export function wire() {
 export function mount(el) {
   el.innerHTML = sidebarMarkup; localize(el);
   wire();
+  shown = state.sidebar || 'wide'; $('sidebar').toggleAttribute('data-rail', shown === 'rail');
   if (state.health) showHealth(state.health);
   if (state.entries) showEntries(state.entries);
   renderSessions(); renderPanelList(); showCurrent();

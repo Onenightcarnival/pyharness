@@ -92,7 +92,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 目录 | 样式表（按 `index.html` 中的链接顺序层叠） |
 |---|---|
-| `base/` | `tokens.css`（设计变量）、`markdown.css`、`toast.css`、`media.css`（悬停、窄屏、减少动效） |
+| `base/` | `dsh.css`（DeepSeek Harness 0.2.2-rc.5 的设计变量，MIT，许可在 `vendor/deepseek-harness.LICENSE`；从它的样式表移植过来的规则直接引用这些变量）、`tokens.css`（本页面的设计变量）、`markdown.css`、`toast.css`、`media.css`（悬停、窄屏、减少动效） |
 | `frame/` | `frame.css`（栅格与宿主窗口）、`header.css` |
 | `sidebar/` | `sidebar.css` |
 | `conversation/` | `conversation.css`、`disclosure.css`、`composer.css`、`approvals.css`、`turns.css`、`stats.css`、`changes.css` |
@@ -107,6 +107,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `sessions` | 读到会话列表与工作区 | – |
 | `session` | 当前会话换了：打开、新建、回到空白 | 会话记录或 `null` |
 | `view` | 视图换了：对话或某个全局面板（`state.view`、`state.panel`） | – |
+| `layout` | 布局算过一遍（`state.sidebar`：`wide`、`rail`、`hidden`；`state.sidebarWidth`） | – |
 | `phase` | 对话区在欢迎页与会话之间换了（`state.phase`：`hero`、`active`） | – |
 | `title` | 当前会话改名了 | – |
 | `restart` | 重启交接的进展 | `{phase: waiting \| done \| failed, generation?}` |
@@ -123,7 +124,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 动作 | 实现方 | 内容 |
 |---|---|---|
-| `showSidebar()`、`hideSidebar()`、`collapseSidebar()` | `frame/` | 让侧栏可见（窄屏：抽屉；宽屏：展开）；收起抽屉；折叠成窄条 |
+| `showSidebar()`、`hideSidebar()`、`collapseSidebar()` | `frame/` | 让侧栏可见；收起抽屉（不是抽屉时不动）；收起侧栏 |
 | `dockRightbar({shown, width, resizing?})` | `frame/` | 右侧栏是否占一列、列宽（px）、是否正在拖动改宽 |
 | `openSettings(tab)` | `settings/` | 打开设置对话框的一个标签 |
 | `openTab(kind, opts)` | `rightbar/` | 打开一个标签；返回标签 id，没有当前会话时 `null` |
@@ -166,6 +167,22 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 公开的内容增加 | `PAGE_API` 加一 |
 | 公开的内容删除或改变含义 | `PAGE_API` 加一，`PAGE_API_MIN` 设为同一个数 |
 
+## 布局
+
+内置的 `frame/` 按 dsh 的列规则排三列；数值与过渡取自它的 `ui-layout`、`ui-sidebar` 样式表。
+
+| 项 | 值 |
+|---|---|
+| 侧栏宽度 | 默认 280px；拖动侧栏边框上 8px 宽的手柄，264 到 420px；存 `localStorage` 的 `pyh-layout` |
+| 收起 | 56px 的图标条；macOS 无标题栏窗口里整列离开屏幕 |
+| 窗口窄于 1024px | 侧栏自动收起；手动展开后保持，直到再次收起 |
+| 窗口窄于 768px | 侧栏是抽屉，宽 `min(300px, 86vw)`，带遮罩；选中会话后收回 |
+| 列宽的缓动 | 只在开合的那一次（`data-animating`，0.3s）；拖动与窗口缩放时列宽即时变化 |
+| 收起的两段 | 前 150ms：宽布局保持原宽、在滑动的列里淡出；后 150ms：图标条的控件自右侧滑入 |
+| 展开 | 宽布局以目标宽度淡入（200ms） |
+| 图标条的标志行 | 平时是标志；悬停时换成展开按钮 |
+| 前导席位 | 主区左上角；侧栏是抽屉或整列隐藏时显示 `topbar` 插槽 `lead` 位置的条目，顶栏与全局面板让出位置 |
+
 ## 席位
 
 席位是页面上由一个模块独占的区域；内置区域与插件用同一个接口占用它。
@@ -189,7 +206,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 顶栏插槽 `topbar` 的条目 | 登记者 | 位置 `place` |
 |---|---|---|
-| `sidebar.expand` | `sidebar/` | `lead`：标题之前 |
+| `sidebar.expand`、`sidebar.new` | `sidebar/` | `lead`：前导席位，侧栏不在屏幕上时显示（展开侧栏、新会话） |
 | `conversation.tags` | `conversation/` | `title`：标题之后 |
 | `rightbar.expand` | `rightbar/` | `trail`：行尾 |
 | `conversation.views` | `conversation/` | `below`：标题行之下 |
@@ -207,7 +224,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `--window-lead`（macOS：78px） | 左上角窗口按钮所占的宽度；与按钮同在一行的内容从它之后开始 |
 | `--window-trail`（Windows：146px） | 右上角让给窗口按钮的宽度：没有右侧栏时中间栏的顶栏、有右侧栏时它的标签条，右端留出这段 |
 | 标志行 | 贴着窗口顶边，第一行高 52px。macOS：第一行是窗口按钮与折叠按钮，标志与名称在其下一行（高 44px），左端与窗口按钮对齐；其余平台与全屏：标志、名称、折叠按钮同在第一行 |
-| 侧边栏折叠（macOS） | 比窗口按钮窄：标志从按钮之下开始 |
+| 侧边栏收起（macOS） | 整列离开屏幕；前导席位排在窗口按钮之后（左 88px），顶栏左端让出 160px；全屏时分别为 12px 与 84px |
 | 全屏 | 宿主另设 `data-window-fullscreen`：两段让位都为 0 |
 | 宿主一侧 | 窗口按钮放在这一行之内：macOS 的按钮在 52px 的行里垂直居中 |
 
