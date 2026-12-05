@@ -54,9 +54,9 @@
   --bg-layer-1: rgb(255 255 255); --bg-layer-2: rgb(255 255 255); --bg-layer-3: rgb(255 255 255);
   --layer-1: var(--bg-layer-1); --layer-2: var(--bg-layer-2); --layer-3: var(--bg-layer-3);  /* the names page modules use */
   --module-platform: rgb(245 246 247);
-  --label-dimmed: rgb(228 231 235);
+  --label-dimmed: var(--dsw-alias-label-dimmed);
   --nav-active: rgb(235 238 242); --nav-hover: rgb(241 243 245);
-  --menu-fill: rgba(248, 249, 250, 0.58); --menu-blur: blur(40px) saturate(150%); --menu-group-fill: rgba(248, 249, 250, 0.94);
+  --menu-fill: var(--dsw-menu-surface-fill); --menu-blur: var(--dsw-menu-backdrop-filter); --menu-group-fill: rgba(248, 249, 250, 0.94);
   --tooltip: rgb(44 44 46);
   --code-banner: rgb(249 250 251);
   --tip: rgb(245 246 247);
@@ -108,9 +108,9 @@
   --stroke-color: var(--border-l3);
   --bg-layer-1: rgb(35 35 36); --bg-layer-2: rgb(44 44 46); --bg-layer-3: rgb(53 54 56);
   --module-platform: rgb(53 54 56);
-  --label-dimmed: rgb(67 69 74);
+  
   --nav-active: rgb(67 69 74); --nav-hover: rgb(44 44 46);
-  --menu-fill: rgba(67, 69, 74, 0.45); --menu-group-fill: rgba(48, 49, 54, 0.94);
+  --menu-group-fill: rgba(48, 49, 54, 0.94);
   --tooltip: rgb(67 69 74);
   --code-banner: rgb(44 44 46);
   --tip: rgb(53 54 56);
