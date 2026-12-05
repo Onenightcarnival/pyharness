@@ -28,7 +28,7 @@
 | `tools` | 已注册的工具与审批门 | 参数 schema |
 | `routes` | HTTP 路由及贡献它们的插件 | |
 | `prompt` | 系统提示词的段 | |
-| `ui` | Web UI 扩展槽与已注册的客户端模块（`ctx.webui`） | |
+| `ui` | Web UI 的扩展槽、席位、页面接口版本与已注册的客户端模块（`ctx.webui`） | |
 
 | `package_dir`、`docs`（`config`、带 `name` 的 `plugins`） | 值 |
 |---|---|
