@@ -12,6 +12,7 @@ uv run ruff check --fix .       # lint；规则见 pyproject.toml [tool.ruff]
 uv run ty check                 # 类型检查；配置见 pyproject.toml [tool.ty]
 uv run python scripts/gen_packages.py   # 新增或改动插件包后：重新生成 skills 的包清单
 uv run python scripts/set_version.py X  # 发布前：全部发行包改为版本 X
+uv run python scripts/page_smoke.py URL # 改动页面后：在无头浏览器里走一遍运行中实例的页面（实例需有可用模型）
 ```
 
 | 测试 | 条件 |

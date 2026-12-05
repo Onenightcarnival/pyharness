@@ -1,0 +1,295 @@
+"""
+Walk the page of a running instance in a headless browser and report what broke; fails when a step did.
+
+uv run python scripts/page_smoke.py http://127.0.0.1:8765
+
+The instance needs a model that answers: two of the steps run a turn.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import time
+from collections.abc import Awaitable, Callable
+from typing import Any
+
+from pyxis_harness_html.browser import Launch, Tab, find_browser, open_tab
+
+WINDOW = "--window-size=1440,900"
+POLL = 0.25  # seconds between two looks at the page
+SETTLE = 0.4  # seconds a view is left to render after it appeared
+READY = 60.0  # seconds for the page to load with its plugin panels
+VIEW = 20.0  # seconds for a view to appear after a click
+TURN = 240.0  # seconds for a turn to finish
+REPLY = "Reply with the single word: pong"
+WRITE = "Create the file smoke.md in the workspace with the single line `# smoke ok`. Do not ask anything."
+SHELL = "Run the shell command `echo smoke-ok` and tell me what it printed. Do not ask anything."
+FILE = "smoke.md"
+MODE = "workspace-write"  # the permission mode whose gated tools ask the user
+
+SEND = """
+(text) => {
+  const input = document.getElementById('input');
+  input.value = text; input.dispatchEvent(new Event('input', { bubbles: true }));
+  document.getElementById('composer').requestSubmit();
+}
+"""
+COMMAND = """
+(text) => {
+  const input = document.getElementById('input');
+  input.value = text; input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+}
+"""
+IDLE = "document.getElementById('send').dataset.mode !== 'stop' && !document.querySelector('#approval .approval')"
+FAILED = "[...document.querySelectorAll('.pluginFail')].map((el) => el.textContent.trim())"
+
+
+class Failure(Exception):
+    """A step did not pass."""
+
+
+class Page:
+    """The instance's page in one tab, with what its console reported."""
+
+    def __init__(self, tab: Tab, url: str) -> None:
+        self.tab = tab
+        self.url = url.rstrip("/") + "/"
+        self.errors: list[str] = []
+        self.session = ""
+
+    async def open(self) -> None:
+        self.tab.on("Runtime.exceptionThrown", self._thrown)
+        self.tab.on("Runtime.consoleAPICalled", self._logged)
+        self.tab.on("Log.entryAdded", self._entry)
+        for domain in ("Page", "Runtime", "Log"):
+            await self.tab.call(f"{domain}.enable")
+        await self.load()
+
+    async def load(self) -> None:
+        await self.tab.call("Page.navigate", url=self.url)
+        ready = "document.readyState === 'complete' && !!document.querySelector('#panelSlots [data-panel]')"
+        await self.wait(ready, READY, "the page with its plugin panels")
+        await asyncio.sleep(SETTLE)
+
+    def _thrown(self, params: dict[str, Any]) -> None:
+        details = params.get("exceptionDetails") or {}
+        text = (details.get("exception") or {}).get("description") or details.get("text") or "exception"
+        self.errors.append(f"uncaught: {text}")
+
+    def _logged(self, params: dict[str, Any]) -> None:
+        if params.get("type") == "error":
+            parts = [str(a.get("value") or a.get("description") or "") for a in params.get("args") or []]
+            self.errors.append("console: " + " ".join(parts))
+
+    def _entry(self, params: dict[str, Any]) -> None:
+        entry = params.get("entry") or {}
+        if entry.get("level") == "error":
+            self.errors.append(f"log: {entry.get('text')} {entry.get('url') or ''}".strip())
+
+    async def run(self, expression: str) -> Any:
+        return await self.tab.evaluate(expression)
+
+    async def call(self, function: str, *arguments: Any) -> Any:
+        return await self.run(f"({function})({', '.join(json.dumps(a) for a in arguments)})")
+
+    async def click(self, selector: str) -> None:
+        found = await self.call("(s) => { const el = document.querySelector(s); el?.click(); return !!el; }", selector)
+        if not found:
+            raise Failure(f"nothing matches {selector}")
+
+    async def wait(self, expression: str, seconds: float, what: str) -> Any:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            value = await self.run(expression)
+            if value:
+                return value
+            await asyncio.sleep(POLL)
+        raise Failure(f"no {what} within {seconds:g} s")
+
+    async def turn(self, text: str) -> int:
+        """Send ``text`` and wait for the turn to end, approving what it asks; the number of approvals."""
+        bubbles = await self.run("document.querySelectorAll('#log .aiBlock').length")
+        await self.call(SEND, text)
+        approvals, end = 0, time.monotonic() + TURN
+        started = False
+        while time.monotonic() < end:
+            if await self.run("!!document.querySelector('#approval .approval .btn.primary')"):
+                await self.click("#approval .approval .btn.primary")
+                approvals += 1
+            started = started or await self.run("document.getElementById('send').dataset.mode === 'stop'")
+            replied = await self.run("document.querySelectorAll('#log .aiBlock').length") > bubbles
+            if replied and await self.run(IDLE):
+                return approvals
+            await asyncio.sleep(POLL)
+        raise Failure(f"the turn did not end within {TURN:g} s" if started else "the message did not start a turn")
+
+
+async def panels(page: Page) -> str:
+    keys = await page.run("[...document.querySelectorAll('#panelSlots [data-panel]')].map((b) => b.dataset.panel)")
+    for key in keys:
+        await page.click(f'#panelSlots [data-panel="{key}"]')
+        shown = (
+            "(() => { const el = document.getElementById('mainSlot'); return !el.hidden && el.children.length > 0; })()"
+        )
+        await page.wait(shown, VIEW, f"panel {key}")
+        await asyncio.sleep(SETTLE)
+        if failed := await page.run(FAILED):
+            raise Failure(f"panel {key}: {failed}")
+    await page.click("#navPlugins")
+    await page.wait("document.getElementById('mainSlot').textContent.trim().length > 40", VIEW, "plugins page")
+    await page.click("#newSession")
+    await page.wait("!document.getElementById('chatView').hidden", VIEW, "conversation view")
+    return f"{len(keys)} panels and the plugins page"
+
+
+async def settings(page: Page) -> str:
+    await page.click("#moreButton")
+    await page.click('.menu [data-act="settings"]')
+    await page.wait("!document.getElementById('settingsModal').hidden", VIEW, "Settings")
+    tabs = await page.run("[...document.querySelectorAll('#settingsNav [data-tab]')].map((b) => b.dataset.tab)")
+    for key in tabs:
+        await page.click(f'#settingsNav [data-tab="{key}"]')
+        await page.wait("document.getElementById('settingsContent').children.length > 0", VIEW, f"Settings tab {key}")
+        await asyncio.sleep(SETTLE)
+        if failed := await page.run(FAILED):
+            raise Failure(f"Settings tab {key}: {failed}")
+    await page.click("#settingsClose")
+    await page.wait("document.getElementById('settingsModal').hidden", VIEW, "Settings to close")
+    return f"{len(tabs)} tabs"
+
+
+async def theme(page: Page) -> str:
+    current = "document.documentElement.dataset.theme"
+    before = await page.run(current)
+    for expected in ("dark" if before != "dark" else "light", before):
+        await page.click("#moreButton")
+        await page.click('.menu [data-act="theme"]')
+        await page.wait(f"{current} === {json.dumps(expected)}", VIEW, f"theme {expected}")
+        if await page.run("!!document.querySelector('.menu')"):
+            await page.click("#moreButton")
+    return f"{before} and back"
+
+
+async def chat(page: Page) -> str:
+    await page.click("#newSession")
+    await page.turn(REPLY)
+    page.session = await page.wait("document.querySelector('.sessionRow.selected')?.dataset.id", VIEW, "session row")
+    reply = await page.run("document.querySelector('#log .aiBlock .md').textContent.trim()")
+    return f"reply {reply[:40]!r}"
+
+
+async def tool(page: Page) -> str:
+    approvals = await page.turn(WRITE)
+    rows = await page.run("document.querySelectorAll('#log .tool').length")
+    if not rows:
+        raise Failure("the turn shows no tool call")
+    return f"{rows} tool calls, {approvals} approvals"
+
+
+async def approval(page: Page) -> str:
+    pick = f'.menu [data-pick="{MODE}"]'
+    await page.click("#modeChip")
+    await page.wait(f"!!document.querySelector('{pick}')", VIEW, "the permission mode menu")
+    await page.click(pick)
+    await page.wait("!document.querySelector('.menu')", VIEW, "the menu to close")
+    approvals = await page.turn(SHELL)
+    if not approvals:
+        raise Failure("the shell command ran without an approval card")
+    return f"mode {MODE}, {approvals} approved"
+
+
+async def files(page: Page) -> str:
+    await page.call(COMMAND, "/files")
+    row = f'#rbBody .fileRow[data-path$="{FILE}"]'
+    await page.wait(f"!document.getElementById('rightbar').hidden && !!document.querySelector('{row}')", VIEW, FILE)
+    await page.click(row)
+    await page.wait("document.getElementById('rbBody').textContent.includes('smoke ok')", VIEW, "the file's preview")
+    tabs = await page.run("document.querySelectorAll('#rbTabs [data-tab]').length")
+    return f"{tabs} tabs, {FILE} previewed"
+
+
+async def trajectory(page: Page) -> str:
+    await page.click('#viewTabs [data-view="trajectory"]')
+    view = "document.getElementById('trajectoryView')"
+    await page.wait(f"!{view}.hidden && {view}.textContent.trim().length > 20", VIEW, "trajectory")
+    await page.click('#viewTabs [data-view="chat"]')
+    await page.wait("!document.getElementById('scroll').hidden", VIEW, "conversation")
+    return "listed"
+
+
+async def history(page: Page) -> str:
+    await page.load()
+    await page.click(f'.sessionRow[data-id="{page.session}"]')
+    await page.wait("document.querySelectorAll('#log .aiBlock').length >= 3", VIEW, "the session's messages")
+    counts = await page.run(
+        "[document.querySelectorAll('#log .aiBlock').length, document.querySelectorAll('#log .tool').length]"
+    )
+    return f"{counts[0]} replies, {counts[1]} tool calls after a reload"
+
+
+async def quiet(page: Page) -> str:
+    if page.session:
+        await page.run(f"fetch('/api/sessions/{page.session}', {{ method: 'DELETE' }}).then((r) => r.status)")
+    if page.errors:
+        raise Failure("; ".join(dict.fromkeys(page.errors)))
+    return "no console errors"
+
+
+STEPS: list[tuple[str, Callable[[Page], Awaitable[str]]]] = [
+    ("panels", panels),
+    ("settings", settings),
+    ("theme", theme),
+    ("chat", chat),
+    ("tool", tool),
+    ("approval", approval),
+    ("files", files),
+    ("trajectory", trajectory),
+    ("history", history),
+    ("console", quiet),
+]
+
+
+async def main(url: str) -> None:
+    """
+    Run ``STEPS`` in order against ``url``; a step that fails is reported and the walk goes on.
+
+    | step         | passes when                                                              |
+    |--------------|--------------------------------------------------------------------------|
+    | `panels`     | every sidebar panel and the plugins page mount without a failure card    |
+    | `settings`   | every Settings tab renders without a failure card                        |
+    | `theme`      | the More menu switches the theme and back                                |
+    | `chat`       | a message in a new session gets a reply                                  |
+    | `tool`       | a turn that writes a file shows its tool call                            |
+    | `approval`   | in mode `MODE` a shell command shows an approval card; it is approved    |
+    | `files`      | `/files` opens the tree and the written file opens in a preview tab      |
+    | `trajectory` | the trajectory view lists the session                                    |
+    | `history`    | after a reload the session opens from the sidebar with its messages      |
+    | `console`    | the page logged no error and raised nothing; the session is deleted      |
+    """
+    executable = find_browser()
+    if executable is None:
+        raise SystemExit("no browser found")
+    failed = 0
+    async with open_tab(Launch(executable, (WINDOW,))) as tab:
+        page = Page(tab, url)
+        try:
+            await page.open()
+        except Failure as exc:
+            raise SystemExit(f"load: {exc}; {'; '.join(page.errors)}") from None
+        for name, step in STEPS:
+            try:
+                print(f"ok    {name}: {await step(page)}")
+            except Failure as exc:
+                failed += 1
+                print(f"FAIL  {name}: {exc}")
+    if failed:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit(__doc__)
+    asyncio.run(main(sys.argv[1]))
