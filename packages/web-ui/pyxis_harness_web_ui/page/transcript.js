@@ -1,3 +1,4 @@
+import { act } from './actions.js';
 import { addChangesCard } from './changes.js';
 import { copyText } from './clipboard.js';
 import { selectionLabel } from './composer.js';
@@ -6,8 +7,6 @@ import { fmtDur, fmtNum } from './format.js';
 import { highlightBlocks } from './highlight.js';
 import { T } from './i18n.js';
 import { markdown } from './markdown.js';
-import { revealSpot } from './preview.js';
-import { rbOpenFile, rbOpenTab } from './rightbar.js';
 import { beginTurn, curTurn, endTurn, mountRow, resetTurn } from './turns.js';
 
 export const log = () => $('log');
@@ -37,7 +36,7 @@ export function attachRefs(row, attachments) {
   row.querySelector('.refChips')?.remove();
   const chips = document.createElement('div'); chips.className = 'refChips';
   chips.innerHTML = refs.map((r) => `<button type="button" class="refChip" data-ref="${esc(r.path)}" data-kind="${r.kind}"${r.element ? ` data-element="${esc(r.element)}"` : ''}>${icon(r.kind === 'directory' ? 'folder' : r.kind === 'selection' ? 'pick' : r.kind === 'edit' ? 'pencil' : 'file')}<span>${esc(r.kind === 'selection' ? selectionLabel(r) : r.kind === 'edit' ? `${r.path.split('/').pop()} · ${T.edit.changed(r.changes || 0)}` : r.path.replace(/^\//, ''))}</span></button>`).join('');
-  chips.onclick = (e) => { const c = e.target.closest('[data-ref]'); if (!c) return; if (c.dataset.kind === 'directory') rbOpenTab('files'); else if (c.dataset.element) revealSpot(c.dataset.ref, c.dataset.element); else rbOpenFile(c.dataset.ref); };
+  chips.onclick = (e) => { const c = e.target.closest('[data-ref]'); if (!c) return; if (c.dataset.kind === 'directory') act('openTab', 'files'); else if (c.dataset.element) act('revealSpot', c.dataset.ref, c.dataset.element); else act('openFile', c.dataset.ref); };
   row.appendChild(chips);
 }
 export function addImages(el, urls) {

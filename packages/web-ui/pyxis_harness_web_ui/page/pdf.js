@@ -1,6 +1,6 @@
 import { json } from './api.js';
 import { esc } from './dom.js';
-import { onPlugin } from './events.js';
+import { on } from './events.js';
 import { T } from './i18n.js';
 
 export function pdfRenderer(el, props) {
@@ -16,6 +16,6 @@ export function pdfRenderer(el, props) {
   }
   props.setTools?.([{ icon: 'external', title: T.renderer.openTab, run: () => window.open(props.raw, '_blank', 'noopener') }]);
   check(true);
-  const off = onPlugin('run', (ev) => { if (ev.type !== 'tool_result' && ev.type !== 'done') return; clearTimeout(timer); timer = setTimeout(() => check(false), 300); });
+  const off = on('run', (ev) => { if (ev.type !== 'tool_result' && ev.type !== 'done') return; clearTimeout(timer); timer = setTimeout(() => check(false), 300); });
   return { reload: () => check(true), dispose: () => { off(); clearTimeout(timer); } };
 }

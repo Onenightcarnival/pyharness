@@ -2,12 +2,12 @@ import { api } from './api.js';
 import { renderApproval } from './approvals.js';
 import { addChangesCard } from './changes.js';
 import { updateComposer } from './composer.js';
-import { emitPlugin } from './events.js';
+import { emit } from './events.js';
 import { highlightBlocks } from './highlight.js';
 import { T } from './i18n.js';
 import { markdown } from './markdown.js';
 import { waitForRestart } from './restart.js';
-import { refreshSessions } from './sidebar.js';
+import { refreshSessions } from './session.js';
 import { state } from './state.js';
 import { renderStats } from './stats.js';
 import { renderTrajectory } from './trajectory.js';
@@ -38,7 +38,7 @@ export async function consume(res) {
         const chunk = buf.slice(0, cut); buf = buf.slice(cut + 2);
         if (!chunk.startsWith('data: ')) continue;
         const ev = JSON.parse(chunk.slice(6));
-        emitPlugin('run', ev);
+        emit('run', ev);
         switch (ev.type) {
           case 'reasoning':
             if (!reasoning) { reasoning = addReasoning(''); ai = null; }

@@ -1,3 +1,3 @@
-const pluginListeners = {};
-export function onPlugin(name, fn) { (pluginListeners[name] ||= new Set()).add(fn); return () => pluginListeners[name].delete(fn); }
-export function emitPlugin(name, data) { for (const fn of pluginListeners[name] || []) { try { fn(data); } catch (err) { console.error(err); } } }
+const listeners = {};
+export function on(name, fn) { (listeners[name] ||= new Set()).add(fn); return () => listeners[name].delete(fn); }
+export function emit(name, data) { for (const fn of listeners[name] || []) { try { fn(data); } catch (err) { console.error(err); } } }

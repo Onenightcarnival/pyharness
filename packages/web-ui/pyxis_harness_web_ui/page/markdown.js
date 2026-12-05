@@ -1,8 +1,8 @@
+import { act } from './actions.js';
 import { copyText } from './clipboard.js';
 import { esc, icon } from './dom.js';
 import { T } from './i18n.js';
 import { loadScript } from './plugins.js';
-import { rbOpenFile } from './rightbar.js';
 
 const MATH_SCRIPT = '/vendor/katex.min.js?v=0.16.47';
 const MATH_LANGS = ['math', 'latex', 'tex'];
@@ -183,7 +183,7 @@ function workspacePath(href, dir) {
 export function wire() {
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[data-file]');
-    if (link) { e.preventDefault(); rbOpenFile(workspacePath(link.dataset.file, link.closest('[data-link-base]')?.dataset.linkBase)); return; }
+    if (link) { e.preventDefault(); act('openFile', workspacePath(link.dataset.file, link.closest('[data-link-base]')?.dataset.linkBase)); return; }
     const btn = e.target.closest('[data-copy]');
     if (!btn) return;
     const code = btn.closest('.codeBlock')?.querySelector('code')?.textContent ?? '';

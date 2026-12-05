@@ -56,38 +56,65 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 约定 | 内容 |
 |---|---|
 | 声明 | 模块的顶层只有声明；被其它模块使用的才 `export` |
-| `wire()` | 模块对页面的接线：事件绑定、插槽登记、命令登记；由 `main.js` 调用 |
-| 接线顺序 | `main.js` 的 `WIRED`；同序号的插槽条目按登记先后排列 |
-| 启动 | `main.js`：接线，然后读取健康状态、会话、模型目录，加载插件的客户端模块 |
+| `wire()` | 模块对页面的接线：事件绑定、订阅、插槽登记、命令登记、动作的实现；由 `main.js` 调用 |
+| 接线顺序 | `main.js` 的 `WIRED`；一个事件的订阅者按此顺序被通知，同序号的插槽条目按此顺序排列 |
+| 启动 | `main.js`：接线，读取健康状态、会话、模型目录，加载插件的客户端模块，发出 `ready` |
+| 区域 | 页面分为几个区域；区域的模块只引用基础模块和本区域的模块 |
+| 区域之间 | 状态在 `state`；状态变了发事件；要另一个区域做事用动作 |
 | 样式表 | `index.html` 中链接的先后即层叠顺序 |
 
-| 模块 | 内容 |
-|---|---|
-| `main.js` | 入口：`WIRED`、启动 |
-| `i18n.js` | `T`（界面文本）、`zh`；填入标记中的 `data-i18n` |
-| `dom.js` | `$`、`h`、`esc`、`icon`、`toast`、`sleep` |
-| `state.js` | `state`：当前会话、视图、流式状态、健康、模型目录 |
-| `api.js` | `api`、`json`：`/api` 下的请求 |
-| `theme.js` | 主题：系统、明、暗 |
-| `layout.js` | `frame`、`mobile` |
-| `slots.js` | 插槽：登记、列出、监听、挂载 |
-| `events.js` | 页面事件：`onPlugin`、`emitPlugin` |
-| `plugins.js` | 插件的客户端模块：加载、`require("pyxis-harness")`、`ctx` |
-| `markdown.js` | Markdown、diff 围栏、TeX 公式 |
-| `clipboard.js`、`time.js`、`format.js`、`highlight.js` | 剪贴板；相对时间；数字、金额、时长、大小；代码高亮 |
-| `dialogs.js`、`tooltips.js` | 对话框：输入、确认、重启确认；提示气泡 |
-| `sidebar.js` | 左侧栏：健康状态、会话列表、行菜单、「更多」菜单 |
-| `views.js` | 视图切换：对话、全局面板；入口的固定与取消；新建、打开会话 |
-| `transcript.js`、`turns.js` | 对话流：消息、工具行、审查标记、历史；轮次分组与用量行 |
-| `streaming.js`、`restart.js` | 事件流的读取与续接；重启交接 |
-| `approvals.js` | 审批卡片、提问卡片 |
-| `composer.js`、`composer-menu.js`、`commands.js` | 输入区：附件、选区、发送；`/` 与 `@` 菜单；斜杠命令 |
-| `models.js`、`session-chips.js` | 模型选择；工作区、权限模式、预设的标签 |
-| `prefs.js`、`stats.js`、`trajectory.js` | 显示偏好；会话统计；轨迹视图 |
-| `rightbar.js`、`tabs.js` | 右侧栏：每个会话的标签布局；内置标签与文件渲染器的登记 |
-| `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js`、`changes.js` | 右侧栏的标签：起始页、文件树、文件预览、PDF、会话信息、改动 |
-| `plugins-page.js` | 插件页 |
-| `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
+| 区域 | 模块 | 内容 |
+|---|---|---|
+| 入口 | `main.js` | `WIRED`、启动 |
+| 基础 | `state.js`、`events.js`、`actions.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act` |
+| 基础 | `session.js` | 健康状态、会话列表、当前会话、视图：`refreshHealth`、`refreshSessions`、`newSession`、`openSession`、`enterSession`、`openPanel`、`useWorkspace` |
+| 基础 | `agent.js`、`directory.js`、`pins.js`、`prefs.js` | agent 的选项；模型目录；侧栏固定的入口；显示偏好 |
+| 基础 | `slots.js`、`plugins.js`、`commands.js` | 插槽；插件的条目清单与客户端模块；斜杠命令的登记表 |
+| 基础 | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本；元素与标记的工具；`/api` 请求；主题；窗口框架元素 |
+| 基础 | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
+| 基础 | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
+| 侧栏 | `sidebar.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
+| 框架 | `frame.js` | 中间栏：对话与全局面板的切换，顶栏的标题 |
+| 对话 | `conversation.js` | 当前会话换了之后对话区的重绘；随视图显隐 |
+| 对话 | `transcript.js`、`turns.js`、`streaming.js`、`approvals.js` | 消息、工具行、历史；轮次分组与用量行；事件流；审批与提问卡片 |
+| 对话 | `composer.js`、`composer-menu.js`、`slash.js` | 输入区：附件、选区、发送、停靠槽；`/` 与 `@` 菜单；内置斜杠命令 |
+| 对话 | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设的标签；会话统计；轨迹视图；改动卡片与改动标签 |
+| 右侧栏 | `rightbar.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
+| 右侧栏 | `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js` | 标签：起始页、文件树、文件预览、PDF、会话信息 |
+| 设置 | `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
+| 页面 | `plugins-page.js` | 插件页；设置里的「内置插件」一节 |
+
+| 事件 | 时机 | 数据 |
+|---|---|---|
+| `health` | 读到健康状态 | 健康状态 |
+| `offline` | 健康状态读取失败 | – |
+| `sessions` | 读到会话列表与工作区 | – |
+| `session` | 当前会话换了：打开、新建、回到空白 | 会话记录或 `null` |
+| `view` | 视图换了：对话或某个全局面板（`state.view`、`state.panel`） | – |
+| `draft` | 下一个会话的工作区换了 | – |
+| `directory` | 读到模型目录 | – |
+| `agent` | agent 的选项读到或改了 | – |
+| `entries` | 读到插件条目清单 | 清单 |
+| `pins` | 侧栏固定的入口变了 | – |
+| `prefs` | 显示偏好保存了 | – |
+| `dismiss` | 设置对话框打开：各菜单收起 | – |
+| `ready` | 插件的客户端模块加载完 | – |
+| `run` | 运行事件流中的一个事件 | 事件 |
+| `reveal` | 请求在文件预览中定位 | `{path, element}` |
+
+| 动作 | 实现方 | 内容 |
+|---|---|---|
+| `openSettings(tab)` | 设置 | 打开设置对话框的一个标签 |
+| `openTab(kind, opts)` | 右侧栏 | 打开一个标签；返回标签 id，没有当前会话时 `null` |
+| `openFile(path, params)` | 右侧栏 | 在预览标签中打开文件 |
+| `closeTab(id)` | 右侧栏 | 关闭标签 |
+| `revealSpot(path, element)` | 右侧栏 | 打开文件并定位到元素 |
+| `hasFile(path)` | 右侧栏 | 文件是否已有预览标签 |
+| `rightbarOpen()`、`toggleRightbar()` | 右侧栏 | 是否展开；展开或收起 |
+| `addSelection(spot)` | 对话 | 把选取的位置加入输入区 |
+| `noteHandEdit(path, change)` | 对话 | 记下用户就地改过的文件 |
+
+插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 
 ## 宿主窗口
 

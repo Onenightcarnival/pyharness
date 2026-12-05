@@ -230,6 +230,80 @@ async def history(page: Page) -> str:
     return f"{counts[0]} replies, {counts[1]} tool calls after a reload"
 
 
+async def navigation(page: Page) -> str:
+    key = await page.run("document.querySelector('#panelSlots [data-panel]').dataset.panel")
+    await page.click(f'#panelSlots [data-panel="{key}"]')
+    panel = "document.getElementById('chatView').hidden && document.getElementById('viewTabs').hidden"
+    await page.wait(
+        f"{panel} && document.getElementById('rbExpand').hidden", VIEW, f"panel {key} in place of the session"
+    )
+    label = await page.run("document.getElementById('crumb').textContent")
+    await page.click(f'.sessionRow[data-id="{page.session}"]')
+    back = "!document.getElementById('chatView').hidden && !document.getElementById('viewTabs').hidden"
+    await page.wait(
+        f"{back} && document.getElementById('crumb').textContent !== {json.dumps(label)}", VIEW, "the session again"
+    )
+    title = await page.run("document.getElementById('crumb').textContent")
+    if not label or not title:
+        raise Failure(f"the top bar reads {label!r} on the panel and {title!r} on the session")
+    return f"panel {label!r}, session {title[:24]!r}"
+
+
+async def pins(page: Page) -> str:
+    shown = "document.querySelectorAll('#panelSlots [data-panel]').length"
+    before = await page.run(shown)
+    await page.call(COMMAND, "/settings")
+    await page.wait("!document.getElementById('settingsModal').hidden", VIEW, "Settings from /settings")
+    await page.click('#settingsNav [data-tab="appearance"]')
+    switch = "#settingsContent [data-panel-pin]"
+    await page.wait(f"!!document.querySelector('{switch}')", VIEW, "the sidebar entries")
+    for expected in (before - 1, before):
+        await page.click(switch)
+        await page.wait(f"{shown} === {expected}", VIEW, f"{expected} sidebar panels")
+        state = "true" if expected == before else "false"
+        await page.wait(
+            f"document.querySelector('{switch}').getAttribute('aria-checked') === '{state}'", VIEW, "the switch"
+        )
+    await page.click("#settingsClose")
+    return f"{before} panels, one unpinned and pinned back"
+
+
+async def menus(page: Page) -> str:
+    await page.click("#modelChip")
+    await page.wait("!!document.querySelector('.menu [data-manage]')", VIEW, "the model menu")
+    await page.click(".menu [data-manage]")
+    models = "document.querySelector('#settingsNav [data-tab=\"models\"]').getAttribute('aria-current') === 'page'"
+    await page.wait(f"!document.getElementById('settingsModal').hidden && {models}", VIEW, "Settings on the models tab")
+    await page.click("#settingsClose")
+    await page.click("#modeChip")
+    await page.wait("!!document.querySelector('.menu [data-pick]')", VIEW, "the permission mode menu")
+    await page.call(COMMAND, "/settings")
+    await page.wait(
+        "!document.getElementById('settingsModal').hidden && !document.querySelector('.menu')", VIEW, "Settings alone"
+    )
+    await page.click("#settingsClose")
+    await page.call(COMMAND, "/new")
+    await page.wait("document.getElementById('chatView').dataset.phase === 'hero'", VIEW, "a new session")
+    empty = await page.run(
+        "[document.getElementById('crumb').textContent, document.querySelectorAll('#log > *').length]"
+    )
+    if empty != ["", 0]:
+        raise Failure(f"the new session shows {empty}")
+    return "model menu to Settings, Settings closes menus, /new"
+
+
+async def actions(page: Page) -> str:
+    act = "(await import('/page/actions.js')).act"
+    before = await page.run(f"(async () => {act}('rightbarOpen'))()")
+    await page.run(f"(async () => {act}('toggleRightbar'))()")
+    after = await page.run(f"(async () => {act}('rightbarOpen'))()")
+    await page.run(f"(async () => {act}('toggleRightbar'))()")
+    known = await page.run(f"(async () => {act}('hasFile', 'no such file'))()")
+    if after == before or known is not False:
+        raise Failure(f"the right sidebar answers open {before} then {after}, and hasFile {known}")
+    return "the right sidebar answers its actions"
+
+
 async def quiet(page: Page) -> str:
     if page.session:
         await page.run(f"fetch('/api/sessions/{page.session}', {{ method: 'DELETE' }}).then((r) => r.status)")
@@ -248,6 +322,10 @@ STEPS: list[tuple[str, Callable[[Page], Awaitable[str]]]] = [
     ("files", files),
     ("trajectory", trajectory),
     ("history", history),
+    ("navigation", navigation),
+    ("pins", pins),
+    ("menus", menus),
+    ("actions", actions),
     ("console", quiet),
 ]
 
@@ -267,6 +345,10 @@ async def main(url: str) -> None:
     | `files`      | `/files` opens the tree and the written file opens in a preview tab      |
     | `trajectory` | the trajectory view lists the session                                    |
     | `history`    | after a reload the session opens from the sidebar with its messages      |
+    | `navigation` | a panel takes the session's place, top bar included; the session comes back |
+    | `pins`       | a switch in Settings unpins a sidebar panel and pins it back              |
+    | `menus`      | the model menu opens Settings; opening Settings closes a menu; `/new`    |
+    | `actions`    | a module imported by a page script reaches the right sidebar's actions   |
     | `console`    | the page logged no error and raised nothing; the session is deleted      |
     """
     executable = find_browser()

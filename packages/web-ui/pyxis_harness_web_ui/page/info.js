@@ -1,7 +1,7 @@
+import { modeLabel, presetLabel } from './agent.js';
 import { copyText } from './clipboard.js';
 import { esc, icon } from './dom.js';
 import { T } from './i18n.js';
-import { modeLabel, presetLabel } from './session-chips.js';
 import { state } from './state.js';
 
 export function infoTab(el, props) {

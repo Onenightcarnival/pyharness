@@ -2,10 +2,10 @@ import { json } from './api.js';
 import { confirmDialog, confirmRestart } from './dialogs.js';
 import { $, esc, icon, toast } from './dom.js';
 import { T } from './i18n.js';
-import { moduleStatus } from './plugins.js';
+import { loadEntries, moduleStatus } from './plugins.js';
 import { waitForRestart } from './restart.js';
+import { openPanel } from './session.js';
 import { slotGet, slotRegister } from './slots.js';
-import { selectPanel } from './views.js';
 
 const STATE_TAG = { active: ['success', 'running'], pending: ['warning', 'pending'], disabled: ['quiet', 'disabled'], failed: ['danger', 'failed'], stopped: ['quiet', 'stopped'] };
 function entryGlyph(e) {
@@ -23,10 +23,7 @@ function entryGlyph(e) {
   if (/agent/.test(n)) return 'bot';
   return 'plug';
 }
-export async function loadPluginCount() {
-  try { const d = await json('/plugins'); $('pluginCount').textContent = d.entries.filter((e) => e.state === 'active').length; return d; } catch { return null; }
-}
-export function pluginSettingsMarkup(d, q) {
+function pluginSettingsMarkup(d, q) {
   const groups = {};
   for (const e of d.entries) { if (q && !`${e.id} ${e.name || ''} ${e.provides || ''}`.toLowerCase().includes(q)) continue; (groups[e.source || ''] ||= []).push(e); }
   const card = (e) => { const [tone, key] = STATE_TAG[e.state] || ['outline', e.state]; const detail = e.state === 'pending' ? `${T.missing}: ${(e.missing || []).join(', ')}` : e.state === 'failed' ? e.error : (e.provides ? `ctx.${e.provides}` : ''); return `<div class="pluginCard"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === 'active' ? '' : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || '')}</code>${detail ? ' · ' + esc(detail) : ''}</span></div>`; };
@@ -51,7 +48,6 @@ function entryCards(d) {
     return `<div class="pcard"><span class="pcardIcon">${icon(entryGlyph(e))}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === 'active' ? '' : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || '')}</code>${e.source ? ' · ' + esc(e.source) : ''}${detail ? ' · ' + esc(detail) : ''}</span></span>${toggle}</div>`;
   }).join('');
 }
-export function showPlugins() { selectPanel('plugins'); }
 async function markUpdates(el) {  // newer versions the market sources have for the profile's packages; without a market: nothing
   if (!slotGet('main', 'market')) return;
   let catalog; try { catalog = await json('/market'); } catch { return; }
@@ -60,10 +56,10 @@ async function markUpdates(el) {  // newer versions the market sources have for 
     const slot = [...el.querySelectorAll('[data-update]')].find((x) => x.dataset.update === p.name);
     if (slot) slot.innerHTML = ` · <button type="button" class="linkTag" data-market>${icon('arrow-up')}${esc(T.updateTo(p.version))}</button>`;
   }
-  el.querySelectorAll('[data-market]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); selectPanel('market'); }; });
+  el.querySelectorAll('[data-market]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); openPanel('market'); }; });
 }
 async function renderPluginsPanel(el) {
-  const d = await loadPluginCount();
+  const d = await loadEntries();
   if (!d) return;
   const bundleCards = d.bundles.map((b) => `<div class="pcard"><span class="pcardIcon">${icon('box')}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(b.bundle)}</span><span class="tag" data-tone="${b.enabled ? 'success' : 'outline'}">${esc(b.enabled ? T.enabled : T.off)}</span></span><span class="pcardDesc">${b.description ? esc(b.description) + '<br>' : ''}<code>${esc(b.dist || '')}</code> ${esc(b.version || '')} · ${esc(b.installed === 'profile' ? (b.origin ? T.originOf(b.origin) : T.fromProfile) : T.fromEnv)}<span data-update="${esc(b.dist || '')}"></span></span></span><span class="pcardActions">${b.installed === 'profile' ? `${switchHtml(b.enabled, 'bundle', b.bundle)}<button type="button" class="iconButton" data-uninstall="${esc(b.bundle)}" title="${esc(T.uninstall)}">${icon('trash')}</button>` : `<span class="tag" data-tone="quiet">${esc(T.builtin)}</span>`}</span></div>`).join('');
   const entries = entryCards(d);
@@ -75,7 +71,7 @@ async function renderPluginsPanel(el) {
     ${clients ? `<div class="group"><div class="groupHead"><h2 class="groupTitle">${esc(T.clientModules)}</h2><span class="groupMeta">${(window.__PYH_BOOT__?.plugins || []).length}</span></div><div class="cards">${clients}</div></div>` : ''}
     <div class="tip">${T.tip}</div></div>`;
   $('pluginsRefresh').onclick = () => renderPluginsPanel(el);
-  if ($('pluginsMarket')) $('pluginsMarket').onclick = () => selectPanel('market');
+  if ($('pluginsMarket')) $('pluginsMarket').onclick = () => openPanel('market');
   markUpdates(el);
   el.onclick = async (e) => {
     const t = e.target.closest('[data-toggle]');
@@ -84,7 +80,18 @@ async function renderPluginsPanel(el) {
     if (u) { if (!(await confirmDialog(T.uninstallConfirm(u.dataset.uninstall), T.uninstall, T.uninstall)) || !(await confirmRestart())) return; await applyPluginResult(json(`/plugins/bundles/${encodeURIComponent(u.dataset.uninstall)}`, { method: 'DELETE' }), el); }
   };
 }
+function pluginsSection(el) {
+  el.innerHTML = `<p class="sectionIntro">${esc(T.pluginsTabIntro)}</p>`;
+  loadEntries().then((d) => {
+    if (!d || !el.isConnected) return;
+    el.insertAdjacentHTML('beforeend', `<div class="pluginSearch">${icon('search')}<input class="input" data-plugin-q placeholder="${esc(T.searchPlugins)}"></div><div data-plugin-list></div>`);
+    const draw = (q) => { el.querySelector('[data-plugin-list]').innerHTML = pluginSettingsMarkup(d, q); };
+    draw(''); el.querySelector('[data-plugin-q]').oninput = (e) => draw(e.target.value.trim().toLowerCase());
+  });
+  return () => {};
+}
 
 export function wire() {
   slotRegister('web-ui', { slot: 'main', key: 'plugins', label: T.pluginsTitle }, (el) => { renderPluginsPanel(el); return () => {}; });
+  slotRegister('web-ui', { slot: 'settings.sections', key: 'plugins', label: T.tabPlugins, icon: 'plug', order: 0 }, pluginsSection);
 }

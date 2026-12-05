@@ -1,41 +1,22 @@
+import { act } from './actions.js';
 import { api, json } from './api.js';
 import { copyText } from './clipboard.js';
-import { confirmDialog, promptDialog } from './dialogs.js';
+import { chooseDirectory, confirmDialog, promptDialog } from './dialogs.js';
 import { $, esc, icon, toast } from './dom.js';
-import { emitPlugin } from './events.js';
+import { on } from './events.js';
 import { T } from './i18n.js';
 import { frame, mobile } from './layout.js';
-import { renderModelChip, toggleModelMenu } from './models.js';
-import { showPlugins } from './plugins-page.js';
-import { chooseDirectory, renderSessionChips, useWorkspace } from './session-chips.js';
-import { showSettings } from './settings.js';
-import { slotGet, slotList } from './slots.js';
+import { panelUnpinned, setPanelPinned } from './pins.js';
+import { newSession, openPanel, openSession, refreshSessions, useWorkspace } from './session.js';
+import { onSlot, slotGet, slotList } from './slots.js';
 import { state } from './state.js';
 import { setTheme, storedTheme } from './theme.js';
 import { ago } from './time.js';
-import { newSession, openSession, renderMorePanels, selectPanel, setPanelPinned } from './views.js';
 
-export async function refreshHealth() {
-  try {
-    const h = await json('/health');
-    state.health = h; state.generation = h.generation; emitPlugin('health', h);
-    $('profileName').textContent = h.profile || 'PyxisHarness';
-    $('profileMeta').innerHTML = `<span class="dot" data-state="${h.restart_pending ? 'warn' : 'on'}"></span>`;
-    renderModelChip(); renderSessionChips();
-    return h;
-  } catch {
-    $('profileMeta').innerHTML = `<span class="dot" data-state="off"></span>`;
-    return null;
-  }
-}
 const sidebarView = (() => { try { return JSON.parse(localStorage.getItem('pyh-sidebar') || '{}'); } catch { return {}; } })();
 function saveSidebarView() { try { localStorage.setItem('pyh-sidebar', JSON.stringify(sidebarView)); } catch { /* no storage */ } }
 const folded = new Set(sidebarView.folded || []);
 let sessionQuery = '';
-export async function refreshSessions() {
-  try { [state.sessions, state.workspaces] = await Promise.all([json('/sessions'), json('/workspaces').catch(() => state.workspaces)]); } catch { return; }
-  renderSessions();
-}
 function sessionRowHtml(s) {
   return `
     <div class="sessionRow${s.id === state.current ? ' selected' : ''}" data-id="${esc(s.id)}" role="button" tabindex="0" title="${esc(s.title || T.untitled)}">
@@ -119,11 +100,18 @@ async function deleteSession(id) {
   if (state.current === id) newSession();
   refreshSessions();
 }
-export let moreMenu = null;
-export function closeMoreMenu() { if (moreMenu) { moreMenu.remove(); moreMenu = null; document.removeEventListener('mousedown', onMoreOutside, true); document.removeEventListener('keydown', onMoreKey, true); } }
+let moreMenu = null;
+function closeMoreMenu() { if (moreMenu) { moreMenu.remove(); moreMenu = null; document.removeEventListener('mousedown', onMoreOutside, true); document.removeEventListener('keydown', onMoreKey, true); } }
 function onMoreOutside(e) { if (moreMenu && !moreMenu.contains(e.target) && !$('moreButton').contains(e.target)) closeMoreMenu(); }
 function onMoreKey(e) { if (moreMenu && e.key === 'Escape') closeMoreMenu(); }
-export function closeDrawer() { delete frame.dataset.drawer; }
+function closeDrawer() { delete frame.dataset.drawer; }
+function renderPanelList() {
+  $('panelSlots').innerHTML = slotList('sidebar.panellist').filter((e) => !panelUnpinned(e.key)).map((e) => `<div class="panelItem"><button type="button" class="panelRow" data-panel="${esc(e.key)}" ${state.panel === e.key ? 'aria-current="page"' : ''}>${icon(e.icon || 'box')}<span>${esc(e.label || e.key)}</span></button><button type="button" class="iconButton rowPin" data-unpin="${esc(e.key)}" title="${esc(T.unpinPanel)}" aria-label="${esc(T.unpinPanel)}">${icon('pin-off')}</button></div>`).join('');
+}
+function renderMorePanels() {
+  const box = moreMenu?.querySelector('[data-panels]'); if (!box) return;
+  box.innerHTML = slotList('sidebar.panellist').filter((e) => panelUnpinned(e.key)).map((e) => `<div class="menuItem"><button type="button" class="menuRow" data-act="panel:${esc(e.key)}">${icon(e.icon || 'box', 'ico lead')}<span class="label">${esc(e.label || e.key)}</span></button><button type="button" class="iconButton rowPin" data-pin="${esc(e.key)}" data-menu-tip title="${esc(T.pinPanel)}" aria-label="${esc(T.pinPanel)}">${icon('pin')}</button></div>`).join('');
+}
 
 export function wire() {
   $('sessions').addEventListener('click', async (e) => {
@@ -145,13 +133,13 @@ export function wire() {
       e.stopPropagation();
       const root = wsMenu.dataset.wsMenu; const w = (state.workspaces?.recent || []).find((x) => x.root === root) || { root, name: root };
       openRowMenu(wsMenu, [{ id: 'rename', icon: 'pencil', label: T.renameWorkspace }, { id: 'delete', icon: 'trash', label: T.deleteWorkspace, danger: true }], async (pick) => {
-        if (pick === 'rename') { const name = await promptDialog(T.renameWorkspaceTitle, w.name, T.renameLabel); if (name === null) return; try { await json('/workspaces', { method: 'PUT', body: JSON.stringify({ path: root, name }) }); refreshSessions(); renderSessionChips(); } catch (err) { toast(err.message); } }
+        if (pick === 'rename') { const name = await promptDialog(T.renameWorkspaceTitle, w.name, T.renameLabel); if (name === null) return; try { await json('/workspaces', { method: 'PUT', body: JSON.stringify({ path: root, name }) }); refreshSessions(); } catch (err) { toast(err.message); } }
         if (pick === 'delete') {
           if (w.default) { toast(T.cannotDeleteDefault); return; }
           if (!(await confirmDialog(T.deleteWorkspaceText(w.name), T.deleteWorkspace, T.deleteWorkspace))) return;
           try { await api('/workspaces?path=' + encodeURIComponent(root), { method: 'DELETE' }); } catch (err) { toast(err.message); return; }
           if (state.sessionWorkspace === root) state.sessionWorkspace = null;
-          refreshSessions(); renderSessionChips();
+          refreshSessions();
         }
       });
       return;
@@ -188,19 +176,33 @@ export function wire() {
     renderMorePanels();
     moreMenu.onclick = (e) => {
       const pin = e.target.closest('[data-pin]'); if (pin) { setPanelPinned(pin.dataset.pin, true); return; }
-      const act = e.target.closest('[data-act]')?.dataset.act; if (!act) return;
+      const pick = e.target.closest('[data-act]')?.dataset.act; if (!pick) return;
       closeMoreMenu();
-      if (act.startsWith('panel:')) { selectPanel(act.slice(6)); closeDrawer(); }
-      if (act === 'settings') { showSettings('general'); closeDrawer(); }
-      if (act === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-      if (act.startsWith('slot:')) { const entry = slotGet('sidebar.more', act.slice(5)); if (entry?.onPick) entry.onPick(); else if (entry?.mount) selectPanel(entry.key); }
+      if (pick.startsWith('panel:')) { openPanel(pick.slice(6)); closeDrawer(); }
+      if (pick === 'settings') { act('openSettings', 'general'); closeDrawer(); }
+      if (pick === 'theme') setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      if (pick.startsWith('slot:')) { const entry = slotGet('sidebar.more', pick.slice(5)); if (entry?.onPick) entry.onPick(); else if (entry?.mount) openPanel(entry.key); }
     };
     $('moreButton').parentElement.appendChild(moreMenu);
     document.addEventListener('mousedown', onMoreOutside, true); document.addEventListener('keydown', onMoreKey, true);
   };
   $('scrim').onclick = () => closeDrawer();
   $('newSession').onclick = () => { newSession(); closeDrawer(); };
-  $('navPlugins').onclick = () => { showPlugins(); closeDrawer(); };
-  $('modelChip').onclick = () => toggleModelMenu();
-  $('modelChip').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleModelMenu(); } };
+  $('navPlugins').onclick = () => { openPanel('plugins'); closeDrawer(); };
+  $('panelSlots').onclick = (e) => {
+    const unpin = e.target.closest('[data-unpin]');
+    if (unpin) { const keyboard = unpin.matches(':focus-visible'); setPanelPinned(unpin.dataset.unpin, false); if (keyboard) $('moreButton').focus(); return; }
+    const b = e.target.closest('[data-panel]'); if (b) { openPanel(b.dataset.panel); closeDrawer(); }
+  };
+  onSlot('sidebar.panellist', renderPanelList);
+  on('health', (h) => { $('profileName').textContent = h.profile || 'PyxisHarness'; $('profileMeta').innerHTML = `<span class="dot" data-state="${h.restart_pending ? 'warn' : 'on'}"></span>`; });
+  on('offline', () => { $('profileMeta').innerHTML = `<span class="dot" data-state="off"></span>`; });
+  on('sessions', renderSessions);
+  on('entries', (d) => { $('pluginCount').textContent = d.entries.filter((e) => e.state === 'active').length; });
+  on('pins', () => { renderPanelList(); renderMorePanels(); });
+  on('view', () => {
+    if (state.panel === 'plugins') $('navPlugins').setAttribute('aria-current', 'page'); else $('navPlugins').removeAttribute('aria-current');
+    $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  });
+  on('dismiss', closeMoreMenu);
 }

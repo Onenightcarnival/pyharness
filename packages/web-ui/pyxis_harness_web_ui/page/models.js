@@ -1,21 +1,13 @@
+import { act } from './actions.js';
 import { json } from './api.js';
+import { currentSpec, loadDirectory, specLabel } from './directory.js';
 import { $, esc, icon, toast } from './dom.js';
+import { on } from './events.js';
 import { T } from './i18n.js';
-import { showSettings } from './settings.js';
+import { setSession } from './session.js';
 import { state } from './state.js';
 import { renderStats } from './stats.js';
-import { setSession } from './views.js';
 
-export async function loadDirectory() {
-  try { state.directory = await json('/models'); } catch { state.directory = null; }
-  renderModelChip();
-}
-export function currentSpec() { return state.sessionModel || state.directory?.default || state.health?.model || ''; }
-export function specLabel(spec) {
-  for (const g of state.directory?.groups || []) for (const m of g.models) if (m.spec === spec) return { name: m.name, group: g.title };
-  const [route, ...rest] = String(spec || '').split(':');
-  return { name: rest.join(':') || route, group: route };
-}
 export function renderModelChip() {
   const chip = $('modelChip'); const spec = currentSpec();
   if (!spec) { chip.innerHTML = `<span class="label">${esc(T.selectModel)}</span>${icon('chev-down', 'ico chev')}`; chip.title = ''; return; }
@@ -39,7 +31,7 @@ function onMenuKey(e) {
     const next = rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length]; if (next) { e.preventDefault(); next.focus(); }
   }
 }
-export async function toggleModelMenu() {
+async function toggleModelMenu() {
   if (menuEl) { closeModelMenu(); return; }
   if (!state.directory) await loadDirectory();
   const d = state.directory || { groups: [], default: null }; const spec = currentSpec();
@@ -48,7 +40,7 @@ export async function toggleModelMenu() {
   menuEl.innerHTML = (groups || `<div class="menuEmpty">${esc(T.noModels)}</div>`) + `<div class="menuFoot"><button type="button" class="menuRow" data-manage>${icon('gear', 'ico lead')}<span class="label">${esc(T.manageModels)}</span></button></div>`;
   $('composer').appendChild(menuEl);
   menuEl.onclick = async (e) => {
-    if (e.target.closest('[data-manage]')) { closeModelMenu(); showSettings('models'); return; }
+    if (e.target.closest('[data-manage]')) { closeModelMenu(); act('openSettings', 'models'); return; }
     const row = e.target.closest('[data-spec]'); if (!row) return;
     await selectModel(row.dataset.spec); closeModelMenu();
   };
@@ -62,4 +54,12 @@ async function selectModel(spec) {
     catch (err) { toast(err.message); return; }
   } else state.sessionModel = spec;
   renderModelChip(); toast(T.modelSelected(specLabel(spec).name));
+}
+
+export function wire() {
+  $('modelChip').onclick = () => toggleModelMenu();
+  $('modelChip').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleModelMenu(); } };
+  on('health', renderModelChip);
+  on('directory', renderModelChip);
+  on('dismiss', closeModelMenu);
 }

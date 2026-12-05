@@ -15,3 +15,4 @@ export function h(tag, attrs, ...children) {
   for (const c of children.flat(Infinity)) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
   return el;
 }
+export const menuRow = (pick, title, desc, checked, extra = '', lead = null) => `<button type="button" class="menuRow" role="menuitemradio" aria-checked="${checked}" data-pick="${esc(pick)}">${lead ? icon(lead, 'ico lead') : ''}${icon('check', 'ico check')}<span class="col"><span class="label">${esc(title)}</span>${desc ? `<span class="desc">${esc(desc)}</span>` : ''}</span>${extra}</button>`;

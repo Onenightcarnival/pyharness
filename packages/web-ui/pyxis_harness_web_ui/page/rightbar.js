@@ -1,12 +1,15 @@
-import { $, esc, icon, toast } from './dom.js';
+import { provide } from './actions.js';
+import { $, esc, icon, menuRow, toast } from './dom.js';
+import { on } from './events.js';
 import { T } from './i18n.js';
 import { frame, mobile } from './layout.js';
-import { currentWorkspace, rowHtml } from './session-chips.js';
+import { revealSpot } from './preview.js';
+import { currentWorkspace } from './session.js';
 import { mountEntry, onSlot, slotGet, slotList } from './slots.js';
 import { state } from './state.js';
 
-export const rightbar = (() => { try { return { open: false, width: 380, ...JSON.parse(localStorage.getItem('pyh-rightbar') || '{}') }; } catch { return { open: false, width: 380 }; } })();
-export function saveRightbar() { try { localStorage.setItem('pyh-rightbar', JSON.stringify({ open: rightbar.open, width: rightbar.width })); } catch { /* no storage */ } }
+const rightbar = (() => { try { return { open: false, width: 380, ...JSON.parse(localStorage.getItem('pyh-rightbar') || '{}') }; } catch { return { open: false, width: 380 }; } })();
+function saveRightbar() { try { localStorage.setItem('pyh-rightbar', JSON.stringify({ open: rightbar.open, width: rightbar.width })); } catch { /* no storage */ } }
 const rbLayouts = {};
 const rbStores = new Map();
 export let rbMounted = null;
@@ -20,7 +23,7 @@ export function rbLayout() {
   return rbLayouts[sid];
 }
 function rbSave() { const sid = state.current; if (!sid || !rbLayouts[sid]) return; try { localStorage.setItem(`pyh.rightbar.v1.${sid}`, JSON.stringify(rbLayouts[sid])); } catch { /* no storage */ } }
-export const rbType = (kind) => slotGet('rightbar.tabs', kind);
+const rbType = (kind) => slotGet('rightbar.tabs', kind);
 export const rbGuideEntries = () => slotList('rightbar.tabs').filter((t) => t.guide).sort((a, b) => (a.guide.order ?? 100) - (b.guide.order ?? 100));
 const rbDefaultKind = () => { const e = rbGuideEntries(); return e.length === 1 ? e[0].key : 'guide'; };
 const rbContentId = (type, params) => (type.multiple ? null : typeof type.contentId === 'function' ? type.contentId(params) : type.key);
@@ -28,7 +31,7 @@ function rbMakeTab(L, kind, params = {}) {
   const type = rbType(kind) || { key: kind };
   return { id: `t${++L.seq}`, kind, contentId: rbContentId(type, params), params, title: typeof type.title === 'function' ? type.title(params) : (type.label || kind) };
 }
-export function rbOpenTab(kind, opts = {}) {
+function rbOpenTab(kind, opts = {}) {
   const L = rbLayout(); if (!L) return null;
   const type = rbType(kind); if (!type) { toast(T.noTabType(kind)); return null; }
   const params = opts.params || {}; const contentId = rbContentId(type, params);
@@ -44,7 +47,7 @@ export function rbOpenTab(kind, opts = {}) {
 export const rbOpenFile = (path, params) => rbOpenTab('preview', { params: { ...(params || {}), path } });
 function rbForget(id) { if (rbMounted?.id === id) rbUnmount(); rbStores.delete(id); }
 export function rbUnmount() { if (!rbMounted) return; try { rbMounted.dispose(); } catch (err) { console.error(err); } rbMounted = null; $('rbBody').innerHTML = ''; rbMenuClose(); }
-export function rbCloseTab(id) {
+function rbCloseTab(id) {
   const L = rbLayout(); if (!L) return;
   const i = L.tabs.findIndex((t) => t.id === id); if (i < 0) return;
   if (L.tabs[i].kind === 'guide' && L.tabs.length === 1) return;
@@ -93,7 +96,7 @@ function rbMenuOutside(e) { if (rbMenuEl && !rbMenuEl.contains(e.target)) rbMenu
 export function rbMenu(anchor, items, onPick) {
   rbMenuClose();
   rbMenuEl = document.createElement('div'); rbMenuEl.className = 'menu rbMenu'; rbMenuEl.setAttribute('role', 'menu');
-  rbMenuEl.innerHTML = items.map(([id, label, checked]) => rowHtml(id, label, '', !!checked)).join('');
+  rbMenuEl.innerHTML = items.map(([id, label, checked]) => menuRow(id, label, '', !!checked)).join('');
   (anchor.closest('.fileHead') || anchor.parentElement).appendChild(rbMenuEl);
   rbMenuEl.onclick = (e) => { const r = e.target.closest('[data-pick]'); if (r) { rbMenuClose(); onPick(r.dataset.pick); } };
   document.addEventListener('mousedown', rbMenuOutside, true);
@@ -118,4 +121,13 @@ export function wire() {
   };
   onSlot('rightbar.tabs', renderRightbar);
   window.addEventListener('resize', () => { if (rightbar.open) renderRightbar(); });
+  on('session', renderRightbar);
+  on('view', () => { $('rbExpand').hidden = state.view !== 'chat' || !state.current || rightbar.open || !!state.session?.temporary; });
+  on('ready', renderRightbar);
+  provide({
+    openTab: rbOpenTab, openFile: rbOpenFile, closeTab: rbCloseTab, revealSpot,
+    hasFile: (path) => !!rbLayout()?.tabs.some((t) => t.kind === 'preview' && t.contentId === path),
+    rightbarOpen: () => rightbar.open,
+    toggleRightbar: () => { rightbar.open = !rightbar.open; saveRightbar(); renderRightbar(); },
+  });
 }

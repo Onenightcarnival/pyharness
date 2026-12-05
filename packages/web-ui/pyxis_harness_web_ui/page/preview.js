@@ -1,10 +1,11 @@
+import { act } from './actions.js';
 import { json } from './api.js';
 import { copyText } from './clipboard.js';
-import { addSelection, noteHandEdit } from './composer.js';
 import { confirmDialog } from './dialogs.js';
 import { esc, icon, toast } from './dom.js';
-import { emitPlugin, onPlugin } from './events.js';
-import { codeLang, fileIcon, fileKind, fitPathLabels, pathLabel } from './files.js';
+import { emit, on } from './events.js';
+import { fitPathLabels, pathLabel } from './files.js';
+import { codeLang, fileIcon, fileKind } from './filetype.js';
 import { highlightCode } from './highlight.js';
 import { T } from './i18n.js';
 import { markdown } from './markdown.js';
@@ -24,8 +25,8 @@ export function previewTab(el, props) {
   const exportsOf = () => slotList('file.exports').filter((e) => { try { return !e.match || !!e.match(name); } catch { return false; } });  // by order
   let extra = [];  // tools of the plugged renderer
   const unmount = () => { if (!mounted) return; try { mounted.dispose?.(); } catch (err) { console.error(err); } mounted = null; delete doc.dataset.frame; if (extra.length) { extra = []; drawTools(); } };
-  const point = (spot) => addSelection({ path, element: spot.element || '', lines: spot.lines || null, excerpt: String(spot.excerpt || '').slice(0, 8000), text: spot.text || '' });
-  const edited = (change) => noteHandEdit(path, change || null);
+  const point = (spot) => act('addSelection', { path, element: spot.element || '', lines: spot.lines || null, excerpt: String(spot.excerpt || '').slice(0, 8000), text: spot.text || '' });
+  const edited = (change) => act('noteHandEdit', path, change || null);
   const textual = () => !mounted && !st.renderer.startsWith('x:') && st.renderer !== 'image';
   const editable = () => textual() && data && !data.binary && !data.truncated;
   const q = `?path=${encodeURIComponent(path)}${root ? '&root=' + encodeURIComponent(root) : ''}`;
@@ -125,11 +126,11 @@ export function previewTab(el, props) {
   quote.onmousedown = (e) => e.preventDefault();  // the selection stays
   quote.onclick = () => { const range = selected(); if (range) point({ lines: linesOf(range), excerpt: range.toString() }); hide(); getSelection()?.removeAllRanges(); };
   drawTools(); load();
-  const offRun = onPlugin('run', (ev) => { if (ev.type === 'done' && !st.renderer.startsWith('x:') && !st.editing) load(); });  // a plugged renderer follows the run itself; an open editor keeps its text
+  const offRun = on('run', (ev) => { if (ev.type === 'done' && !st.renderer.startsWith('x:') && !st.editing) load(); });  // a plugged renderer follows the run itself; an open editor keeps its text
   const offExports = onSlot('file.exports', drawTools);
   return () => { alive = false; offRun(); offExports(); unmount(); document.removeEventListener('selectionchange', onSelection); };
 }
 // A spot to show in a file: set by a click on a selection's chip, taken by the renderer that shows the file.
 let revealRequest = null;
-export function revealSpot(path, element) { revealRequest = { path, element }; rbOpenFile(path); emitPlugin('reveal', { path, element }); }
+export function revealSpot(path, element) { revealRequest = { path, element }; rbOpenFile(path); emit('reveal', { path, element }); }
 function takeReveal(path) { if (revealRequest?.path !== path) return null; const element = revealRequest.element; revealRequest = null; return element; }

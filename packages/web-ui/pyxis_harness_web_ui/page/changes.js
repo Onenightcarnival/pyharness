@@ -1,8 +1,9 @@
+import { act } from './actions.js';
 import { json } from './api.js';
 import { esc, icon } from './dom.js';
-import { fileIcon } from './files.js';
+import { fileIcon } from './filetype.js';
 import { T } from './i18n.js';
-import { rbOpenTab } from './rightbar.js';
+import { slotRegister } from './slots.js';
 import { state } from './state.js';
 import { log } from './transcript.js';
 
@@ -15,11 +16,11 @@ export function addChangesCard(c) {
   el.onclick = (e) => {
     const more = e.target.closest('[data-more]');
     if (more) { const expanded = more.dataset.open === '1'; el.querySelectorAll('.changesRow').forEach((r, i) => { r.hidden = expanded && i >= 4; }); more.dataset.open = expanded ? '0' : '1'; more.textContent = expanded ? T.showAll(c.files.length) : T.collapseRows; return; }
-    const b = e.target.closest('[data-open]'); if (b) rbOpenTab('changes', { params: { run: c.run_id, index: Number(b.dataset.open) } });
+    const b = e.target.closest('[data-open]'); if (b) act('openTab', 'changes', { params: { run: c.run_id, index: Number(b.dataset.open) } });
   };
   log().appendChild(el); return el;
 }
-export function changesTab(el, props) {
+function changesTab(el, props) {
   const run = props.tab.params.run; const st = props.tab.store; st.view ||= 'split'; st.wrap ??= true;
   let index = Number(props.tab.params.index ?? st.index ?? 0); let alive = true; let data = null;
   const summary = (state.session?.changes || []).find((c) => c.run_id === run);
@@ -76,4 +77,8 @@ export function changesTab(el, props) {
   }
   load();
   return () => { alive = false; };
+}
+
+export function wire() {
+  slotRegister('web-ui', { slot: 'rightbar.tabs', key: 'changes', label: T.changesTab, icon: 'branch', contentId: (p) => p.run, title: (p) => T.turnChanges((state.session?.changes || []).find((c) => c.run_id === p.run)?.seq ?? '?') }, changesTab);
 }

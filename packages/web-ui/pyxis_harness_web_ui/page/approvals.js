@@ -2,10 +2,10 @@ import { api } from './api.js';
 import { updateComposer } from './composer.js';
 import { $, esc, icon } from './dom.js';
 import { T } from './i18n.js';
+import { openSession } from './session.js';
 import { state } from './state.js';
 import { consume } from './streaming.js';
 import { addLine, log, reviewNote, scrollToEnd } from './transcript.js';
-import { openSession } from './views.js';
 
 // Time limit of the pending tool approval: the strip counts down; past the deadline the page follows the server's rejection.
 const approvalClock = { timer: null, deadline: null, polls: 0 };

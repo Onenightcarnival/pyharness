@@ -3,7 +3,7 @@ import { commandList, runCommand } from './commands.js';
 import { autosize, input, updateComposer } from './composer.js';
 import { $, esc, icon } from './dom.js';
 import { T } from './i18n.js';
-import { isTemporary } from './session-chips.js';
+import { isTemporary } from './session.js';
 import { state } from './state.js';
 
 const cmenu = { el: null, mode: null, items: [], index: 0, token: null, timer: null, seq: 0 };

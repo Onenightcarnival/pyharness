@@ -1,10 +1,9 @@
 import { json } from './api.js';
 import { $, esc, icon, sleep, toast } from './dom.js';
 import { T } from './i18n.js';
-import { loadPluginCount } from './plugins-page.js';
-import { refreshHealth } from './sidebar.js';
+import { loadEntries } from './plugins.js';
+import { newSession, openPanel, openSession, refreshHealth } from './session.js';
 import { state } from './state.js';
-import { newSession, openSession, setView } from './views.js';
 
 export async function waitForRestart() {
   const before = state.generation; const notice = $('notice');
@@ -15,8 +14,8 @@ export async function waitForRestart() {
     if (h && h.generation !== before) {
       notice.innerHTML = `${icon('check')}<span>${esc(T.restarted(h.generation))}</span>`;
       setTimeout(() => { notice.hidden = true; }, 4000);
-      loadPluginCount();
-      if (state.current && state.session?.temporary) { const [view, panel] = [state.view, state.panel]; toast(T.temporaryGone); newSession(); if (view !== 'chat') setView(view, panel); return h; }  // it lived in the last process
+      loadEntries();
+      if (state.current && state.session?.temporary) { const [view, panel] = [state.view, state.panel]; toast(T.temporaryGone); newSession(); if (view === 'panel') openPanel(panel); return h; }  // it lived in the last process
       if (state.current) {
         for (let j = 0; j < 20; j++) {
           const s = await json('/sessions/' + state.current);

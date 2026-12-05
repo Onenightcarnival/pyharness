@@ -1,24 +1,24 @@
+import { act } from './actions.js';
 import { api, json } from './api.js';
 import { copyText, writeClipboard } from './clipboard.js';
 import { commandList, registerCommand } from './commands.js';
 import { confirmDialog, confirmRestart, promptDialog } from './dialogs.js';
+import { modelSelect } from './directory.js';
 import { esc, h, icon, toast } from './dom.js';
-import { onPlugin } from './events.js';
+import { emit, on } from './events.js';
 import { amountAttrs, fmtAmount, parseAmount } from './format.js';
 import { T, zh } from './i18n.js';
 import { markdown } from './markdown.js';
 import { waitForRestart } from './restart.js';
-import { rbCloseTab, rbLayout, rbOpenFile, rbOpenTab, renderRightbar, rightbar, saveRightbar } from './rightbar.js';
-import { modelSelect } from './settings.js';
+import { openPanel } from './session.js';
 import { slotList, slotRegister } from './slots.js';
 import { state } from './state.js';
-import { selectPanel } from './views.js';
 
 const moduleFactories = {};
 export const moduleStatus = {};
 let pendingModules = [];
 function pluginRequire(name) {
-  if (name === 'pyxis-harness') return { h, icon, esc, toast, json, api, markdown, copyText, writeClipboard, confirmDialog, confirmRestart, promptDialog, waitForRestart, openPanel: selectPanel, modelSelect, parseAmount, fmtAmount, amountAttrs, T, locale: zh ? 'zh' : 'en' };
+  if (name === 'pyxis-harness') return { h, icon, esc, toast, json, api, markdown, copyText, writeClipboard, confirmDialog, confirmRestart, promptDialog, waitForRestart, openPanel, modelSelect, parseAmount, fmtAmount, amountAttrs, T, locale: zh ? 'zh' : 'en' };
   throw new Error(`module ${name} is not available; only "pyxis-harness" can be required`);
 }
 async function hostCall(entry, method, args) {
@@ -34,10 +34,16 @@ function pluginContext(id) {
     slots: { register: (spec, mount) => keep(slotRegister(id, spec, mount)), list: slotList },
     commands: { register: (spec) => keep(registerCommand(id, spec)), list: () => commandList().map((c) => ({ name: c.name, description: c.description, owner: c.owner })) },
     api: json, host: { call: (method, args) => hostCall(id, method, args) },
-    rightbar: { openTab: (kind, opts) => rbOpenTab(kind, opts), openFile: (path, params) => rbOpenFile(path, params), close: (tabId) => rbCloseTab(tabId), isExpanded: () => rightbar.open, toggle: () => { rightbar.open = !rightbar.open; saveRightbar(); renderRightbar(); }, hasFile: (path) => !!rbLayout()?.tabs.some((t) => t.kind === 'preview' && t.contentId === path) },
-    on: (name, fn) => keep(onPlugin(name, fn)), effect: (fn) => keep(fn),
+    rightbar: { openTab: (kind, opts) => act('openTab', kind, opts), openFile: (path, params) => act('openFile', path, params), close: (tabId) => act('closeTab', tabId), isExpanded: () => act('rightbarOpen'), toggle: () => act('toggleRightbar'), hasFile: (path) => act('hasFile', path) },
+    on: (name, fn) => keep(on(name, fn)), effect: (fn) => keep(fn),
     session: () => state.session, dispose: () => { while (disposers.length) { try { disposers.pop()(); } catch (err) { console.error(err); } } },
   };
+}
+export async function loadEntries() {
+  let d;
+  try { d = await json('/plugins'); } catch { return null; }
+  emit('entries', d);
+  return d;
 }
 export function loadScript(url) {
   return new Promise((resolve, reject) => { const el = document.createElement('script'); el.src = url; el.onload = resolve; el.onerror = () => reject(new Error('script failed to load')); document.head.appendChild(el); });

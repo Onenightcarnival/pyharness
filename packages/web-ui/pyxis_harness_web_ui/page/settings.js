@@ -1,22 +1,21 @@
+import { provide } from './actions.js';
+import { loadAgentOptions, modeLabel, presetLabel } from './agent.js';
 import { json } from './api.js';
 import { $, esc, icon, toast } from './dom.js';
+import { emit, on } from './events.js';
 import { T, zh } from './i18n.js';
-import { closeModelMenu } from './models.js';
-import { loadPluginCount, pluginSettingsMarkup } from './plugins-page.js';
+import { panelUnpinned, setPanelPinned } from './pins.js';
 import { savePrefs, uiPrefs } from './prefs.js';
-import { closeChipMenu, loadAgentOptions, modeLabel, presetLabel, renderSessionChips } from './session-chips.js';
 import { loadModels } from './settings-models.js';
-import { closeMoreMenu } from './sidebar.js';
 import { mountEntry, onSlot, slotGet, slotList } from './slots.js';
 import { state } from './state.js';
 import { setTheme, storedTheme } from './theme.js';
-import { panelUnpinned, setPanelPinned } from './views.js';
 
 const settingsUi = { tab: 'general', open: false };
 function closeSettings() { settingsUi.open = false; $('settingsModal').hidden = true; document.removeEventListener('keydown', onSettingsKey, true); if (settingsUi.dispose) { settingsUi.dispose(); settingsUi.dispose = null; } }
 function onSettingsKey(e) { if (e.key === 'Escape' && !document.querySelector('.modal:not(#settingsModal)')) { e.preventDefault(); closeSettings(); } }
-export async function showSettings(tab) {
-  closeModelMenu(); closeChipMenu(); closeMoreMenu();
+async function showSettings(tab) {
+  emit('dismiss');
   settingsUi.tab = tab || settingsUi.tab;
   if (settingsUi.dispose) { settingsUi.dispose(); settingsUi.dispose = null; }
   if (!settingsUi.open) { settingsUi.open = true; $('settingsModal').hidden = false; document.addEventListener('keydown', onSettingsKey, true); }
@@ -27,7 +26,6 @@ export async function showSettings(tab) {
   else if (settingsUi.tab === 'general') { content.innerHTML = generalMarkup(); bindGeneral(); }
   else if (settingsUi.tab === 'appearance') { content.innerHTML = appearanceMarkup(); bindAppearance(); }
   else if (settingsUi.tab === 'presets') { content.innerHTML = presetsMarkup(); bindPresets(); }
-  else if (settingsUi.tab === 'plugins') { content.innerHTML = `<h3 class="sectionTitle">${esc(T.tabPlugins)}</h3><p class="sectionIntro">${esc(T.pluginsTabIntro)}</p>`; const d = await loadPluginCount(); if (d) { content.insertAdjacentHTML('beforeend', `<div class="pluginSearch">${icon('search')}<input class="input" data-plugin-q placeholder="${esc(T.searchPlugins)}"></div><div data-plugin-list></div>`); const draw = (q) => { content.querySelector('[data-plugin-list]').innerHTML = pluginSettingsMarkup(d, q); }; draw(''); content.querySelector('[data-plugin-q]').oninput = (e) => draw(e.target.value.trim().toLowerCase()); } }
   else { const entry = slotGet('settings.sections', settingsUi.tab); if (entry) { content.innerHTML = `<h3 class="sectionTitle">${esc(entry.label || entry.key)}</h3><div data-section></div>`; settingsUi.dispose = mountEntry(entry, content.querySelector('[data-section]'), {}); } }
 }
 function renderSettingsNav() {
@@ -47,14 +45,10 @@ function generalMarkup() {
     <div class="srow"><div class="main"><div class="title">${esc(T.maxParallel)}</div><div class="desc">${esc(T.maxParallelHint)}</div></div><div class="ctl"><span class="numField"><input class="input num" type="number" data-field="maxParallel" value="${a.max_parallel_tool_calls || 10}" min="1" max="64" step="1" style="width:72px"></span></div></div>
     <div data-general-blocks></div>`;
 }
-export function modelSelect(attr, current, emptyLabel) { // a model of the directory, or the empty choice
-  const groups = state.directory?.groups || []; const known = groups.some((g) => g.models.some((m) => m.spec === current));
-  return `<div class="selectWrap"><select class="select" ${attr} style="max-width:260px"><option value="">${esc(emptyLabel)}</option>${current && !known ? `<option value="${esc(current)}" selected>${esc(current)}</option>` : ''}${groups.map((g) => `<optgroup label="${esc(g.title)}">${g.models.map((m) => `<option value="${esc(m.spec)}" ${m.spec === current ? 'selected' : ''}>${esc(m.name || m.id)}</option>`).join('')}</optgroup>`).join('')}</select>${icon('chev-down', 'ico chev')}</div>`;
-}
 function bindGeneral() {
   const content = $('settingsContent');
   content.querySelector('[data-field="defaultMode"]').onchange = async (e) => {
-    try { const r = await json('/settings/agent', { method: 'PUT', body: JSON.stringify({ default_mode: e.target.value }) }); state.agent = { ...state.agent, ...r }; renderSessionChips(); toast(T.applied); content.innerHTML = generalMarkup(); bindGeneral(); } catch (err) { toast(err.message); }
+    try { const r = await json('/settings/agent', { method: 'PUT', body: JSON.stringify({ default_mode: e.target.value }) }); state.agent = { ...state.agent, ...r }; emit('agent'); toast(T.applied); content.innerHTML = generalMarkup(); bindGeneral(); } catch (err) { toast(err.message); }
   };
   content.querySelector('[data-field="approvalTimeout"]').onchange = async (e) => {
     try { const r = await json('/settings/agent', { method: 'PUT', body: JSON.stringify({ approval_timeout: +e.target.value || null }) }); state.agent = { ...state.agent, ...r }; toast(T.applied); } catch (err) { toast(err.message); }
@@ -90,7 +84,7 @@ function bindAppearance() {
   content.querySelectorAll('[data-pref]').forEach((sel) => { sel.onchange = () => { uiPrefs[sel.dataset.pref] = sel.value; savePrefs(); }; });
   renderSidebarSettings(content.querySelector('[data-sidebar-entries]'));
 }
-export function renderSidebarSettings(box) {
+function renderSidebarSettings(box) {
   if (!box) return;
   const entries = slotList('sidebar.panellist');
   if (!entries.length) { box.innerHTML = ''; return; }
@@ -108,7 +102,7 @@ function presetsMarkup() {
 function bindPresets() {
   $('settingsContent').querySelector('[data-field="presetCards"]').onclick = async (e) => {
     const c = e.target.closest('[data-preset]'); if (!c) return;
-    try { const r = await json('/settings/agent', { method: 'PUT', body: JSON.stringify({ default_preset: c.dataset.preset }) }); state.agent = { ...state.agent, ...r }; renderSessionChips(); toast(T.applied); $('settingsContent').innerHTML = presetsMarkup(); bindPresets(); } catch (err) { toast(err.message); }
+    try { const r = await json('/settings/agent', { method: 'PUT', body: JSON.stringify({ default_preset: c.dataset.preset }) }); state.agent = { ...state.agent, ...r }; emit('agent'); toast(T.applied); $('settingsContent').innerHTML = presetsMarkup(); bindPresets(); } catch (err) { toast(err.message); }
   };
 }
 
@@ -118,4 +112,6 @@ export function wire() {
   $('settingsNav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showSettings(b.dataset.tab); };
   onSlot('settings.sections', renderSettingsNav);
   onSlot('settings.general', () => { if (settingsUi.open && settingsUi.tab === 'general') mountGeneralBlocks(); });
+  on('pins', () => renderSidebarSettings($('settingsContent')?.querySelector('[data-sidebar-entries]')));
+  provide({ openSettings: showSettings });
 }

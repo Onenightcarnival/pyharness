@@ -1,20 +1,16 @@
+import { provide } from './actions.js';
 import { api, json } from './api.js';
 import { runCommand } from './commands.js';
 import { cmenuClose } from './composer-menu.js';
+import { currentSpec, specLabel } from './directory.js';
 import { $, esc, icon, toast } from './dom.js';
-import { emitPlugin, onPlugin } from './events.js';
+import { on } from './events.js';
 import { T } from './i18n.js';
-import { currentSpec, specLabel } from './models.js';
-import { renderRightbar } from './rightbar.js';
-import { renderSessionChips } from './session-chips.js';
-import { refreshSessions } from './sidebar.js';
+import { enterSession } from './session.js';
+import { mountEntry, onSlot, slotList } from './slots.js';
 import { state } from './state.js';
-import { renderStats } from './stats.js';
 import { consume } from './streaming.js';
-import { setConvView } from './trajectory.js';
-import { addLine, addUser, log, scrollToEnd } from './transcript.js';
-import { resetTurn } from './turns.js';
-import { renderDock, setPhase, setSession } from './views.js';
+import { addLine, addUser, scrollToEnd } from './transcript.js';
 
 export const input = $('input');
 const MAX_IMAGES = 8, MAX_IMAGE_BYTES = 8 * 1024 * 1024, MAX_IMAGE_SIDE = 2048;
@@ -36,7 +32,7 @@ export function selectionLabel(s) {
 function renderSelections() {
   $('selStrip').innerHTML = handEdits.map((e) => `<span class="refChip" title="${esc(e.changes.map((c) => `${c.old.trim()} → ${c.new.trim()}`).join('\n').slice(0, 600))}">${icon('pencil')}<span>${esc(`${e.path.split('/').pop()} · ${T.edit.changed(e.changes.length)}`)}</span></span>`).join('') + selections.map((s, i) => `<span class="refChip" title="${esc((s.text || s.excerpt || '').slice(0, 300))}">${icon('pick')}<span>${esc(selectionLabel(s))}</span><button type="button" data-remove="${i}" title="${esc(T.point.remove)}" aria-label="${esc(T.point.remove)}">${icon('x')}</button></span>`).join('');
 }
-export function addSelection(s) {
+function addSelection(s) {
   if (selections.some((o) => o.path === s.path && (o.element || '') === (s.element || '') && o.excerpt === s.excerpt)) { input.focus(); return; }
   if (selections.length >= MAX_SELECTIONS) { toast(T.point.tooMany(MAX_SELECTIONS)); return; }
   selections.push(s); renderSelections(); input.focus();
@@ -46,7 +42,7 @@ let handEdits = [];
 const handEditsKey = () => `pyh.handedits.v1.${selectionsOf || ''}`;
 function saveHandEdits() { try { if (handEdits.length) localStorage.setItem(handEditsKey(), JSON.stringify(handEdits)); else localStorage.removeItem(handEditsKey()); } catch { /* kept for this page only */ } }
 function loadHandEdits() { try { const kept = JSON.parse(localStorage.getItem(handEditsKey()) || '[]'); handEdits = Array.isArray(kept) ? kept : []; } catch { handEdits = []; } }
-export function noteHandEdit(path, change) {
+function noteHandEdit(path, change) {
   let edit = handEdits.find((e) => e.path === path);
   if (!edit) { if (handEdits.length >= 20) return; edit = { path, changes: [] }; handEdits.push(edit); }
   if (change && edit.changes.length < 50) edit.changes.push({ old: String(change.old || '').slice(0, 2000), new: String(change.new || '').slice(0, 2000) });
@@ -106,11 +102,17 @@ async function continueRun() {
   try { await consume(await api(`/sessions/${id}/retry`, { method: 'POST' })); }
   catch (err) { addLine(err.status === 409 ? T.notContinuable : err.message, 'error'); state.failure = null; state.streaming = false; updateComposer(); }
 }
+let dockDisposers = [];
+export function renderDock() {
+  for (const d of dockDisposers) d(); dockDisposers = [];
+  const dock = $('composerDock'); dock.innerHTML = '';
+  for (const e of slotList('conversation.composer.dock')) { const host = document.createElement('span'); dock.appendChild(host); dockDisposers.push(mountEntry(e, host, { session: state.session })); }
+}
 
 export function wire() {
   $('attachStrip').onclick = (e) => { const b = e.target.closest('[data-remove]'); if (b) { attachments.splice(+b.dataset.remove, 1); renderAttachments(); input.focus(); } };
   $('selStrip').onclick = (e) => { const b = e.target.closest('[data-remove]'); if (b) { selections.splice(+b.dataset.remove, 1); renderSelections(); input.focus(); } };
-  onPlugin('session', (s) => { const id = s?.id || null; if (id !== selectionsOf) { selectionsOf = id; selections.length = 0; loadHandEdits(); renderSelections(); } });
+  on('session', (s) => { const id = s?.id || null; if (id !== selectionsOf) { selectionsOf = id; selections.length = 0; loadHandEdits(); renderSelections(); } });
   $('attachButton').onclick = () => $('fileInput').click();
   $('fileInput').onchange = async (e) => { await addImageFiles([...e.target.files]); e.target.value = ''; input.focus(); };
   input.addEventListener('paste', (e) => {
@@ -135,9 +137,7 @@ export function wire() {
     if (!state.current) {
       let s;
       try { s = await json('/sessions', { method: 'POST', body: JSON.stringify({ title: (text || attachments[0].name).slice(0, 60), model: state.sessionModel, workspace: state.sessionWorkspace, mode: state.sessionMode, preset: state.sessionPreset, temporary: !!state.sessionTemporary }) }); } catch (err) { toast(err.message); return; }
-      state.current = s.id; setSession(s); log().innerHTML = ''; resetTurn(); renderSessionChips();
-      $('crumb').textContent = s.title || T.untitled;
-      setPhase('active'); setConvView('chat'); renderDock(); renderRightbar(); renderStats(); emitPlugin('session', s); refreshSessions();
+      enterSession(s);
     }
     input.value = ''; autosize(); attachments.length = 0; renderAttachments(); selections.length = 0;
     cmenuClose();
@@ -148,4 +148,7 @@ export function wire() {
     try { await consume(await api(`/sessions/${state.current}/messages`, { method: 'POST', body: JSON.stringify({ content: text, images, selections: pointed, edits: edited }) })); }
     catch (err) { addLine(err.status === 409 ? T.busy : err.message, 'error'); state.streaming = false; updateComposer(); }
   });
+  onSlot('conversation.composer.dock', renderDock);
+  on('ready', renderDock);
+  provide({ addSelection, noteHandEdit });
 }
