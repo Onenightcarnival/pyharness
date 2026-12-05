@@ -73,8 +73,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `base/` | `state.js`、`events.js`、`actions.js`、`seats.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act`；席位 `occupy`、`seatAt`、`seatList` |
 | `base/` | `session.js` | 健康状态、会话列表、当前会话、视图：`refreshHealth`、`refreshSessions`、`newSession`、`openSession`、`enterSession`、`openPanel`、`useWorkspace` |
 | `base/` | `agent.js`、`directory.js`、`pins.js`、`prefs.js` | agent 的选项；模型目录；侧栏固定的入口；显示偏好 |
-| `base/` | `slots.js`、`plugins.js`、`commands.js` | 插槽；插件的条目清单与客户端模块；斜杠命令的登记表 |
-| `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本与 `localize`；元素与标记的工具；`/api` 请求；主题；`#frame` 上的布局状态 |
+| `base/` | `slots.js`、`plugins.js`、`commands.js` | 插槽（`showSlot`：把一个列表插槽的条目一直显示在给定位置）；插件的条目清单与客户端模块；斜杠命令的登记表 |
+| `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本与 `localize`；元素与标记的工具；`/api` 请求；主题；`mobile()` |
 | `base/` | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
 | `base/` | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
 | `sidebar/` | `sidebar.js`、`markup.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
@@ -121,6 +121,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 动作 | 实现方 | 内容 |
 |---|---|---|
+| `showSidebar()`、`hideSidebar()`、`collapseSidebar()` | `frame/` | 让侧栏可见（窄屏：抽屉；宽屏：展开）；收起抽屉；折叠成窄条 |
+| `dockRightbar({shown, width, resizing?})` | `frame/` | 右侧栏是否占一列、列宽（px）、是否正在拖动改宽 |
 | `openSettings(tab)` | `settings/` | 打开设置对话框的一个标签 |
 | `openTab(kind, opts)` | `rightbar/` | 打开一个标签；返回标签 id，没有当前会话时 `null` |
 | `openFile(path, params)` | `rightbar/` | 在预览标签中打开文件 |
@@ -145,13 +147,13 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 项 | 契约 |
 |---|---|
-| 占用 | `occupy(owner, {seat, label?}, mount)`；`mount(el)` 在席位的元素里建自己的界面 |
+| 占用 | `occupy(owner, {seat, label?}, mount)`；`mount(el)` 在席位的元素里建自己的界面，并按当前的 `state` 画一遍：挂载可能晚于数据的读取 |
 | 安放 | `seatAt(name, el)`：席位在此元素上；被选中的模块已登记则立即挂载，否则等它登记 |
 | 选择 | 每个席位一个模块：`window.__PYH_BOOT__.seats[席位]` 的条目 id，没有则内置（`web-ui`） |
 | 设置 | 「外观」中的「界面区域」：有多个模块可选的席位各一个下拉框；保存后页面重新加载 |
 | 回退 | 被选中的模块挂载时抛出异常，或到 `ready` 仍未登记：席位由内置模块显示 |
 | `?seats=default` | 本次访问全部席位用内置模块 |
-| 占用 `frame` 的模块 | 自己安放 `sidebar`、`conversation`、`rightbar`，并显示 `topbar` 插槽与 `main` 插槽 |
+| 占用 `frame` 的模块 | 给 `#frame` 自己的类名；先实现四个布局动作，再安放 `sidebar`、`conversation`、`rightbar`；显示 `topbar` 插槽（`showSlot`）与 `main` 插槽；显示标题 |
 | 模块可用的基础 | 页面里 `import("pyxis-harness/<模块>.js")`：`base/` 的模块，如 `state.js`、`events.js`、`actions.js`、`session.js`、`slots.js` |
 
 | 顶栏插槽 `topbar` 的条目 | 登记者 | 位置 `place` |
@@ -161,7 +163,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `rightbar.expand` | `rightbar/` | `trail`：行尾 |
 | `conversation.views` | `conversation/` | `below`：标题行之下 |
 
-示例：[`examples/pyxis-harness-plain-sidebar`](../../examples/pyxis-harness-plain-sidebar)。
+示例：[`examples/pyxis-harness-plain-sidebar`](../../examples/pyxis-harness-plain-sidebar)（侧栏）、[`examples/pyxis-harness-drawer-layout`](../../examples/pyxis-harness-drawer-layout)（整体布局）。
 
 ## 宿主窗口
 

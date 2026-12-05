@@ -1,9 +1,9 @@
 import * as tabs from './tabs.js';
-import { provide } from '../base/actions.js';
+import { act, provide } from '../base/actions.js';
 import { $, esc, icon, menuRow, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
 import { T, localize } from '../base/i18n.js';
-import { frame, mobile } from '../base/layout.js';
+import { mobile } from '../base/layout.js';
 import { currentWorkspace } from '../base/session.js';
 import { mountEntry, onSlot, slotGet, slotList, slotRegister } from '../base/slots.js';
 import { state } from '../base/state.js';
@@ -73,8 +73,7 @@ export function renderRightbar() {
   if (show && !L.tabs.length) { const t = rbMakeTab(L, rbDefaultKind()); L.tabs.push(t); L.active = t.id; rbSave(); }
   const full = show && (L.fullscreen || mobile());
   bar.hidden = !show; bar.toggleAttribute('data-fullscreen', full);
-  frame.toggleAttribute('data-rightbar', show && !mobile());
-  frame.style.setProperty('--rb-width', `${Math.max(280, Math.min(rightbar.width, Math.floor(window.innerWidth * 0.7)))}px`);
+  act('dockRightbar', { shown: show && !mobile(), width: Math.max(280, Math.min(rightbar.width, Math.floor(window.innerWidth * 0.7))) });
   $('rbExpand').hidden = !L || state.view !== 'chat' || show;
   if (!show) return;
   if (!L.tabs.some((t) => t.id === L.active)) L.active = L.tabs[0].id;
@@ -114,14 +113,14 @@ export function wire() {
   $('rbTabs').onkeydown = (e) => { const chip = e.target.closest('[data-tab]'); if (!chip) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); rbCloseTab(chip.dataset.tab); } };
   slotRegister('web-ui', { slot: 'topbar', key: 'rightbar.expand', place: 'trail' }, (host) => {
     host.innerHTML = `<button class="iconButton" id="rbExpand" data-i18n-title="rightbarOpen" hidden><svg class="ico" style="transform:scaleX(-1)"><use href="#i-panel"/></svg></button>`; localize(host);
-    host.firstChild.onclick = () => { rightbar.open = true; saveRightbar(); if (!mobile()) delete frame.dataset.collapsed; renderRightbar(); };
+    host.firstChild.onclick = () => { rightbar.open = true; saveRightbar(); if (!mobile()) act('showSidebar'); renderRightbar(); };
   });
   $('rbCollapse').onclick = () => { rightbar.open = false; saveRightbar(); renderRightbar(); };
   $('rbFull').onclick = () => { const L = rbLayout(); if (L) { L.fullscreen = !L.fullscreen; rbSave(); renderRightbar(); } };
   $('rbHandle').onmousedown = (e) => {
-    e.preventDefault(); frame.dataset.resizing = '';
-    const move = (ev) => { rightbar.width = Math.max(280, Math.min(window.innerWidth - ev.clientX, Math.floor(window.innerWidth * 0.7))); frame.style.setProperty('--rb-width', `${rightbar.width}px`); };
-    const up = () => { delete frame.dataset.resizing; saveRightbar(); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
+    e.preventDefault();
+    const move = (ev) => { rightbar.width = Math.max(280, Math.min(window.innerWidth - ev.clientX, Math.floor(window.innerWidth * 0.7))); act('dockRightbar', { shown: true, width: rightbar.width, resizing: true }); };
+    const up = () => { act('dockRightbar', { shown: true, width: rightbar.width, resizing: false }); saveRightbar(); document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); };
     document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
   };
   onSlot('rightbar.tabs', renderRightbar);
@@ -140,4 +139,5 @@ export function wire() {
 export function mount(el) {
   el.innerHTML = rightbarMarkup; localize(el);
   wire(); tabs.wire();
+  renderRightbar();
 }

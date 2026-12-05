@@ -27,6 +27,13 @@ REPLY = "Reply with the single word: pong"
 WRITE = "Create the file smoke.md in the workspace with the single line `# smoke ok`. Do not ask anything."
 SHELL = "Run the shell command `echo smoke-ok` and tell me what it printed. Do not ask anything."
 FILE = "smoke.md"
+BUILT_IN = "web-ui"  # the entry whose regions the page shows unless another is chosen
+ROOTS = {
+    "frame": "center",
+    "sidebar": "sidebar",
+    "conversation": "chatView",
+    "rightbar": "rightbar",
+}  # seat -> an element of its built-in region
 MODE = "workspace-write"  # the permission mode whose gated tools ask the user
 
 SEND = """
@@ -305,46 +312,42 @@ async def actions(page: Page) -> str:
 
 
 async def seats(page: Page) -> str:
-    select = '#settingsContent select[data-seat="sidebar"]'
-    other = f"[...document.querySelector('{select}').options].map((o) => o.value).find((v) => v !== 'web-ui')"
+    choices = "#settingsContent select[data-seat]"
+    offered = (
+        f"[...document.querySelectorAll('{choices}')].map((s) => [s.dataset.seat, [...s.options].map((o) => o.value)])"
+    )
+    change = "(s, v) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event('change')); }"
 
-    async def choose(value: str) -> None:
+    async def appearance() -> None:
         await page.call(COMMAND, "/settings")
         await page.wait("!document.getElementById('settingsModal').hidden", VIEW, "Settings")
         await page.click('#settingsNav [data-tab="appearance"]')
-        await page.wait(f"!!document.querySelector('{select}')", VIEW, "the choice of a left sidebar")
-        change = (
-            "(s, v) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event('change')); }"
-        )
-        await page.call(change, select, value)
         await asyncio.sleep(SETTLE)
+
+    async def choose(seat: str, owner: str) -> None:
+        await appearance()
+        await page.call(change, f'{choices}[data-seat="{seat}"]', owner)
+        await asyncio.sleep(SETTLE)
+        loaded = "document.readyState === 'complete' && !!document.getElementById('send')"
         await page.wait(
-            "document.readyState === 'complete' && !!document.getElementById('send')", READY, "the reloaded page"
+            f"{loaded} && !!document.querySelector('.sessionRow, #frame button')", READY, "the reloaded page"
         )
 
-    await page.call(COMMAND, "/settings")
-    await page.click('#settingsNav [data-tab="appearance"]')
-    await asyncio.sleep(SETTLE)
-    if not await page.run(f"!!document.querySelector('{select}')"):
-        await page.click("#settingsClose")
-        return "no plugin offers another left sidebar"
-    owner = await page.run(other)
+    await appearance()
+    others = [(seat, owner) for seat, owners in await page.run(offered) for owner in owners if owner != BUILT_IN]
     await page.click("#settingsClose")
-    await choose(owner)
-    gone = "!document.getElementById('sidebar') && document.getElementById('sidebarSeat').children.length > 0"
-    await page.wait(gone, READY, f"the left sidebar of {owner}")
-    rows = await page.run("document.querySelectorAll('#sidebarSeat button').length")
-    await page.click("#sidebarSeat button")
-    await page.wait(
-        "document.getElementById('chatView').dataset.phase === 'hero'", VIEW, "a new session from that sidebar"
-    )
-    await choose("web-ui")
-    await page.wait(
-        "!!document.getElementById('sidebar') && !!document.querySelector('#panelSlots [data-panel]')",
-        READY,
-        "the built-in left sidebar",
-    )
-    return f"{owner} took the left sidebar ({rows} buttons) and gave it back"
+    for seat, owner in others:
+        root = f"document.getElementById('{ROOTS[seat]}')"
+        await choose(seat, owner)
+        await page.wait(f"!{root}", READY, f"{owner} in the seat {seat}")
+        if seat == "frame":
+            await page.click(f'.sessionRow[data-id="{page.session}"]')
+            await page.wait(
+                "document.querySelectorAll('#log .aiBlock').length >= 3", VIEW, "the session in that layout"
+            )
+        await choose(seat, BUILT_IN)
+        await page.wait(f"!!{root}", READY, f"the built-in {seat}")
+    return ", ".join(f"{owner} took {seat} and gave it back" for seat, owner in others) or "no plugin offers a region"
 
 
 async def quiet(page: Page) -> str:
@@ -393,7 +396,7 @@ async def main(url: str) -> None:
     | `pins`       | a switch in Settings unpins a sidebar panel and pins it back              |
     | `menus`      | the model menu opens Settings; opening Settings closes a menu; `/new`    |
     | `actions`    | a module imported by a page script reaches the right sidebar's actions   |
-    | `seats`      | a plugin's left sidebar, when one is offered, replaces the built-in and back |
+    | `seats`      | each region a plugin offers takes its seat and gives it back              |
     | `console`    | the page logged no error and raised nothing; the session is deleted      |
     """
     executable = find_browser()

@@ -26,3 +26,18 @@ export function mountEntry(entry, container, props) {
   try { const d = entry.mount(container, props || {}); return typeof d === 'function' ? d : () => {}; }
   catch (err) { console.error(err); container.innerHTML = `<div class="pluginFail"><div class="result" data-tone="error">${icon('x-circle')}<span>${esc(entry.owner + ': ' + err.message)}</span></div></div>`; return () => {}; }
 }
+export function showSlot(name, spot, props) {
+  const placed = new Map();
+  const render = () => {
+    const entries = slotList(name);
+    for (const [key, item] of placed) if (!entries.some((e) => e.key === key)) { item.dispose(); item.host.remove(); placed.delete(key); }
+    for (const e of entries) {
+      const item = placed.get(e.key);
+      if (item) { spot(e).appendChild(item.host); continue; }
+      const host = document.createElement('span'); host.className = 'seat'; spot(e).appendChild(host);
+      placed.set(e.key, { host, dispose: mountEntry(e, host, props) });
+    }
+  };
+  render();
+  return onSlot(name, render);
+}

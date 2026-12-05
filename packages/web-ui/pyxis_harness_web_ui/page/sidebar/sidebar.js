@@ -5,7 +5,6 @@ import { chooseDirectory, confirmDialog, promptDialog } from '../base/dialogs.js
 import { $, esc, icon, toast } from '../base/dom.js';
 import { emit, on } from '../base/events.js';
 import { T, localize } from '../base/i18n.js';
-import { frame, mobile } from '../base/layout.js';
 import { panelUnpinned, setPanelPinned } from '../base/pins.js';
 import { newSession, openPanel, openSession, refreshSessions, setSession, useWorkspace } from '../base/session.js';
 import { onSlot, slotGet, slotList, slotRegister } from '../base/slots.js';
@@ -105,13 +104,20 @@ let moreMenu = null;
 function closeMoreMenu() { if (moreMenu) { moreMenu.remove(); moreMenu = null; document.removeEventListener('mousedown', onMoreOutside, true); document.removeEventListener('keydown', onMoreKey, true); } }
 function onMoreOutside(e) { if (moreMenu && !moreMenu.contains(e.target) && !$('moreButton').contains(e.target)) closeMoreMenu(); }
 function onMoreKey(e) { if (moreMenu && e.key === 'Escape') closeMoreMenu(); }
-function closeDrawer() { delete frame.dataset.drawer; }
+function closeDrawer() { act('hideSidebar'); }
 function renderPanelList() {
   $('panelSlots').innerHTML = slotList('sidebar.panellist').filter((e) => !panelUnpinned(e.key)).map((e) => `<div class="panelItem"><button type="button" class="panelRow" data-panel="${esc(e.key)}" ${state.panel === e.key ? 'aria-current="page"' : ''}>${icon(e.icon || 'box')}<span>${esc(e.label || e.key)}</span></button><button type="button" class="iconButton rowPin" data-unpin="${esc(e.key)}" title="${esc(T.unpinPanel)}" aria-label="${esc(T.unpinPanel)}">${icon('pin-off')}</button></div>`).join('');
 }
 function renderMorePanels() {
   const box = moreMenu?.querySelector('[data-panels]'); if (!box) return;
   box.innerHTML = slotList('sidebar.panellist').filter((e) => panelUnpinned(e.key)).map((e) => `<div class="menuItem"><button type="button" class="menuRow" data-act="panel:${esc(e.key)}">${icon(e.icon || 'box', 'ico lead')}<span class="label">${esc(e.label || e.key)}</span></button><button type="button" class="iconButton rowPin" data-pin="${esc(e.key)}" data-menu-tip title="${esc(T.pinPanel)}" aria-label="${esc(T.pinPanel)}">${icon('pin')}</button></div>`).join('');
+}
+
+function showHealth(h) { $('profileName').textContent = h.profile || 'PyxisHarness'; $('profileMeta').innerHTML = `<span class="dot" data-state="${h.restart_pending ? 'warn' : 'on'}"></span>`; }
+function showEntries(d) { $('pluginCount').textContent = d.entries.filter((e) => e.state === 'active').length; }
+function showCurrent() {
+  if (state.panel === 'plugins') $('navPlugins').setAttribute('aria-current', 'page'); else $('navPlugins').removeAttribute('aria-current');
+  $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
 }
 
 export function wire() {
@@ -161,11 +167,11 @@ export function wire() {
     openRowMenu($('viewOptions'), `<div class="menuGroup">${esc(T.groupBy)}</div>${row('group:workspace', T.groupWorkspace, group === 'workspace', 'folder')}${row('group:none', T.groupNone, group === 'none', 'list')}<div class="menuGroup">${esc(T.orderBy)}</div>${row('order:updated', T.orderUpdated, order === 'updated', 'refresh')}${row('order:created', T.orderCreated, order === 'created', 'plus-circle')}`, (pick) => { const [k, v] = pick.split(':'); sidebarView[k] = v; saveSidebarView(); renderSessions(); });
   };
   $('sessions').addEventListener('keydown', (e) => { const row = e.target.closest('.sessionRow'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(row.dataset.id); } });
-  $('collapse').onclick = (e) => { e.stopPropagation(); frame.dataset.collapsed = ''; };
-  $('logoRow').onclick = () => { if (frame.dataset.collapsed !== undefined) delete frame.dataset.collapsed; };
+  $('collapse').onclick = (e) => { e.stopPropagation(); act('collapseSidebar'); };
+  $('logoRow').onclick = () => act('showSidebar');
   slotRegister('web-ui', { slot: 'topbar', key: 'sidebar.expand', place: 'lead', order: 0 }, (host) => {
     host.innerHTML = `<button class="iconButton openSidebar" id="expand" data-i18n-title="expand"><svg class="ico"><use href="#i-panel"/></svg></button>`; localize(host);
-    host.firstChild.onclick = () => { if (mobile()) frame.dataset.drawer = ''; else delete frame.dataset.collapsed; };
+    host.firstChild.onclick = () => act('showSidebar');
   });
   $('addWorkspace').onclick = async () => { const chosen = await chooseDirectory(state.health?.workspace?.path || null); if (chosen) { await useWorkspace(chosen); newSession(); closeDrawer(); } };
   $('moreButton').onclick = () => {
@@ -198,19 +204,19 @@ export function wire() {
     const b = e.target.closest('[data-panel]'); if (b) { openPanel(b.dataset.panel); closeDrawer(); }
   };
   onSlot('sidebar.panellist', renderPanelList);
-  on('health', (h) => { $('profileName').textContent = h.profile || 'PyxisHarness'; $('profileMeta').innerHTML = `<span class="dot" data-state="${h.restart_pending ? 'warn' : 'on'}"></span>`; });
+  on('health', showHealth);
   on('offline', () => { $('profileMeta').innerHTML = `<span class="dot" data-state="off"></span>`; });
   on('sessions', renderSessions);
-  on('entries', (d) => { $('pluginCount').textContent = d.entries.filter((e) => e.state === 'active').length; });
+  on('entries', showEntries);
   on('pins', () => { renderPanelList(); renderMorePanels(); });
-  on('view', () => {
-    if (state.panel === 'plugins') $('navPlugins').setAttribute('aria-current', 'page'); else $('navPlugins').removeAttribute('aria-current');
-    $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  });
+  on('view', showCurrent);
   on('dismiss', closeMoreMenu);
 }
 
 export function mount(el) {
   el.innerHTML = sidebarMarkup; localize(el);
   wire();
+  if (state.health) showHealth(state.health);
+  if (state.entries) showEntries(state.entries);
+  renderSessions(); renderPanelList(); showCurrent();
 }

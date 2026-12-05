@@ -56,12 +56,12 @@ function showRestart({ phase, generation }) {
 
 export function wire() {
   slotRegister('web-ui', { slot: 'topbar', key: 'conversation.tags', place: 'title' }, (host) => { host.innerHTML = `<span class="crumbTags" id="crumbTags"></span>`; });
-  setPhase('hero'); updateComposer();
   on('session', showSession);
   on('view', followView);
   on('prefs', renderStats);
   on('ready', () => $('input').focus());
   on('restart', showRestart);
+  showSession(state.session); followView();
 }
 const WIRED = [transcript, composer, slash, composerMenu, models, sessionChips, trajectory, changes];
 export function mount(el) {

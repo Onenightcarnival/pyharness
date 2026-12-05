@@ -76,10 +76,11 @@ user picks the module per seat in Settings → Appearance → Interface regions,
 
 | item | contract |
 |---|---|
-| `mount(el)` | build the region inside `el`; it is called once, when the seat is shown |
+| `mount(el)` | build the region inside `el` and draw the current `state`; it is called once, when the seat is shown |
 | state | read `state` at mount, then follow the events: the page may have loaded its data before the module registered |
 | other regions | never touch their elements: use events, actions and slots |
 | a failing `mount` | the built-in region takes the seat and a toast names the plugin |
+| the `frame` seat | give `el` a class of its own; `provide({showSidebar, hideSidebar, collapseSidebar, dockRightbar({shown, width})})` from `actions.js`, then `seatAt("sidebar" \| "conversation" \| "rightbar", element)` from `seats.js`; show the `topbar` slot with `showSlot("topbar", (entry) => spot, {})` and the `main` slot's panel on the `view` event; show the title |
 | `?seats=default` | on the page's address: every built-in region for that visit |
 
 The page's base modules are importable inside `apply(ctx)` (make it `async`):

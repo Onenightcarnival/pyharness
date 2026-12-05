@@ -44,7 +44,7 @@ function pluginContext(id) {
 export async function loadEntries() {
   let d;
   try { d = await json('/plugins'); } catch { return null; }
-  emit('entries', d);
+  state.entries = d; emit('entries', d);
   return d;
 }
 export function loadScript(url) {
