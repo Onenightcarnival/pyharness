@@ -49,6 +49,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `scripts/` | 维护脚本 |
 | `desktop/` | 桌面壳（Electron）与安装包的构建；设计见 `desktop/AGENTS.md`；不属于 workspace |
 | `examples/pyxis-harness-audit` | 第三方 bundle 示例；不属于 workspace |
+| `examples/pyxis-harness-plain-sidebar` | 第三方 bundle 示例：占用页面的侧栏席位；不属于 workspace |
 | `examples/patches` | patch 示例：Postgres、shell |
 | `tests/` | 测试 |
 | `tests/testkit` | 测试用插件 |

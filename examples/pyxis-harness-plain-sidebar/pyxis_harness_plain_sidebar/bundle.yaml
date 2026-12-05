@@ -1,0 +1,8 @@
+title: Plain sidebar
+description: Another left sidebar for the Web UI, offered for the sidebar seat.
+patch:
+  - id: plain-sidebar
+    name: pyxis-harness-plain-sidebar
+    after: web-ui
+    config:
+      limit: 30
