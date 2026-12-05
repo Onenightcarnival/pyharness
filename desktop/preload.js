@@ -5,8 +5,8 @@ const { ipcRenderer } = require('electron');
 const FRAMELESS = ['darwin', 'win32']; // platforms whose window has no title bar
 
 /**
- * Mark the page: it is shown in a window without a title bar, and the Web UI keeps a strip along its top
- * edge free for the window's controls (`html[data-window]`).
+ * Mark the page with the platform: it is shown in a window without a title bar, and the Web UI leaves the
+ * window's controls room at its top edge (`html[data-window]`).
  */
 function mark() {
   if (document.documentElement) document.documentElement.dataset.window = process.platform;
