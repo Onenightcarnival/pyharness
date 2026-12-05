@@ -38,6 +38,8 @@ const IN_PAGE = `(async () => {
     out.export = { status: res.status, type: res.headers.get('content-type'), bytes: body.byteLength, ms: Math.round(performance.now() - started) };
   }
   out.harness = await (await fetch('/api/market/harness')).json();
+  const top = (id) => getComputedStyle(document.getElementById(id)).paddingTop;
+  out.window = { mark: document.documentElement.dataset.window || null, strip: getComputedStyle(document.body, '::before').height, sidebar: top('sidebar'), center: top('center') };
   const picked = await fetch('/api/workspaces/pick', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
   out.pick = { status: picked.status, ...(await picked.json()) };
   return out;

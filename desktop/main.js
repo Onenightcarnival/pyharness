@@ -1,6 +1,6 @@
 'use strict';
 
-const { app, BrowserWindow, dialog, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -20,6 +20,7 @@ if (PROBE) {
   app.setPath('userData', path.join(PROBE, 'user-data'));
 }
 
+const WINDOW_TOP = 32; // px: the strip the Web UI keeps free along its top edge (`html[data-window]`)
 const KERNEL_PIN = /"pyxis-harness==([^"]+)"/; // in a profile's pyproject.toml
 // The harness's folder-dialog command: asks the app (its URL is the argument) and prints the chosen directory.
 const PICKER_CLIENT = [
@@ -242,14 +243,37 @@ function logTail() {
 
 function failurePage(error) {
   const esc = (text) => String(text).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  // The page drags the window by its margins; its text can be selected.
   const html = `<!doctype html><meta charset="utf-8"><title>PyxisHarness</title>
-    <body style="margin:32px;background:#141414;color:#d6d6d6;font:14px/20px -apple-system,'Segoe UI',sans-serif">
-    <h3>PyxisHarness did not start</h3><p>${esc(error.message)}</p>
-    <p>Log: ${esc(logPath())}</p><pre style="white-space:pre-wrap;font-size:12px">${esc(logTail())}</pre></body>`;
+    <body style="margin:0;padding:${WINDOW_TOP + 16}px 32px 32px;min-height:100vh;box-sizing:border-box;-webkit-app-region:drag;background:#141414;color:#d6d6d6;font:14px/20px -apple-system,'Segoe UI',sans-serif">
+    <div style="-webkit-app-region:no-drag"><h3>PyxisHarness did not start</h3><p>${esc(error.message)}</p>
+    <p>Log: ${esc(logPath())}</p><pre style="white-space:pre-wrap;font-size:12px">${esc(logTail())}</pre></div></body>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
+/** Symbols of the window's controls that read on `colour` (`#rrggbb`). */
+function symbolsOn(colour) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128 ? '#f2f2f2' : '#1a1a1a';
+}
+
+/**
+ * A window without a title bar: the page reaches its top edge, the system's controls are drawn over the page.
+ *
+ * | platform | controls                                                        |
+ * |----------|-----------------------------------------------------------------|
+ * | macOS    | the traffic lights, centred in the strip                        |
+ * | Windows  | the caption buttons, as an overlay of the strip's height        |
+ * | Linux    | the system's own title bar                                      |
+ */
+function frameless(colour) {
+  if (process.platform === 'darwin') return { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: (WINDOW_TOP - 12) / 2 } };
+  if (process.platform === 'win32') return { titleBarStyle: 'hidden', titleBarOverlay: { height: WINDOW_TOP, color: colour, symbolColor: symbolsOn(colour) } };
+  return {};
+}
+
 function createWindow() {
+  const colour = nativeTheme.shouldUseDarkColors ? '#141414' : '#fafafa'; // of splash.html
   const win = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -257,14 +281,30 @@ function createWindow() {
     minHeight: 600,
     show: false,
     title: 'PyxisHarness',
-    backgroundColor: '#141414',
+    backgroundColor: colour,
+    ...frameless(colour),
     // plugins: the built-in PDF viewer, which the file preview shows PDFs with
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, plugins: true },
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, plugins: true, preload: path.join(__dirname, 'preload.js') },
   });
   win.once('ready-to-show', () => win.show());
+  // A full-screen window shows no controls: the page takes its strip back. A page loaded later is told again.
+  const fullscreen = () => win.webContents.send('window:fullscreen', win.isFullScreen());
+  win.on('enter-full-screen', () => win.webContents.send('window:fullscreen', true));
+  win.on('leave-full-screen', () => win.webContents.send('window:fullscreen', false));
+  win.webContents.on('did-finish-load', fullscreen);
   win.loadFile(path.join(__dirname, 'splash.html'));
   return win;
 }
+
+/** The page reports the colour along its top edge (`preload.js`): the window and its controls take it. */
+ipcMain.on('window:colour', (event, value) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  const rgb = /^rgba?\((\d{1,3}), (\d{1,3}), (\d{1,3})/.exec(String(value));
+  if (!win || event.senderFrame !== event.sender.mainFrame || !rgb) return;
+  const colour = `#${rgb.slice(1, 4).map((n) => Math.min(255, Number(n)).toString(16).padStart(2, '0')).join('')}`;
+  win.setBackgroundColor(colour);
+  if (process.platform === 'win32') win.setTitleBarOverlay({ height: WINDOW_TOP, color: colour, symbolColor: symbolsOn(colour) });
+});
 
 /** Pages of the harness stay in the window; any other http(s) address opens in the system browser. */
 function confine(win, origin) {

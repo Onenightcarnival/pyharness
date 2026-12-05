@@ -9,6 +9,7 @@
 | 安装包 | macOS arm64 的 DMG（ad-hoc 签名，未公证）；Windows x64 的 NSIS 安装程序（未签名） |
 | 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
 | 内核 | 固定为随包的那个 harness 版本；换内核即换壳 |
+| 窗口 | 无边框：没有标题栏，保留系统的窗口按钮 |
 | 状态 | 没有托盘、菜单；Linux 未构建；Windows 上的构建与启动只在发布流程的 Windows 机器上运行 |
 
 ## 文件
@@ -16,6 +17,7 @@
 | 文件 | 内容 |
 |---|---|
 | `main.js` | 单实例、端口、后端的启动与结束、窗口、失败页 |
+| `preload.js` | 在页面里：标记宿主窗口、报告顶边颜色、接收全屏状态 |
 | `splash.html` | 启动页 |
 | `update.js` | 壳的新版本：读 GitHub Release，提示并打开下载页 |
 | `probe.js` | 探测模式下在窗口里运行的检查 |
@@ -131,7 +133,7 @@ bun run --bun dist                                            # desktop/
 | 图标 | `resources/icon.png`；`electron-builder` 由它生成各尺寸 |
 | 签名 | ad-hoc（`mac.identity: "-"`）；`codesign --verify --deep --strict` 通过 |
 | Gatekeeper | 未公证：下载得到的副本首次打开被拦截，需在「系统设置 → 隐私与安全性」里放行 |
-| 应用内的源码 | `main.js`、`probe.js`、`splash.html`，打成 asar |
+| 应用内的源码 | `main.js`、`preload.js`、`update.js`、`probe.js`、`splash.html`，打成 asar |
 
 ## 目录选择
 
@@ -149,7 +151,14 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 
 | 项 | 契约 |
 |---|---|
-| `webPreferences` | `contextIsolation`、`sandbox` 开，`nodeIntegration` 关；没有 preload |
+| 边框 | 没有标题栏，页面顶到窗口上沿；系统的窗口按钮画在页面顶部 32px 的空带里（Web UI 的「宿主窗口」契约） |
+| macOS | `titleBarStyle: hiddenInset`；红绿灯在空带内垂直居中 |
+| Windows | `titleBarStyle: hidden` 加 `titleBarOverlay`：高 32px，底色取页面顶边的颜色，按钮符号按底色深浅取浅色或深色 |
+| Linux | 系统自己的标题栏 |
+| 颜色 | 页面加载后与主题变化时，`preload.js` 报告页面顶边的颜色；窗口背景与 Windows 的按钮底色随之更新 |
+| 全屏 | 进入、退出时通知页面：全屏时空带收起 |
+| 启动页、失败页 | 整页可拖动窗口；失败页的文字可选中 |
+| `webPreferences` | `contextIsolation`、`sandbox` 开，`nodeIntegration` 关；`preload.js` |
 | `plugins: true` | Chromium 自带的 PDF 查看器：文件预览用它显示 PDF |
 | harness 的页面 | 留在窗口里 |
 | 其他 http(s) 地址 | 交给系统浏览器；窗口不导航 |
@@ -173,6 +182,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
 | `probe.json` 的 `harness`、`update` | `/api/market/harness` 的应答；`update.js` 查到的新版本（`{version, page}` 或 `null`） |
+| `probe.json` 的 `window` | 页面上的宿主窗口标记、空带高度、侧边栏与中间栏的顶部内边距 |
 | `probe.json` 的 `pick` | `POST /api/workspaces/pick` 的应答：经应用的端点选到的目录 |
 | `ui.png` | 加载后的窗口；屏幕未点亮（锁屏、无显示器）时没有，原因记在 `probe.json` 的 `pictures`，不影响检查结果 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |

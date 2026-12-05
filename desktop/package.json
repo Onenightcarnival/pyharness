@@ -25,6 +25,7 @@
     ],
     "files": [
       "main.js",
+      "preload.js",
       "update.js",
       "probe.js",
       "splash.html"

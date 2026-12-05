@@ -1,0 +1,35 @@
+'use strict';
+
+const { ipcRenderer } = require('electron');
+
+const FRAMELESS = ['darwin', 'win32']; // platforms whose window has no title bar
+
+/**
+ * Mark the page: it is shown in a window without a title bar, and the Web UI keeps a strip along its top
+ * edge free for the window's controls (`html[data-window]`).
+ */
+function mark() {
+  if (document.documentElement) document.documentElement.dataset.window = process.platform;
+}
+
+/** The colour along the page's top edge: the window's controls are drawn over it. */
+function report() {
+  if (document.body) ipcRenderer.send('window:colour', getComputedStyle(document.body).backgroundColor);
+}
+
+if (FRAMELESS.includes(process.platform)) {
+  mark();
+  // The document has no root element yet when a page starts loading: mark it as soon as it has one.
+  new MutationObserver((_records, observer) => {
+    if (!document.documentElement) return;
+    mark();
+    observer.disconnect();
+  }).observe(document, { childList: true });
+  document.addEventListener('DOMContentLoaded', () => {
+    report();
+    new MutationObserver(report).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  });
+  ipcRenderer.on('window:fullscreen', (_event, on) => {
+    document.documentElement?.toggleAttribute('data-window-fullscreen', Boolean(on));
+  });
+}
