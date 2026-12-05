@@ -150,6 +150,14 @@ svg { display: block; }
 .frame[data-rightbar] { grid-template-columns: 260px minmax(0, 1fr) var(--rb-width, 380px); }
 .frame[data-collapsed][data-rightbar] { grid-template-columns: 56px minmax(0, 1fr) var(--rb-width, 380px); }
 .frame[data-resizing] { transition: none; user-select: none; }
+/* A host window without a title bar marks the page (`data-window`): a strip along the top edge stays free for the
+   window's controls and drags the window; every column starts below it, on its own background. */
+html[data-window] { --window-top: 32px; }
+html[data-window][data-window-fullscreen] { --window-top: 0px; }
+html[data-window] body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: var(--window-top); z-index: 20; -webkit-app-region: drag; }
+html[data-window] .frame .sidebar { padding-top: calc(6px + var(--window-top)); }
+html[data-window] .center, html[data-window] .rightbar { padding-top: var(--window-top); }
+html[data-window] .logoRow { height: 44px; }
 .rightbar { position: relative; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 0.5px solid var(--border-l3); background: var(--bg-base); }
 .rightbar[hidden] { display: none; }
 .rightbar[data-fullscreen] { position: fixed; inset: 0; z-index: 40; border-left: none; }

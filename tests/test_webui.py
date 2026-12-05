@@ -65,6 +65,8 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
         page = (await c.get("/")).text
         assert "window.__PYH_BOOT__ = " in page and '"id": "uiplugin"' not in page
+        # A host window without a title bar marks the page; the page keeps a strip along its top edge free.
+        assert "html[data-window] { --window-top: 32px; }" in page and "-webkit-app-region: drag" in page
 
 
 async def test_page_preferences_are_validated_and_persist_per_profile(home):

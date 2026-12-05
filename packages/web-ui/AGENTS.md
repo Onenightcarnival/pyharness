@@ -47,6 +47,18 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `GET /api/webui/prefs` | `{"unpinnedPanels": [ids]}` |
 | `PUT /api/webui/prefs` | `{"unpinnedPanels": [ids]}` → 存储后的对象；body 非法 → 400 |
 
+## 宿主窗口
+
+页面可以显示在没有标题栏的窗口里（桌面壳）：系统的窗口按钮画在页面顶边之上。
+
+| 项 | 契约 |
+|---|---|
+| 标记 | 宿主在 `<html>` 上设 `data-window`（值为平台名） |
+| 顶部空带 | 高 `--window-top`（32px）：不放任何内容，可拖动窗口（`-webkit-app-region: drag`） |
+| 各栏 | 侧边栏、中间栏、右侧栏都从空带之下开始，各自的底色延伸到顶边 |
+| 全屏 | 宿主另设 `data-window-fullscreen`：空带高度为 0 |
+| 宿主一侧 | 窗口按钮放在这条空带的高度之内 |
+
 ## 页面偏好
 
 | 键 | 值 |
