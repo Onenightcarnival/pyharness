@@ -150,14 +150,24 @@ svg { display: block; }
 .frame[data-rightbar] { grid-template-columns: 260px minmax(0, 1fr) var(--rb-width, 380px); }
 .frame[data-collapsed][data-rightbar] { grid-template-columns: 56px minmax(0, 1fr) var(--rb-width, 380px); }
 .frame[data-resizing] { transition: none; user-select: none; }
-/* A host window without a title bar marks the page (`data-window`): a strip along the top edge stays free for the
-   window's controls and drags the window; every column starts below it, on its own background. */
-html[data-window] { --window-top: 32px; }
-html[data-window][data-window-fullscreen] { --window-top: 0px; }
-html[data-window] body::before { content: ''; position: fixed; inset: 0 0 auto 0; height: var(--window-top); z-index: 20; -webkit-app-region: drag; }
-html[data-window] .frame .sidebar { padding-top: calc(6px + var(--window-top)); }
-html[data-window] .center, html[data-window] .rightbar { padding-top: var(--window-top); }
-html[data-window] .logoRow { height: 44px; }
+/* A host window without a title bar marks the page (`data-window`: its platform) and draws its controls over the
+   page's top edge. The first row of every column drags the window; the rows next to the controls leave them room:
+   `--window-lead` at the top left (macOS), `--window-trail` at the top right (Windows). Full screen: no controls. */
+html[data-window] { --window-lead: 0px; --window-trail: 0px; }
+html[data-window='darwin'] { --window-lead: 78px; }
+html[data-window='win32'] { --window-trail: 146px; }
+html[data-window][data-window-fullscreen] { --window-lead: 0px; --window-trail: 0px; }
+html[data-window] :is(.logoRow, .topBar, .pageHead, .rbStrip) { -webkit-app-region: drag; }
+html[data-window] :is(.logoRow, .topBar, .pageHead, .rbStrip) :is(button, a, input, select, textarea, [role='button'], [role='tab'], .crumb) { -webkit-app-region: no-drag; }
+html[data-window] .frame[data-collapsed] .logoRow { -webkit-app-region: no-drag; }
+html[data-window] .frame .sidebar { padding-top: 0; }
+html[data-window] .logoRow { height: 52px; }
+html[data-window] .frame:not([data-collapsed]) .logoRow { padding-left: max(8px, calc(var(--window-lead) - 8px)); }
+html[data-window='darwin'] .brandName { font-size: 16px; }
+/* A collapsed sidebar is narrower than the controls at the top left: it starts below them. */
+html[data-window='darwin']:not([data-window-fullscreen]) .frame[data-collapsed] .sidebar { padding-top: 40px; }
+html[data-window] .frame:not([data-rightbar]) .topBar { padding-right: calc(28px + var(--window-trail)); }
+html[data-window] .rbStrip { padding-right: calc(8px + var(--window-trail)); }
 .rightbar { position: relative; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 0.5px solid var(--border-l3); background: var(--bg-base); }
 .rightbar[hidden] { display: none; }
 .rightbar[data-fullscreen] { position: fixed; inset: 0; z-index: 40; border-left: none; }
