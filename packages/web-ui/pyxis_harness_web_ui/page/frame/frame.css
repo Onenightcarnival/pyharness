@@ -16,8 +16,10 @@ html[data-window] :is(.logoRow, .topBar, .pageHead, .rbStrip) :is(button, a, inp
 html[data-window] .frame[data-collapsed] .logoRow { -webkit-app-region: no-drag; }
 html[data-window] .frame .sidebar { padding-top: 0; }
 html[data-window] .logoRow { height: 52px; }
-html[data-window] .frame:not([data-collapsed]) .logoRow { padding-left: max(8px, calc(var(--window-lead) - 8px)); }
-html[data-window='darwin'] .brandName { font-size: 16px; }
+/* macOS: the window's buttons and the collapse button share the first row; the mark and the name take the row below. */
+html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .logoRow { display: grid; grid-template: "lights collapse" 52px "brand brand" 44px / 1fr auto; row-gap: 0; height: auto; padding-top: 0; padding-bottom: 0; }
+html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .brand { grid-area: brand; }
+html[data-window='darwin']:not([data-window-fullscreen]) .frame:not([data-collapsed]) .collapseSidebar { grid-area: collapse; }
 /* A collapsed sidebar is narrower than the controls at the top left: it starts below them. */
 html[data-window='darwin']:not([data-window-fullscreen]) .frame[data-collapsed] .sidebar { padding-top: 40px; }
 html[data-window] .frame:not([data-rightbar]) .topBar { padding-right: calc(28px + var(--window-trail)); }

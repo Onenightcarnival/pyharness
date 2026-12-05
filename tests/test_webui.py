@@ -91,6 +91,8 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         # A host window without a title bar marks the page; the page leaves the window's controls room.
         frame = (await c.get("/page/frame/frame.css")).text
         assert "html[data-window='darwin'] { --window-lead: 78px; }" in frame and "-webkit-app-region: drag" in frame
+        # On macOS the mark and the name sit on a row of their own, below the window's buttons.
+        assert 'grid-template: "lights collapse" 52px "brand brand" 44px / 1fr auto;' in frame
 
 
 def page_files(page: str) -> list[str]:

@@ -152,7 +152,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 | 项 | 契约 |
 |---|---|
 | 边框 | 没有标题栏，页面顶到窗口上沿；系统的窗口按钮与页面的第一行同在一行（Web UI 的「宿主窗口」契约） |
-| macOS | `titleBarStyle: hiddenInset`；红绿灯在标志行（高 52px）里垂直居中，标志紧随其后 |
+| macOS | `titleBarStyle: hiddenInset`；红绿灯在侧栏的第一行（高 52px）里垂直居中，与折叠按钮同行；标志与名称在下一行 |
 | Windows | `titleBarStyle: hidden` 加 `titleBarOverlay`：右上角，高 32px，底色取页面顶边的颜色，按钮符号按底色深浅取浅色或深色 |
 | Linux | 系统自己的标题栏 |
 | 颜色 | 页面加载后与主题变化时，`preload.js` 报告页面顶边的颜色；窗口背景与 Windows 的按钮底色随之更新 |
