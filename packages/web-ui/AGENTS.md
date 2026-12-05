@@ -15,9 +15,9 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 导出 |
-| `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
+| `service.py` | `WebUIService`、`Config`、`SLOTS`、`SEATS`、`PAGE_API`、`ClientModule`、`PrefsStore`、路由 |
 | `index.html` | 图标、框架与设置的席位、提示条，样式表与入口模块的链接 |
-| `page/` | 页面的脚本模块（`.js`）与样式表（`.css`）：入口 `main.js`，其余每个区域一个目录 |
+| `page/` | 页面的脚本模块（`.js`）与样式表（`.css`）：入口 `main.js`，公开模块 `api/`，其余每个区域一个目录 |
 | `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
@@ -28,6 +28,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `register_client(path, calls=, inject=)` | 为调用方提供 `path`；`calls` 应答 `ctx.host.call` |
 | `clients()` | 已注册的客户端模块：条目 id、修订号、calls |
 | `slots()` | 页面的扩展槽及其种类与 props（`SLOTS`） |
+| `seats()` | 页面的席位及其区域（`SEATS`） |
+| `page_api` | 页面接口的版本（`PAGE_API`） |
 | `prefs` | profile 的页面偏好（`PrefsStore`） |
 
 ## 提示词
@@ -40,7 +42,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 路由 | 内容 |
 |---|---|
-| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单与席位的选择；导入映射把 `pyxis-harness/` 指向 `/page/base/`；预加载 `page/` 的全部模块 |
+| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单与席位的选择；导入映射把 `pyxis-harness/` 指向 `/page/api/`；预加载页面自己用到的模块 |
 | `GET /page/{path}` | `page/` 之下的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
 | `GET /plugins/boot.json` | 同一份清单；供未内嵌清单的页面获取 |
 | `GET /plugins/{entry}/client.js` | 插件的浏览器模块（`?rev=`：文件的 mtime 与大小） |
@@ -135,6 +137,35 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 
+## 公开约定
+
+页面对插件承诺的全部内容，版本 `PAGE_API`（现为 1；`service.py` 与 `page/base/plugins.js` 各存一份，测试保证一致）。
+
+| 公开的 | 内容 |
+|---|---|
+| `ctx` 与 `require("pyxis-harness")` | 「浏览器模块」一节 |
+| 插槽、席位 | `SLOTS`、`SEATS`；`harness_inspect topic=ui` 列出 |
+| 事件、动作 | 「页面模块」一节的两张表 |
+| 公开模块 | `page/api/`：只含对 `page/base/` 的再导出；页面的导入映射把 `pyxis-harness/` 指向它 |
+| `state` 的字段 | `sessions`、`workspaces`、`current`、`session`、`view`、`panel`、`phase`、`health`、`streaming`、`directory`、`agent`、`entries` |
+
+| 公开模块 | 名字 |
+|---|---|
+| `pyxis-harness/state.js` | `state` |
+| `pyxis-harness/events.js` | `on`、`emit` |
+| `pyxis-harness/actions.js` | `act`、`provide` |
+| `pyxis-harness/session.js` | `newSession`、`openSession`、`enterSession`、`openPanel`、`refreshSessions` |
+| `pyxis-harness/slots.js` | `slotList`、`slotGet`、`onSlot`、`mountEntry`、`showSlot` |
+| `pyxis-harness/seats.js` | `seatAt` |
+
+| 项 | 规则 |
+|---|---|
+| 不公开 | `page/` 的其余模块、元素的 id 与类名、`state` 的其余字段 |
+| 模块声明版本 | `window.__PyhModules__.load({id, pageApi, factory})`；缺省视为 `PAGE_API_MIN` |
+| 页面接受 | `PAGE_API_MIN` ≤ 模块的版本 ≤ `PAGE_API`；否则不加载，提示条与插件页写明两边的版本 |
+| 公开的内容增加 | `PAGE_API` 加一 |
+| 公开的内容删除或改变含义 | `PAGE_API` 加一，`PAGE_API_MIN` 设为同一个数 |
+
 ## 席位
 
 席位是页面上由一个模块独占的区域；内置区域与插件用同一个接口占用它。
@@ -154,7 +185,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 回退 | 被选中的模块挂载时抛出异常，或到 `ready` 仍未登记：席位由内置模块显示 |
 | `?seats=default` | 本次访问全部席位用内置模块 |
 | 占用 `frame` 的模块 | 给 `#frame` 自己的类名；先实现四个布局动作，再安放 `sidebar`、`conversation`、`rightbar`；显示 `topbar` 插槽（`showSlot`）与 `main` 插槽；显示标题 |
-| 模块可用的基础 | 页面里 `import("pyxis-harness/<模块>.js")`：`base/` 的模块，如 `state.js`、`events.js`、`actions.js`、`session.js`、`slots.js` |
+| 模块可用的 | 「公开约定」一节的公开模块：`import("pyxis-harness/<模块>.js")` |
 
 | 顶栏插槽 `topbar` 的条目 | 登记者 | 位置 `place` |
 |---|---|---|

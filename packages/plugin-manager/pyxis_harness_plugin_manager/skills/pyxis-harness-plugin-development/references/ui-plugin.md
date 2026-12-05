@@ -19,12 +19,23 @@ The module is plain JavaScript (no bundler, no imports) and registers itself onc
 ```js
 window.__PyhModules__.load({
   id: "<entry id>",
+  pageApi: 1,
   factory(require) {
     const { h, icon, esc, toast, api, markdown } = require("pyxis-harness");
     return { apply(ctx) { /* register slots */ } };
   },
 });
 ```
+
+`pageApi` is the version of the page's interface the module is written for; `harness_inspect topic=ui` gives the page's (`page_api`). The page loads a module whose version it still offers and refuses another with a message that names both. Without `pageApi` the module counts as written for the oldest version the page offers.
+
+| the page's interface | where |
+|---|---|
+| `ctx` | the table below |
+| `require("pyxis-harness")` | the helpers below |
+| slots, seats | the sections below |
+| public modules | `import("pyxis-harness/<module>.js")`, see Seats |
+| events and actions | `/harness/pyxis_harness_web_ui/AGENTS.md` |
 
 `require("pyxis-harness")`: `h(tag, attrs, ...children)` builds elements (`class`, `style` object, `onClick`-style handlers; children may be nodes, strings, or arrays of them nested to any depth; `null`, `undefined` and `false` are skipped); `icon(name)` returns the SVG markup of a page icon (`box`, `folder`, `file`, `eye`, `plug`, `gear`, `terminal`, `refresh`, `copy`, `pencil`, `x-circle`, …; the sprite in the page lists them as `id="i-<name>"`); `esc(text)` escapes HTML; `toast(text)`; `api(path, init)` fetches `/api<path>` and resolves to the `Response`, `json(path, init)` to its parsed JSON body; both reject with an `Error` whose `message` is the response's `detail` and whose `status` is the HTTP status; `markdown(text)` renders Markdown to HTML; `modelSelect(attr, current, emptyLabel)` returns the HTML of a select over the model directory (`attr` goes on the `<select>`, the empty option reads `emptyLabel`, its value is `route:model` or empty); `parseAmount(text)` reads a token amount (`128K`, `1M`; `null` when empty, `NaN` when unreadable), `fmtAmount(n)` writes one, `amountAttrs()` gives the attributes of its input; `locale` is `zh` or `en`.
 
@@ -39,7 +50,7 @@ window.__PyhModules__.load({
 | `ctx.seats.register({seat, label?}, mount)` | offer a whole region of the page (see Seats); returns the disposer |
 | `ctx.effect(cleanup)` | register a cleanup run when the module is disposed |
 | `ctx.session()` | the current session record or `null` |
-| `ctx.locale`, `ctx.theme()` | `zh`/`en`; `light`/`dark` |
+| `ctx.locale`, `ctx.theme()`, `ctx.pageApi` | `zh`/`en`; `light`/`dark`; the version of the page's interface |
 | `ctx.rightbar.openTab(kind, {params})`, `openFile(path)`, `hasFile(path)`, `close(tabId)`, `isExpanded()`, `toggle()` | drive the right sidebar of the current session, for example open a file the plugin produced |
 
 `mount(el, props)` renders into `el` and returns a cleanup function; the page calls the cleanup when the seat is left. A thrown error shows inside the seat and does not affect the rest of the page.
@@ -83,17 +94,24 @@ user picks the module per seat in Settings → Appearance → Interface regions,
 | the `frame` seat | give `el` a class of its own; `provide({showSidebar, hideSidebar, collapseSidebar, dockRightbar({shown, width})})` from `actions.js`, then `seatAt("sidebar" \| "conversation" \| "rightbar", element)` from `seats.js`; show the `topbar` slot with `showSlot("topbar", (entry) => spot, {})` and the `main` slot's panel on the `view` event; show the title |
 | `?seats=default` | on the page's address: every built-in region for that visit |
 
-The page's base modules are importable inside `apply(ctx)` (make it `async`):
+The page's public modules are importable inside `apply(ctx)` (make it `async`); nothing else of the page is:
+
+| module | names |
+|---|---|
+| `pyxis-harness/state.js` | `state`: `sessions`, `workspaces`, `current`, `session`, `view`, `panel`, `phase`, `health`, `streaming`, `directory`, `agent`, `entries` |
+| `pyxis-harness/events.js` | `on(name, fn)` returns the disposer; `emit(name, data)` |
+| `pyxis-harness/actions.js` | `act(name, ...args)`; `provide({name: fn})` |
+| `pyxis-harness/session.js` | `newSession()`, `openSession(id)`, `enterSession(record)`, `openPanel(key)`, `refreshSessions()` |
+| `pyxis-harness/slots.js` | `slotList(name)`, `slotGet(name, key)`, `onSlot(name, fn)`, `mountEntry(entry, el, props)`, `showSlot(name, spot, props)` |
+| `pyxis-harness/seats.js` | `seatAt(name, el)` |
 
 ```js
-const { state } = await import("pyxis-harness/state.js");                    // sessions, current, session, view, panel, health
-const { on, emit } = await import("pyxis-harness/events.js");                // "sessions", "session", "view", "health", "run", …
+const { state } = await import("pyxis-harness/state.js");
+const { on } = await import("pyxis-harness/events.js");                      // "sessions", "session", "view", "health", "run", …
 const { act } = await import("pyxis-harness/actions.js");                    // act("openSettings", "general"), act("openTab", "files")
-const { newSession, openSession, openPanel } = await import("pyxis-harness/session.js");
-const { slotList, onSlot } = await import("pyxis-harness/slots.js");
 ```
 
-`/harness/pyxis_harness_web_ui/AGENTS.md` lists every event, action and base module.
+`/harness/pyxis_harness_web_ui/AGENTS.md` lists every event and action. `templates/ui-region/` is a starter for a region.
 
 ## Page classes
 

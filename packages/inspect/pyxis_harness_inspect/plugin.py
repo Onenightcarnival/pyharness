@@ -221,11 +221,15 @@ class Inspector:
             return match or {"error": f"no slot {name!r}", "available": [s["name"] for s in slots]}
         return {
             "slots": slots,
+            "seats": webui.seats(),
+            "page_api": webui.page_api,
             "clients": webui.clients(),
             "contract": dedent(
                 """
                 ctx.webui.register_client(path, calls={...});
-                the page: window.__PyhModules__.load({id, factory(require) { return { apply(ctx) {...} } }})
+                the page: window.__PyhModules__.load({id, pageApi, factory(require) { return { apply(ctx) {...} } }});
+                in apply: ctx.slots.register(spec, mount), ctx.seats.register({seat, label}, mount),
+                await import("pyxis-harness/<state|events|actions|session|slots|seats>.js")
                 """
             ).strip(),
         }

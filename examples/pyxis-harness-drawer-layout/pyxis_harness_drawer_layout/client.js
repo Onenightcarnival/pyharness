@@ -1,5 +1,6 @@
 window.__PyhModules__.load({
   id: "drawer-layout",
+  pageApi: 1,
   factory(require) {
     const { h, icon } = require("pyxis-harness");
     const base = (name) => import(`pyxis-harness/${name}.js`);

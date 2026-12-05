@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_web_ui import INDEX, PAGE, PAGE_TYPES, VENDOR, PrefsStore
+from pyxis_harness_web_ui import INDEX, PAGE, PAGE_API, PAGE_TYPES, VENDOR, PrefsStore
 from pyxis_harness_workspace import files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
@@ -63,6 +63,7 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         tool = next(t for t in h.get("tools").list() if t.name == "harness_inspect")
         ui = json.loads(tool.invoke({"topic": "ui"}))
         assert ui["clients"][0]["entry"] == "uiplugin" and any(s["name"] == "rightbar.tabs" for s in ui["slots"])
+        assert ui["page_api"] == PAGE_API and ui["seats"][0]["name"] == "frame"
     # Without the plugin its module leaves the manifest and the page still renders.
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
         page = (await c.get("/")).text
@@ -70,6 +71,7 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         # The page is its markup; its modules and style sheets are files of their own, preloaded.
         assert '<script type="module" src="/page/main.js"></script>' in page
         assert '<link rel="modulepreload" href="/page/main.js">' in page and "<style>" not in page
+        assert 'href="/page/base/state.js"' in page and 'href="/page/api/state.js"' not in page
         main = await c.get("/page/main.js")
         assert main.headers["content-type"].startswith("text/javascript") and "module.wire()" in main.text
         assert main.headers["cache-control"] == "no-cache"
@@ -92,19 +94,53 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
 
 
 def page_files(page: str) -> list[str]:
-    """Paths under ``/page/`` of the files the page links, and of the modules those import."""
+    """Paths under ``/page/`` of the files the page links, the modules those import, and the public modules."""
     names = set(re.findall(r'"/page/([^"]+\.(?:js|css))"', page))
     for file in PAGE.rglob("*.js"):
         for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
             names.add((file.parent / target).resolve().relative_to(PAGE).as_posix())
-    return sorted(names)
+    return sorted(names | {f.relative_to(PAGE).as_posix() for f in (PAGE / "api").glob("*.js")})
 
 
 def test_every_page_file_is_served_and_linked():
-    """Every page file is of a served type, and linked by the page or imported by a module."""
+    """Every page file is of a served type, and linked by the page, imported by a module, or public."""
     files = {f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*") if f.is_file()}
     assert all(Path(name).suffix in PAGE_TYPES for name in files)
     assert set(page_files(INDEX.read_text("utf-8"))) == files
+
+
+PUBLIC = {
+    "state": {"state"},
+    "events": {"emit", "on"},
+    "actions": {"act", "provide"},
+    "session": {"enterSession", "newSession", "openPanel", "openSession", "refreshSessions"},
+    "slots": {"mountEntry", "onSlot", "showSlot", "slotGet", "slotList"},
+    "seats": {"seatAt"},
+}
+
+
+def test_the_public_modules_offer_what_version_1_of_the_page_interface_names():
+    """
+    ``page/api/<module>.js`` re-exports names of ``page/base``; the page's import map names the directory.
+
+    | a change to                 | goes with                                                |
+    |-----------------------------|----------------------------------------------------------|
+    | `PUBLIC`: a name added      | `PAGE_API` + 1                                           |
+    | `PUBLIC`: a name gone       | `PAGE_API` + 1, and `PAGE_API_MIN` of the page set to it |
+    """
+    offered = {}
+    for file in (PAGE / "api").glob("*.js"):
+        text = file.read_text("utf-8")
+        lines = re.findall(r"^export \{ ([^}]+) \} from '\.\./base/([a-z-]+)\.js';$", text, re.MULTILINE)
+        assert len(lines) == text.count("\n"), f"{file.name} holds more than re-exports"
+        for names, module in lines:
+            source = (PAGE / "base" / f"{module}.js").read_text("utf-8")
+            for name in names.split(", "):
+                assert re.search(rf"^export (?:async )?(?:function|const|let) {name}\b", source, re.MULTILINE), name
+                offered.setdefault(file.stem, set()).add(name)
+    assert offered == PUBLIC
+    loader = (PAGE / "base" / "plugins.js").read_text("utf-8")
+    assert f"const PAGE_API = {PAGE_API};" in loader and "const PAGE_API_MIN = 1;" in loader and PAGE_API == 1
 
 
 def test_a_region_looks_up_its_own_elements():
@@ -210,8 +246,7 @@ async def test_the_occupant_chosen_for_a_seat_is_stored_and_reaches_the_page(hom
         assert (await c.get("/api/webui/prefs")).json() == {"unpinnedPanels": ["rdb"]}
         # The page names the base modules for scripts that import them.
         assert (
-            '<script type="importmap">{"imports": {"pyxis-harness/": "/page/base/"}}</script>'
-            in (await c.get("/")).text
+            '<script type="importmap">{"imports": {"pyxis-harness/": "/page/api/"}}</script>' in (await c.get("/")).text
         )
 
 

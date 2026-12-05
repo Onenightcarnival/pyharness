@@ -3,7 +3,9 @@ from __future__ import annotations
 from .service import (
     INDEX,
     PAGE,
+    PAGE_API,
     PAGE_TYPES,
+    SEATS,
     SLOTS,
     VENDOR,
     VENDOR_FILES,
@@ -16,7 +18,9 @@ from .service import (
 __all__ = [
     "INDEX",
     "PAGE",
+    "PAGE_API",
     "PAGE_TYPES",
+    "SEATS",
     "SLOTS",
     "VENDOR",
     "VENDOR_FILES",

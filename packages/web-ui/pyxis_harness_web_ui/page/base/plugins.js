@@ -15,6 +15,8 @@ import { openPanel } from './session.js';
 import { slotList, slotRegister } from './slots.js';
 import { state } from './state.js';
 
+const PAGE_API = 1;
+const PAGE_API_MIN = 1;
 const moduleFactories = {};
 export const moduleStatus = {};
 let pendingModules = [];
@@ -31,7 +33,7 @@ function pluginContext(id) {
   const disposers = [];
   const keep = (d) => { if (typeof d === 'function') disposers.push(d); return d; };
   return {
-    entry: id, locale: zh ? 'zh' : 'en', theme: () => document.documentElement.dataset.theme,
+    entry: id, pageApi: PAGE_API, locale: zh ? 'zh' : 'en', theme: () => document.documentElement.dataset.theme,
     slots: { register: (spec, mount) => keep(slotRegister(id, spec, mount)), list: slotList },
     seats: { register: (spec, mount) => keep(occupy(id, spec, mount)) },
     commands: { register: (spec) => keep(registerCommand(id, spec)), list: () => commandList().map((c) => ({ name: c.name, description: c.description, owner: c.owner })) },
@@ -59,10 +61,11 @@ export async function loadClientModules() {
         pendingModules = []; await loadScript(p.url);
         // The script's own id is informational: the file the entry serves is the entry's module.
         const found = pendingModules.find((m) => m.id === p.id) || (pendingModules.length === 1 ? pendingModules[0] : null);
-        if (found) moduleFactories[p.id] = found.factory;
+        if (found) moduleFactories[p.id] = found;
       }
-      const factory = moduleFactories[p.id];
+      const { factory, pageApi = PAGE_API_MIN } = moduleFactories[p.id] || {};
       if (!factory) throw new Error('the module did not call window.__PyhModules__.load({ id, factory })');
+      if (!(pageApi >= PAGE_API_MIN && pageApi <= PAGE_API)) throw new Error(T.pageApiMismatch(pageApi, PAGE_API_MIN, PAGE_API));
       const plugin = factory(pluginRequire) || {};
       const ctx = pluginContext(p.id);
       if (typeof plugin.apply === 'function') await plugin.apply(ctx);
@@ -75,5 +78,5 @@ export async function loadClientModules() {
 }
 
 export function wire() {
-  window.__PyhModules__ = { load({ id, factory }) { if (typeof factory !== 'function') throw new Error('load({ id, factory }) requires a factory function'); pendingModules.push({ id: String(id || ''), factory }); } };
+  window.__PyhModules__ = { load({ id, factory, pageApi }) { if (typeof factory !== 'function') throw new Error('load({ id, factory }) requires a factory function'); pendingModules.push({ id: String(id || ''), factory, pageApi }); } };
 }

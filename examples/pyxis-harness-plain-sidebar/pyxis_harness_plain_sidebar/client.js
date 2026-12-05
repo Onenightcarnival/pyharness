@@ -1,5 +1,6 @@
 window.__PyhModules__.load({
   id: "plain-sidebar",
+  pageApi: 1,
   factory(require) {
     const { h } = require("pyxis-harness");
     const base = (name) => import(`pyxis-harness/${name}.js`);

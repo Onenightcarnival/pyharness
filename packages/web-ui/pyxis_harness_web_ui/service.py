@@ -25,7 +25,8 @@ VENDOR_FILES: dict[str, str] = {"katex.min.js": "application/javascript"}  # fil
 PREF_IDS = 200  # ids in ``unpinnedPanels``
 PREF_ID_CHARS = 200  # characters of one id
 PREF_SEATS = 16  # seats with a chosen occupant
-IMPORT_MAP = {"imports": {"pyxis-harness/": f"{PAGE_PREFIX}/base/"}}  # the page's base modules, by name
+PAGE_API = 1  # version of what the page offers plugins; `PAGE_API` of page/base/plugins.js
+IMPORT_MAP = {"imports": {"pyxis-harness/": f"{PAGE_PREFIX}/api/"}}  # the page's public modules, by name
 
 # Extension slots the page declares; mirrored for ``harness_inspect`` and the plugin-authoring skill.
 SLOTS: list[dict[str, Any]] = [
@@ -161,6 +162,19 @@ SLOTS: list[dict[str, Any]] = [
 ]
 
 
+# Regions of the page a plugin can occupy; mirrored for ``harness_inspect`` and the plugin-authoring skill.
+SEATS: list[dict[str, str]] = [
+    {
+        "name": "frame",
+        "region": "the layout: seats sidebar, conversation and rightbar; shows the topbar and main slots",
+    },
+    {"name": "sidebar", "region": "the left sidebar"},
+    {"name": "conversation", "region": "the conversation: transcript, composer, approvals"},
+    {"name": "rightbar", "region": "the right sidebar and its tabs"},
+    {"name": "settings", "region": "the Settings dialog"},
+]
+
+
 class Config(BaseModel):
     path: str = "/"
     plugins_prefix: str = "/plugins"
@@ -279,12 +293,13 @@ class WebUIService(Service):
     key = "webui"
     name = "pyxis-harness-web-ui"
     inject: ClassVar[list[str]] = ["http"]
+    page_api: ClassVar[int] = PAGE_API
     Config = Config
 
     def __init__(self, ctx: Any, config: Config) -> None:
         super().__init__(ctx, config)
         self._clients: dict[str, ClientModule] = {}
-        modules = sorted(f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*.js"))
+        modules = sorted(f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*.js") if f.parent.name != "api")
         preload = "".join(f'<link rel="modulepreload" href="{PAGE_PREFIX}/{name}">\n' for name in modules)
         names = f'<script type="importmap">{json.dumps(IMPORT_MAP)}</script>\n'
         self._html = INDEX.read_text(encoding="utf-8").replace("</head>", names + preload + "</head>", 1)
@@ -325,6 +340,9 @@ class WebUIService(Service):
 
     def slots(self) -> list[dict[str, Any]]:
         return [dict(s) for s in SLOTS]
+
+    def seats(self) -> list[dict[str, str]]:
+        return [dict(s) for s in SEATS]
 
     def boot_manifest(self) -> dict[str, Any]:
         prefix = self.config.plugins_prefix
