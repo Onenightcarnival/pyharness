@@ -1,7 +1,4 @@
 import { api } from '../base/api.js';
-import { renderApproval } from './approvals.js';
-import { addChangesCard } from './changes.js';
-import { updateComposer } from './composer.js';
 import { emit } from '../base/events.js';
 import { highlightBlocks } from '../base/highlight.js';
 import { T } from '../base/i18n.js';
@@ -9,6 +6,9 @@ import { markdown } from '../base/markdown.js';
 import { waitForRestart } from '../base/restart.js';
 import { refreshSessions } from '../base/session.js';
 import { state } from '../base/state.js';
+import { renderApproval } from './approvals.js';
+import { addChangesCard } from './changes.js';
+import { updateComposer } from './composer.js';
 import { renderStats } from './stats.js';
 import { renderTrajectory } from './trajectory.js';
 import { addAI, addCompact, addFailure, addImages, addLine, addReasoning, addTool, attachRefs, findTool, finishTool, log, markLast, markReview, reviews, scrollToEnd, showRunning } from './transcript.js';

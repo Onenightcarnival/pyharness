@@ -4,9 +4,9 @@ import { chooseDirectory, confirmDialog } from '../base/dialogs.js';
 import { $, esc, icon, menuRow, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
 import { T } from '../base/i18n.js';
-import { closeModelMenu } from './models.js';
 import { currentMode, currentPreset, currentWorkspace, isTemporary, setSession, useWorkspace } from '../base/session.js';
 import { state } from '../base/state.js';
+import { closeModelMenu } from './models.js';
 
 function workspaceName(path) { const w = (state.workspaces?.recent || []).find((x) => x.root === path); return w ? w.name : (path.split('/').filter(Boolean).pop() || path); }
 const MODE_ICON = { 'read-only': 'eye', 'workspace-write': 'pencil', 'full-access': 'unlock', 'auto-review': 'shield' };

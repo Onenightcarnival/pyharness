@@ -3,15 +3,16 @@ import { api, json } from '../base/api.js';
 import { copyText } from '../base/clipboard.js';
 import { chooseDirectory, confirmDialog, promptDialog } from '../base/dialogs.js';
 import { $, esc, icon, toast } from '../base/dom.js';
-import { on } from '../base/events.js';
-import { T } from '../base/i18n.js';
+import { emit, on } from '../base/events.js';
+import { T, localize } from '../base/i18n.js';
 import { frame, mobile } from '../base/layout.js';
 import { panelUnpinned, setPanelPinned } from '../base/pins.js';
-import { newSession, openPanel, openSession, refreshSessions, useWorkspace } from '../base/session.js';
-import { onSlot, slotGet, slotList } from '../base/slots.js';
+import { newSession, openPanel, openSession, refreshSessions, setSession, useWorkspace } from '../base/session.js';
+import { onSlot, slotGet, slotList, slotRegister } from '../base/slots.js';
 import { state } from '../base/state.js';
 import { setTheme, storedTheme } from '../base/theme.js';
 import { ago } from '../base/time.js';
+import { sidebarMarkup } from './markup.js';
 
 const sidebarView = (() => { try { return JSON.parse(localStorage.getItem('pyh-sidebar') || '{}'); } catch { return {}; } })();
 function saveSidebarView() { try { localStorage.setItem('pyh-sidebar', JSON.stringify(sidebarView)); } catch { /* no storage */ } }
@@ -122,7 +123,7 @@ export function wire() {
       openRowMenu(sessionMenu, [
         { id: 'rename', icon: 'pencil', label: T.renameSession }, { id: 'copy', icon: 'copy', label: T.copyId }, { id: 'delete', icon: 'trash', label: T.deleteSession, danger: true },
       ], async (pick) => {
-        if (pick === 'rename') { const title = await promptDialog(T.renameSessionTitle, s?.title || '', T.renameLabel); if (title === null) return; try { await json('/sessions/' + id, { method: 'PUT', body: JSON.stringify({ title }) }); if (state.current === id) $('crumb').textContent = title.trim() || T.untitled; refreshSessions(); } catch (err) { toast(err.message); } }
+        if (pick === 'rename') { const title = await promptDialog(T.renameSessionTitle, s?.title || '', T.renameLabel); if (title === null) return; try { await json('/sessions/' + id, { method: 'PUT', body: JSON.stringify({ title }) }); if (state.session?.id === id) { setSession({ id, title: title.trim() }); emit('title'); } refreshSessions(); } catch (err) { toast(err.message); } }
         if (pick === 'copy') copyText(id);
         if (pick === 'delete') deleteSession(id);
       });
@@ -162,7 +163,10 @@ export function wire() {
   $('sessions').addEventListener('keydown', (e) => { const row = e.target.closest('.sessionRow'); if (row && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openSession(row.dataset.id); } });
   $('collapse').onclick = (e) => { e.stopPropagation(); frame.dataset.collapsed = ''; };
   $('logoRow').onclick = () => { if (frame.dataset.collapsed !== undefined) delete frame.dataset.collapsed; };
-  $('expand').onclick = () => { if (mobile()) frame.dataset.drawer = ''; else delete frame.dataset.collapsed; };
+  slotRegister('web-ui', { slot: 'topbar', key: 'sidebar.expand', place: 'lead', order: 0 }, (host) => {
+    host.innerHTML = `<button class="iconButton openSidebar" id="expand" data-i18n-title="expand"><svg class="ico"><use href="#i-panel"/></svg></button>`; localize(host);
+    host.firstChild.onclick = () => { if (mobile()) frame.dataset.drawer = ''; else delete frame.dataset.collapsed; };
+  });
   $('addWorkspace').onclick = async () => { const chosen = await chooseDirectory(state.health?.workspace?.path || null); if (chosen) { await useWorkspace(chosen); newSession(); closeDrawer(); } };
   $('moreButton').onclick = () => {
     if (moreMenu) { closeMoreMenu(); return; }
@@ -186,7 +190,6 @@ export function wire() {
     $('moreButton').parentElement.appendChild(moreMenu);
     document.addEventListener('mousedown', onMoreOutside, true); document.addEventListener('keydown', onMoreKey, true);
   };
-  $('scrim').onclick = () => closeDrawer();
   $('newSession').onclick = () => { newSession(); closeDrawer(); };
   $('navPlugins').onclick = () => { openPanel('plugins'); closeDrawer(); };
   $('panelSlots').onclick = (e) => {
@@ -205,4 +208,9 @@ export function wire() {
     $('panelSlots').querySelectorAll('[data-panel]').forEach((b) => { if (b.dataset.panel === state.panel) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   });
   on('dismiss', closeMoreMenu);
+}
+
+export function mount(el) {
+  el.innerHTML = sidebarMarkup; localize(el);
+  wire();
 }

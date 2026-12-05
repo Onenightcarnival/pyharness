@@ -1,7 +1,6 @@
 import { provide } from '../base/actions.js';
 import { api, json } from '../base/api.js';
 import { runCommand } from '../base/commands.js';
-import { cmenuClose } from './composer-menu.js';
 import { currentSpec, specLabel } from '../base/directory.js';
 import { $, esc, icon, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
@@ -9,10 +8,11 @@ import { T } from '../base/i18n.js';
 import { enterSession } from '../base/session.js';
 import { mountEntry, onSlot, slotList } from '../base/slots.js';
 import { state } from '../base/state.js';
+import { cmenuClose } from './composer-menu.js';
 import { consume } from './streaming.js';
 import { addLine, addUser, scrollToEnd } from './transcript.js';
 
-export const input = $('input');
+export let input = null;
 const MAX_IMAGES = 8, MAX_IMAGE_BYTES = 8 * 1024 * 1024, MAX_IMAGE_SIDE = 2048;
 const attachments = [];
 function renderAttachments() {
@@ -110,6 +110,7 @@ export function renderDock() {
 }
 
 export function wire() {
+  input = $('input');
   $('attachStrip').onclick = (e) => { const b = e.target.closest('[data-remove]'); if (b) { attachments.splice(+b.dataset.remove, 1); renderAttachments(); input.focus(); } };
   $('selStrip').onclick = (e) => { const b = e.target.closest('[data-remove]'); if (b) { selections.splice(+b.dataset.remove, 1); renderSelections(); input.focus(); } };
   on('session', (s) => { const id = s?.id || null; if (id !== selectionsOf) { selectionsOf = id; selections.length = 0; loadHandEdits(); renderSelections(); } });

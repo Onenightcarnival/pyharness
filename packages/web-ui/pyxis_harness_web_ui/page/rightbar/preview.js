@@ -4,13 +4,13 @@ import { copyText } from '../base/clipboard.js';
 import { confirmDialog } from '../base/dialogs.js';
 import { esc, icon, toast } from '../base/dom.js';
 import { emit, on } from '../base/events.js';
-import { fitPathLabels, pathLabel } from './files.js';
 import { codeLang, fileIcon, fileKind } from '../base/filetype.js';
 import { highlightCode } from '../base/highlight.js';
 import { T } from '../base/i18n.js';
 import { markdown } from '../base/markdown.js';
-import { rbMenu, rbOpenFile } from './rightbar.js';
 import { onSlot, slotList } from '../base/slots.js';
+import { fitPathLabels, pathLabel } from './files.js';
+import { rbMenu, rbOpenFile } from './rightbar.js';
 
 export function previewTab(el, props) {
   const path = props.tab.params.path || '/'; const root = props.workspace || ''; const st = props.tab.store; const name = path.split('/').pop() || path;

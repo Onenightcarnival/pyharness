@@ -1,9 +1,9 @@
 import { api } from '../base/api.js';
-import { updateComposer } from './composer.js';
 import { $, esc, icon } from '../base/dom.js';
 import { T } from '../base/i18n.js';
 import { openSession } from '../base/session.js';
 import { state } from '../base/state.js';
+import { updateComposer } from './composer.js';
 import { consume } from './streaming.js';
 import { addLine, log, reviewNote, scrollToEnd } from './transcript.js';
 

@@ -45,6 +45,12 @@ SLOTS: list[dict[str, Any]] = [
         "props": {},
     },
     {
+        "name": "topbar",
+        "kind": "list",
+        "entry": "{id, place?: lead | title | trail | below, order?} + mount(el); an item of the top bar",
+        "props": {},
+    },
+    {
         "name": "main",
         "kind": "keyed",
         "entry": "{key, label?} + mount(el, props); a global panel; `conversation` and `plugins` are built in",

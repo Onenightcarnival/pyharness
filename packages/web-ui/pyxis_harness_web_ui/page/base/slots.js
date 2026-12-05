@@ -1,6 +1,6 @@
 import { esc, icon } from './dom.js';
 
-const SLOT_KINDS = { 'sidebar.panellist': 'list', 'sidebar.more': 'list', main: 'keyed', 'conversation.composer.dock': 'list', 'settings.sections': 'keyed', 'settings.general': 'list', 'rightbar.tabs': 'keyed', 'file.renderers': 'keyed', 'file.exports': 'list' };
+const SLOT_KINDS = { 'sidebar.panellist': 'list', 'sidebar.more': 'list', main: 'keyed', 'conversation.composer.dock': 'list', 'settings.sections': 'keyed', 'settings.general': 'list', 'rightbar.tabs': 'keyed', 'file.renderers': 'keyed', 'file.exports': 'list', topbar: 'list' };
 const slotEntries = {};
 const slotListeners = {};
 export function slotRegister(owner, spec, mount) {

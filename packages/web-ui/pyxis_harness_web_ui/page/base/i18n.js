@@ -95,7 +95,14 @@ Object.assign(T, zh ? {
   removeImage: 'Remove image', tooManyImages: (n) => `At most ${n} images`, imageTooLarge: 'Image too large (over 8 MB after compression)', modelNoImages: (m) => `${m} does not accept image input; tick Image for the model in Settings or pick another model`, notAnImage: 'Only PNG, JPEG, GIF and WebP images',
   defaultTag: 'default', selectModel: 'Select model', manageModels: 'Manage models…', noModels: 'No models available; add a provider in Settings.', modelSelected: (n) => `Switched to ${n}`, modelsCount: (n) => `${n} models`, readonly: 'No profile: settings are read-only.', showKey: 'Show / hide key',
 });
+Object.assign(T, zh ? {
+  seatFailed: (owner, seat) => `${owner} 没能显示「${seat}」，已换回内置的`,
+} : {
+  seatFailed: (owner, seat) => `${owner} failed to show the ${seat}; the built-in one is back`,
+});
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
-document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T[el.dataset.i18n]; });
-document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = T[el.dataset.i18nTitle]; el.setAttribute('aria-label', T[el.dataset.i18nTitle]); });
-document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = T[el.dataset.i18nPlaceholder]; });
+export function localize(root) {
+  root.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = T[el.dataset.i18n]; });
+  root.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = T[el.dataset.i18nTitle]; el.setAttribute('aria-label', T[el.dataset.i18nTitle]); });
+  root.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = T[el.dataset.i18nPlaceholder]; });
+}

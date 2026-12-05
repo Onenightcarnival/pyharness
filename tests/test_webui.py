@@ -107,6 +107,23 @@ def test_every_page_file_is_served_and_linked():
     assert set(page_files(INDEX.read_text("utf-8"))) == files
 
 
+def test_a_region_looks_up_its_own_elements():
+    """
+    ``$('id')`` in a module names an element of the module's own directory; in ``base``, one of ``index.html``.
+
+    An element belongs to the directory whose scripts write its id: in markup (``id="x"``) or by assignment.
+    """
+    made = {directory.name: set() for directory in PAGE.iterdir() if directory.is_dir()}
+    for file in PAGE.rglob("*.js"):
+        if file.parent != PAGE:
+            made[file.parent.name] |= set(re.findall(r"""\bid(?:="| = ')([A-Za-z]+)""", file.read_text("utf-8")))
+    made["base"] |= set(re.findall(r'\bid="([A-Za-z]+)"', INDEX.read_text("utf-8")))
+    for file in PAGE.rglob("*.js"):
+        own = made["base"] if file.parent == PAGE else made[file.parent.name]
+        used = set(re.findall(r"\$\('([A-Za-z]+)'\)", file.read_text("utf-8")))
+        assert used <= own, f"{file.relative_to(PAGE)} looks up {sorted(used - own)}"
+
+
 def test_page_regions_meet_only_in_the_base():
     """
     A module imports from its own directory; a region's module also from ``base``; the entry from every directory.

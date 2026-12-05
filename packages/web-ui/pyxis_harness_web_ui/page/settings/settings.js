@@ -3,13 +3,14 @@ import { loadAgentOptions, modeLabel, presetLabel } from '../base/agent.js';
 import { json } from '../base/api.js';
 import { $, esc, icon, toast } from '../base/dom.js';
 import { emit, on } from '../base/events.js';
-import { T, zh } from '../base/i18n.js';
+import { T, localize, zh } from '../base/i18n.js';
 import { panelUnpinned, setPanelPinned } from '../base/pins.js';
 import { savePrefs, uiPrefs } from '../base/prefs.js';
-import { loadModels } from './settings-models.js';
 import { mountEntry, onSlot, slotGet, slotList } from '../base/slots.js';
 import { state } from '../base/state.js';
 import { setTheme, storedTheme } from '../base/theme.js';
+import { settingsMarkup } from './markup.js';
+import { loadModels } from './settings-models.js';
 
 const settingsUi = { tab: 'general', open: false };
 function closeSettings() { settingsUi.open = false; $('settingsModal').hidden = true; document.removeEventListener('keydown', onSettingsKey, true); if (settingsUi.dispose) { settingsUi.dispose(); settingsUi.dispose = null; } }
@@ -110,8 +111,13 @@ export function wire() {
   $('settingsClose').onclick = closeSettings;
   $('settingsModal').addEventListener('mousedown', (e) => { if (e.target === $('settingsModal')) closeSettings(); });
   $('settingsNav').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) showSettings(b.dataset.tab); };
-  onSlot('settings.sections', renderSettingsNav);
+  onSlot('settings.sections', renderSettingsNav); renderSettingsNav();
   onSlot('settings.general', () => { if (settingsUi.open && settingsUi.tab === 'general') mountGeneralBlocks(); });
   on('pins', () => renderSidebarSettings($('settingsContent')?.querySelector('[data-sidebar-entries]')));
   provide({ openSettings: showSettings });
+}
+
+export function mount(el) {
+  el.innerHTML = settingsMarkup; localize(el);
+  wire();
 }

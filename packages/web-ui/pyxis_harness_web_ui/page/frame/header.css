@@ -1,6 +1,6 @@
 .topBar { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 10px 28px 10px 20px; }
 .topBar > .titleRow { display: flex; align-items: center; gap: 8px; min-height: 30px; flex-wrap: nowrap; }
-.topBar[data-tabs] { padding-bottom: 0; }
+.topBar:has(.viewTabs:not([hidden])) { padding-bottom: 0; }
 .topBar[data-panel] { display: none; }
 .topBar[data-bordered] { border-bottom: 0.5px solid var(--border-l3); }
 .topBar .crumb { min-width: 0; max-width: 520px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; font-size: 14px; line-height: 20px; font-weight: 500; }

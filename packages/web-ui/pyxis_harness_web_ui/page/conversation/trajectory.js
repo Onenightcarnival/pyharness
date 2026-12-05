@@ -1,12 +1,13 @@
 import { $, esc, icon } from '../base/dom.js';
 import { fmtDur, fmtNum } from '../base/format.js';
 import { T } from '../base/i18n.js';
+import { slotRegister } from '../base/slots.js';
 import { state } from '../base/state.js';
 import { toolGlyph } from './transcript.js';
 
 export function setConvView(view) {
   state.convView = view;
-  const tabs = $('viewTabs'); tabs.hidden = !state.current || state.view !== 'chat'; $('topBar').toggleAttribute('data-tabs', !tabs.hidden);
+  const tabs = $('viewTabs'); tabs.hidden = !state.current || state.view !== 'chat';
   tabs.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', b.dataset.view === view));
   $('scroll').hidden = view !== 'chat'; $('trajectoryView').hidden = view !== 'trajectory';
   if (view === 'trajectory') renderTrajectory();
@@ -55,8 +56,9 @@ function trajInspector(turns) {
 }
 
 export function wire() {
-  $('viewTabs').onclick = (e) => { const b = e.target.closest('[data-view]'); if (b) setConvView(b.dataset.view); };
-  $('viewTabs').querySelector('[data-view="chat"]').textContent = T.viewChat;
-  $('viewTabs').querySelector('[data-view="trajectory"]').textContent = T.viewTrajectory;
+  slotRegister('web-ui', { slot: 'topbar', key: 'conversation.views', place: 'below' }, (host) => {
+    host.innerHTML = `<span class="viewTabs" id="viewTabs" hidden><button type="button" class="viewTab" data-view="chat" aria-selected="true">${esc(T.viewChat)}</button><button type="button" class="viewTab" data-view="trajectory">${esc(T.viewTrajectory)}</button></span>`;
+    host.firstChild.onclick = (e) => { const b = e.target.closest('[data-view]'); if (b) setConvView(b.dataset.view); };
+  });
   { const traj = document.createElement('section'); traj.className = 'trajectory'; traj.id = 'trajectoryView'; traj.hidden = true; $('scroll').after(traj); const sr = document.createElement('div'); sr.className = 'statsRow'; sr.id = 'statsRow'; sr.hidden = true; $('composer').after(sr); }
 }

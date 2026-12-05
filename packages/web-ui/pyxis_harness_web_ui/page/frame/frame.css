@@ -1,3 +1,5 @@
+.seat { display: contents; }
+.seat[hidden] { display: none; }
 .frame { display: grid; grid-template-columns: 260px minmax(0, 1fr) 0px; height: 100%; transition: grid-template-columns 0.3s var(--ease); }
 .frame[data-rightbar] { grid-template-columns: 260px minmax(0, 1fr) var(--rb-width, 380px); }
 .frame[data-collapsed][data-rightbar] { grid-template-columns: 56px minmax(0, 1fr) var(--rb-width, 380px); }

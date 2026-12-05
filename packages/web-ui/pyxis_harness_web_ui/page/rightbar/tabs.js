@@ -1,11 +1,11 @@
+import { T } from '../base/i18n.js';
+import { onSlot, slotRegister } from '../base/slots.js';
 import { filesTab } from './files.js';
 import { guideTab } from './guide.js';
-import { T } from '../base/i18n.js';
 import { infoTab } from './info.js';
 import { pdfRenderer } from './pdf.js';
 import { previewTab } from './preview.js';
 import { rbLayout, rbMounted, rbUnmount, renderRightbar } from './rightbar.js';
-import { onSlot, slotRegister } from '../base/slots.js';
 
 export function wire() {
   slotRegister('web-ui', { slot: 'file.renderers', key: 'pdf', label: 'PDF', order: 10, match: (name) => /\.pdf$/i.test(name) }, pdfRenderer);

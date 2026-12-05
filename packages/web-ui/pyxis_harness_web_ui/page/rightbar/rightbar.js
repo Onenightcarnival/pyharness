@@ -1,12 +1,14 @@
+import * as tabs from './tabs.js';
 import { provide } from '../base/actions.js';
 import { $, esc, icon, menuRow, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
-import { T } from '../base/i18n.js';
+import { T, localize } from '../base/i18n.js';
 import { frame, mobile } from '../base/layout.js';
-import { revealSpot } from './preview.js';
 import { currentWorkspace } from '../base/session.js';
-import { mountEntry, onSlot, slotGet, slotList } from '../base/slots.js';
+import { mountEntry, onSlot, slotGet, slotList, slotRegister } from '../base/slots.js';
 import { state } from '../base/state.js';
+import { rightbarMarkup } from './markup.js';
+import { revealSpot } from './preview.js';
 
 const rightbar = (() => { try { return { open: false, width: 380, ...JSON.parse(localStorage.getItem('pyh-rightbar') || '{}') }; } catch { return { open: false, width: 380 }; } })();
 function saveRightbar() { try { localStorage.setItem('pyh-rightbar', JSON.stringify({ open: rightbar.open, width: rightbar.width })); } catch { /* no storage */ } }
@@ -110,7 +112,10 @@ export function wire() {
   };
   $('rbTabs').onauxclick = (e) => { const chip = e.target.closest('[data-tab]'); if (chip && e.button === 1) { e.preventDefault(); rbCloseTab(chip.dataset.tab); } };
   $('rbTabs').onkeydown = (e) => { const chip = e.target.closest('[data-tab]'); if (!chip) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); } if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); rbCloseTab(chip.dataset.tab); } };
-  $('rbExpand').onclick = () => { rightbar.open = true; saveRightbar(); if (!mobile()) delete frame.dataset.collapsed; renderRightbar(); };
+  slotRegister('web-ui', { slot: 'topbar', key: 'rightbar.expand', place: 'trail' }, (host) => {
+    host.innerHTML = `<button class="iconButton" id="rbExpand" data-i18n-title="rightbarOpen" hidden><svg class="ico" style="transform:scaleX(-1)"><use href="#i-panel"/></svg></button>`; localize(host);
+    host.firstChild.onclick = () => { rightbar.open = true; saveRightbar(); if (!mobile()) delete frame.dataset.collapsed; renderRightbar(); };
+  });
   $('rbCollapse').onclick = () => { rightbar.open = false; saveRightbar(); renderRightbar(); };
   $('rbFull').onclick = () => { const L = rbLayout(); if (L) { L.fullscreen = !L.fullscreen; rbSave(); renderRightbar(); } };
   $('rbHandle').onmousedown = (e) => {
@@ -130,4 +135,9 @@ export function wire() {
     rightbarOpen: () => rightbar.open,
     toggleRightbar: () => { rightbar.open = !rightbar.open; saveRightbar(); renderRightbar(); },
   });
+}
+
+export function mount(el) {
+  el.innerHTML = rightbarMarkup; localize(el);
+  wire(); tabs.wire();
 }

@@ -1,12 +1,12 @@
 import { act } from '../base/actions.js';
-import { addChangesCard } from './changes.js';
 import { copyText } from '../base/clipboard.js';
-import { selectionLabel } from './composer.js';
 import { $, esc, icon } from '../base/dom.js';
 import { fmtDur, fmtNum } from '../base/format.js';
 import { highlightBlocks } from '../base/highlight.js';
 import { T } from '../base/i18n.js';
 import { markdown } from '../base/markdown.js';
+import { addChangesCard } from './changes.js';
+import { selectionLabel } from './composer.js';
 import { beginTurn, curTurn, endTurn, mountRow, resetTurn } from './turns.js';
 
 export const log = () => $('log');
