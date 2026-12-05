@@ -1,0 +1,8 @@
+title: Drawer layout
+description: Another layout for the Web UI, offered for the frame seat. The left sidebar opens as a drawer.
+patch:
+  - id: drawer-layout
+    name: pyxis-harness-drawer-layout
+    after: web-ui
+    config:
+      drawer_width: 300
