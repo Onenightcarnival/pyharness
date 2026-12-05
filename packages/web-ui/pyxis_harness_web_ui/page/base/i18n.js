@@ -97,8 +97,12 @@ Object.assign(T, zh ? {
 });
 Object.assign(T, zh ? {
   seatFailed: (owner, seat) => `${owner} 没能显示「${seat}」，已换回内置的`,
+  seatsTitle: '界面区域', seatsHint: '每个区域由一个模块显示，插件可以提供另一种。切换后页面重新加载；地址后加 ?seats=default 可临时全部换回内置的。', builtIn: '内置',
+  seatName: { frame: '整体布局', sidebar: '左侧栏', conversation: '对话区', rightbar: '右侧栏', settings: '设置' },
 } : {
   seatFailed: (owner, seat) => `${owner} failed to show the ${seat}; the built-in one is back`,
+  seatsTitle: 'Interface regions', seatsHint: 'One module shows each region; a plugin can offer another. The page reloads after a switch; add ?seats=default to the address to get every built-in one back for a visit.', builtIn: 'Built in',
+  seatName: { frame: 'Layout', sidebar: 'Left sidebar', conversation: 'Conversation', rightbar: 'Right sidebar', settings: 'Settings' },
 });
 document.documentElement.lang = zh ? 'zh-CN' : 'en';
 export function localize(root) {

@@ -36,6 +36,7 @@ window.__PyhModules__.load({
 | `ctx.host.call(method, args)` | `POST /plugins/<entry>/call/<method>`; resolves to the handler's result; rejects with the error detail |
 | `ctx.api(path, init)` | same as `require("pyxis-harness").json`: the parsed JSON body |
 | `ctx.on("session" \| "run" \| "health" \| "reveal", fn)` | current session changed (record or `null`); a run event (`{type: "token" \| "tool_call" \| "tool_result" \| "done" …}`); health polled; a spot of a file the user asked to see (`{path, element}`); returns the disposer |
+| `ctx.seats.register({seat, label?}, mount)` | offer a whole region of the page (see Seats); returns the disposer |
 | `ctx.effect(cleanup)` | register a cleanup run when the module is disposed |
 | `ctx.session()` | the current session record or `null` |
 | `ctx.locale`, `ctx.theme()` | `zh`/`en`; `light`/`dark` |
@@ -49,6 +50,7 @@ window.__PyhModules__.load({
 |---|---|---|---|---|
 | `sidebar.panellist` | list | `{id, label, icon?, order?}` | — | a row under "Plugins"; selecting it opens the `main` panel with the same key |
 | `sidebar.more` | list | `{id, label, icon?, order?, onPick()}` | — | a row of the sidebar More menu; without `onPick`, opens the `main` panel with the same key |
+| `topbar` | list | `{id, place?, order?}` + mount | `{}` | an item of the bar above the main area; `place`: `lead` (before the title), `title` (after it), `trail` (end of the row, the default), `below` (under the row) |
 | `main` | keyed | `{key, label?}` + mount | `{session}` | a page in the center column; `conversation` and `plugins` are built in |
 | `conversation.composer.dock` | list | `{id, order?}` + mount | `{session}` | inline beside the composer's mode chip; keep it to one small control |
 | `settings.sections` | keyed | `{key, label, icon?, order?}` + mount | `{}` | a tab of the Settings dialog |
@@ -58,6 +60,39 @@ window.__PyhModules__.load({
 | `file.exports` | list | `{id, label, order?, match?(name), run(props)}` | `{path, root, name, session}` | a way to export a workspace file, listed in the export menu of the preview tab's header; the menu button shows while an entry matches the file. `pyxis-harness-html` registers PDF, PNG and single-file HTML for `.html` files |
 
 A keyed slot refuses a second registration with the same key (the error names the owner). Keys and ids are namespaced by convention with the bundle name.
+
+## Seats
+
+A seat is a region of the page shown by one module. The page's own regions and a plugin's occupy it the same way; the
+user picks the module per seat in Settings → Appearance → Interface regions, and the page reloads.
+
+| seat | region |
+|---|---|
+| `sidebar` | the left sidebar |
+| `conversation` | the conversation: transcript, composer, approvals |
+| `rightbar` | the right sidebar and its tabs |
+| `settings` | the Settings dialog |
+| `frame` | the layout: it places `sidebar`, `conversation` and `rightbar`, and shows the `topbar` and `main` slots |
+
+| item | contract |
+|---|---|
+| `mount(el)` | build the region inside `el`; it is called once, when the seat is shown |
+| state | read `state` at mount, then follow the events: the page may have loaded its data before the module registered |
+| other regions | never touch their elements: use events, actions and slots |
+| a failing `mount` | the built-in region takes the seat and a toast names the plugin |
+| `?seats=default` | on the page's address: every built-in region for that visit |
+
+The page's base modules are importable inside `apply(ctx)` (make it `async`):
+
+```js
+const { state } = await import("pyxis-harness/state.js");                    // sessions, current, session, view, panel, health
+const { on, emit } = await import("pyxis-harness/events.js");                // "sessions", "session", "view", "health", "run", …
+const { act } = await import("pyxis-harness/actions.js");                    // act("openSettings", "general"), act("openTab", "files")
+const { newSession, openSession, openPanel } = await import("pyxis-harness/session.js");
+const { slotList, onSlot } = await import("pyxis-harness/slots.js");
+```
+
+`/harness/pyxis_harness_web_ui/AGENTS.md` lists every event, action and base module.
 
 ## Page classes
 

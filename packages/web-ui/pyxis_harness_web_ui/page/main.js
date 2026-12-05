@@ -16,14 +16,14 @@ import { $ } from './base/dom.js';
 import { emit } from './base/events.js';
 import { loadPins } from './base/pins.js';
 import { loadClientModules, loadEntries } from './base/plugins.js';
-import { occupy, seatAt } from './base/seats.js';
+import { BUILT_IN, occupy, seatAt } from './base/seats.js';
 import { refreshHealth, refreshSessions } from './base/session.js';
 import { state } from './base/state.js';
 
 const WIRED = [theme, plugins, markdown, tooltips, prefs, seats, pluginsPage];
 for (const module of WIRED) module.wire();
 const REGIONS = { frame, sidebar, conversation, rightbar, settings };
-for (const [seat, region] of Object.entries(REGIONS)) occupy('web-ui', { seat }, region.mount);
+for (const [seat, region] of Object.entries(REGIONS)) occupy(BUILT_IN, { seat }, region.mount);
 seatAt('frame', $('frame')); seatAt('settings', $('settingsSeat'));
 
 (async () => {

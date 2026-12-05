@@ -6,6 +6,7 @@ import { emit, on } from '../base/events.js';
 import { T, localize, zh } from '../base/i18n.js';
 import { panelUnpinned, setPanelPinned } from '../base/pins.js';
 import { savePrefs, uiPrefs } from '../base/prefs.js';
+import { BUILT_IN, seatList } from '../base/seats.js';
 import { mountEntry, onSlot, slotGet, slotList } from '../base/slots.js';
 import { state } from '../base/state.js';
 import { setTheme, storedTheme } from '../base/theme.js';
@@ -77,13 +78,27 @@ function appearanceMarkup() {
       <div class="themeCards" data-field="themeCards">${[['light', 'sun', T.themeLight], ['dark', 'moon', T.themeDark], ['system', 'panel', T.themeSystem]].map(([id, ic, label]) => `<button type="button" class="themeCard" data-theme-choice="${id}" aria-pressed="${theme === id}">${icon(ic)}<span>${esc(label)}</span></button>`).join('')}</div></div>
     <div class="srow"><div class="main"><div class="title">${esc(T.language)}</div><div class="desc">${esc(T.languageHint)}</div></div><div class="ctl"><span class="tag" data-tone="outline">${zh ? '中文' : 'English'}</span></div></div>
     ${[['workDetails', T.workDetails, T.workDetailsHint, [['compact', T.wdCompact], ['standard', T.wdStandard], ['detailed', T.wdDetailed], ['full', T.wdFull]]], ['collapseWhen', T.collapseWhen, T.collapseWhenHint, [['completion', T.cwCompletion], ['next', T.cwNext]]], ['perfUsage', T.perfUsage, T.perfUsageHint, [['detailed', T.puDetailed], ['compact', T.puCompact]]]].map(([key, title, hint, opts]) => `<div class="srow"><div class="main"><div class="title">${esc(title)}</div><div class="desc">${esc(hint)}</div></div><div class="ctl"><div class="selectWrap"><select class="select" data-pref="${key}">${opts.map(([v, l]) => `<option value="${v}" ${uiPrefs[key] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${icon('chev-down', 'ico chev')}</div></div></div>`).join('')}
-    <div data-sidebar-entries></div>`;
+    <div data-sidebar-entries></div>
+    <div data-seats></div>`;
 }
 function bindAppearance() {
   const content = $('settingsContent');
   content.querySelector('[data-field="themeCards"]').onclick = (e) => { const c = e.target.closest('[data-theme-choice]'); if (!c) return; setTheme(c.dataset.themeChoice); content.innerHTML = appearanceMarkup(); bindAppearance(); };
   content.querySelectorAll('[data-pref]').forEach((sel) => { sel.onchange = () => { uiPrefs[sel.dataset.pref] = sel.value; savePrefs(); }; });
   renderSidebarSettings(content.querySelector('[data-sidebar-entries]'));
+  renderSeatSettings(content.querySelector('[data-seats]'));
+}
+function renderSeatSettings(box) {
+  const seats = seatList().filter((s) => s.occupants.length > 1);
+  box.innerHTML = !seats.length ? '' : `<h4 class="subTitle">${esc(T.seatsTitle)}</h4><p class="sectionIntro">${esc(T.seatsHint)}</p>
+    ${seats.map((s) => `<div class="srow"><div class="main"><div class="title"><span>${esc(T.seatName[s.seat] || s.seat)}</span></div></div><div class="ctl"><div class="selectWrap"><select class="select" data-seat="${esc(s.seat)}">${s.occupants.map((o) => `<option value="${esc(o.owner)}" ${o.owner === s.chosen ? 'selected' : ''}>${esc(o.owner === BUILT_IN ? T.builtIn : o.label)}</option>`).join('')}</select>${icon('chev-down', 'ico chev')}</div></div></div>`).join('')}`;
+  box.querySelectorAll('[data-seat]').forEach((select) => {
+    select.onchange = async () => {
+      const choice = Object.fromEntries([...box.querySelectorAll('[data-seat]')].filter((x) => x.value !== BUILT_IN).map((x) => [x.dataset.seat, x.value]));
+      try { await json('/webui/seats', { method: 'PUT', body: JSON.stringify(choice) }); } catch (err) { toast(err.message); return; }
+      location.reload();
+    };
+  });
 }
 function renderSidebarSettings(box) {
   if (!box) return;

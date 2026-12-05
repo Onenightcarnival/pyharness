@@ -304,6 +304,49 @@ async def actions(page: Page) -> str:
     return "the right sidebar answers its actions"
 
 
+async def seats(page: Page) -> str:
+    select = '#settingsContent select[data-seat="sidebar"]'
+    other = f"[...document.querySelector('{select}').options].map((o) => o.value).find((v) => v !== 'web-ui')"
+
+    async def choose(value: str) -> None:
+        await page.call(COMMAND, "/settings")
+        await page.wait("!document.getElementById('settingsModal').hidden", VIEW, "Settings")
+        await page.click('#settingsNav [data-tab="appearance"]')
+        await page.wait(f"!!document.querySelector('{select}')", VIEW, "the choice of a left sidebar")
+        change = (
+            "(s, v) => { const el = document.querySelector(s); el.value = v; el.dispatchEvent(new Event('change')); }"
+        )
+        await page.call(change, select, value)
+        await asyncio.sleep(SETTLE)
+        await page.wait(
+            "document.readyState === 'complete' && !!document.getElementById('send')", READY, "the reloaded page"
+        )
+
+    await page.call(COMMAND, "/settings")
+    await page.click('#settingsNav [data-tab="appearance"]')
+    await asyncio.sleep(SETTLE)
+    if not await page.run(f"!!document.querySelector('{select}')"):
+        await page.click("#settingsClose")
+        return "no plugin offers another left sidebar"
+    owner = await page.run(other)
+    await page.click("#settingsClose")
+    await choose(owner)
+    gone = "!document.getElementById('sidebar') && document.getElementById('sidebarSeat').children.length > 0"
+    await page.wait(gone, READY, f"the left sidebar of {owner}")
+    rows = await page.run("document.querySelectorAll('#sidebarSeat button').length")
+    await page.click("#sidebarSeat button")
+    await page.wait(
+        "document.getElementById('chatView').dataset.phase === 'hero'", VIEW, "a new session from that sidebar"
+    )
+    await choose("web-ui")
+    await page.wait(
+        "!!document.getElementById('sidebar') && !!document.querySelector('#panelSlots [data-panel]')",
+        READY,
+        "the built-in left sidebar",
+    )
+    return f"{owner} took the left sidebar ({rows} buttons) and gave it back"
+
+
 async def quiet(page: Page) -> str:
     if page.session:
         await page.run(f"fetch('/api/sessions/{page.session}', {{ method: 'DELETE' }}).then((r) => r.status)")
@@ -326,6 +369,7 @@ STEPS: list[tuple[str, Callable[[Page], Awaitable[str]]]] = [
     ("pins", pins),
     ("menus", menus),
     ("actions", actions),
+    ("seats", seats),
     ("console", quiet),
 ]
 
@@ -349,6 +393,7 @@ async def main(url: str) -> None:
     | `pins`       | a switch in Settings unpins a sidebar panel and pins it back              |
     | `menus`      | the model menu opens Settings; opening Settings closes a menu; `/new`    |
     | `actions`    | a module imported by a page script reaches the right sidebar's actions   |
+    | `seats`      | a plugin's left sidebar, when one is offered, replaces the built-in and back |
     | `console`    | the page logged no error and raised nothing; the session is deleted      |
     """
     executable = find_browser()

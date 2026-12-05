@@ -93,7 +93,7 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
 
 def page_files(page: str) -> list[str]:
     """Paths under ``/page/`` of the files the page links, and of the modules those import."""
-    names = set(re.findall(r'"/page/([^"]+)"', page))
+    names = set(re.findall(r'"/page/([^"]+\.(?:js|css))"', page))
     for file in PAGE.rglob("*.js"):
         for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
             names.add((file.parent / target).resolve().relative_to(PAGE).as_posix())
@@ -176,6 +176,43 @@ async def test_page_preferences_are_validated_and_persist_per_profile(home):
         assert (await c.get("/api/webui/prefs")).json() == {"unpinnedPanels": []}
         stored.write_text('{"unpinnedPanels": [1]}')
         assert (await c.get("/api/webui/prefs")).json() == {"unpinnedPanels": []}
+
+
+async def test_the_occupant_chosen_for_a_seat_is_stored_and_reaches_the_page(home):
+    profile = Profile.init("web", home=str(home))
+    stored = profile.data / "web-ui" / "prefs.json"
+    async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
+        assert (await c.get("/api/webui/seats")).json() == {}
+        assert '"seats": {}' in (await c.get("/")).text
+        r = await c.put("/api/webui/seats", json={"sidebar": "plain-sidebar"})
+        assert r.status_code == 200 and r.json() == {"sidebar": "plain-sidebar"}
+        assert '"seats": {"sidebar": "plain-sidebar"}' in (await c.get("/")).text
+        assert (await c.get("/plugins/boot.json")).json()["seats"] == {"sidebar": "plain-sidebar"}
+        # Panels and seats are kept apart in the one file.
+        assert (await c.put("/api/webui/prefs", json={"unpinnedPanels": ["rdb"]})).json() == {"unpinnedPanels": ["rdb"]}
+        assert json.loads(stored.read_text()) == {"seats": {"sidebar": "plain-sidebar"}, "unpinnedPanels": ["rdb"]}
+        invalid = [
+            ["sidebar"],
+            {"sidebar": 1},
+            {"sidebar": ""},
+            {"": "plain-sidebar"},
+            {"sidebar": "x" * 201},
+            {str(i): "x" for i in range(17)},
+        ]
+        for body in invalid:
+            assert (await c.put("/api/webui/seats", json=body)).status_code == 400, body
+        assert (await c.get("/api/webui/seats")).json() == {"sidebar": "plain-sidebar"}
+        # Choosing nothing leaves the file without the key.
+        assert (await c.put("/api/webui/seats", json={})).json() == {}
+        assert json.loads(stored.read_text()) == {"unpinnedPanels": ["rdb"]}
+        stored.write_text('{"seats": {"sidebar": 1}, "unpinnedPanels": ["rdb"]}')
+        assert (await c.get("/api/webui/seats")).json() == {}
+        assert (await c.get("/api/webui/prefs")).json() == {"unpinnedPanels": ["rdb"]}
+        # The page names the base modules for scripts that import them.
+        assert (
+            '<script type="importmap">{"imports": {"pyxis-harness/": "/page/base/"}}</script>'
+            in (await c.get("/")).text
+        )
 
 
 def test_preferences_without_a_profile_stay_in_memory():

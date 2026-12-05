@@ -24,6 +24,8 @@ VENDOR = Path(__file__).with_name("vendor")
 VENDOR_FILES: dict[str, str] = {"katex.min.js": "application/javascript"}  # file name -> content type
 PREF_IDS = 200  # ids in ``unpinnedPanels``
 PREF_ID_CHARS = 200  # characters of one id
+PREF_SEATS = 16  # seats with a chosen occupant
+IMPORT_MAP = {"imports": {"pyxis-harness/": f"{PAGE_PREFIX}/base/"}}  # the page's base modules, by name
 
 # Extension slots the page declares; mirrored for ``harness_inspect`` and the plugin-authoring skill.
 SLOTS: list[dict[str, Any]] = [
@@ -198,40 +200,77 @@ def unpinned_panels(value: Any) -> list[str]:
     return list(dict.fromkeys(value))
 
 
+def seat_choices(value: Any) -> dict[str, str]:
+    """``value`` as a mapping of seat name to the entry that occupies it; ``ValueError`` when it is not one."""
+    if not isinstance(value, dict) or len(value) > PREF_SEATS:
+        raise ValueError(f"seats is an object of at most {PREF_SEATS} seat names with the entry that occupies each")
+    if not all(isinstance(text, str) and 0 < len(text) <= PREF_ID_CHARS for pair in value.items() for text in pair):
+        raise ValueError(f"seats holds non-empty strings of at most {PREF_ID_CHARS} characters")
+    return dict(value)
+
+
 class PrefsStore:
-    """Page preferences as one JSON object at ``path``, written atomically; in memory when ``path`` is ``None``."""
+    """
+    Page preferences as one JSON object at ``path``, written atomically; in memory when ``path`` is ``None``.
+
+    | key              | value                                         | read by      | written by |
+    |------------------|-----------------------------------------------|--------------|------------|
+    | `unpinnedPanels` | panel ids, without repeats                    | `read`       | `write`    |
+    | `seats`          | seat name -> entry; absent when none is chosen | `seats`      | `choose`   |
+    """
 
     def __init__(self, path: Path | None) -> None:
         self.path = path
         self._memory: dict[str, Any] = {}
 
-    def read(self) -> dict[str, Any]:
-        """The stored preferences; a missing or unreadable file or value reads as the default."""
-        stored: Any = self._memory
-        if self.path is not None:
-            try:
-                stored = json.loads(self.path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                stored = {}
+    def _stored(self) -> dict[str, Any]:
+        """The stored object; a missing or unreadable file reads as empty."""
+        if self.path is None:
+            return self._memory
         try:
-            unpinned = unpinned_panels(stored.get("unpinnedPanels", []) if isinstance(stored, dict) else [])
+            stored = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return stored if isinstance(stored, dict) else {}
+
+    def _store(self, stored: dict[str, Any]) -> None:
+        if self.path is None:
+            self._memory = stored
+            return
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        tmp.write_text(json.dumps(stored, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(self.path)
+
+    def read(self) -> dict[str, Any]:
+        """The stored panel preferences; an unreadable value reads as the default."""
+        try:
+            unpinned = unpinned_panels(self._stored().get("unpinnedPanels", []))
         except ValueError:
             unpinned = []
         return {"unpinnedPanels": unpinned}
 
     def write(self, prefs: Any) -> dict[str, Any]:
-        """Store ``prefs`` and return the stored object; ``ValueError`` when ``prefs`` is not a preferences object."""
+        """Store ``prefs`` and return them; ``ValueError`` when ``prefs`` is not a preferences object."""
         if not isinstance(prefs, dict) or set(prefs) != {"unpinnedPanels"}:
             raise ValueError('preferences are an object {"unpinnedPanels": [ids]}')
-        stored = {"unpinnedPanels": unpinned_panels(prefs["unpinnedPanels"])}
-        if self.path is None:
-            self._memory = stored
-            return stored
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_name(self.path.name + ".tmp")
-        tmp.write_text(json.dumps(stored, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(self.path)
-        return stored
+        written = {"unpinnedPanels": unpinned_panels(prefs["unpinnedPanels"])}
+        self._store({**self._stored(), **written})
+        return written
+
+    def seats(self) -> dict[str, str]:
+        """The entry chosen for each seat; an unreadable value reads as none."""
+        try:
+            return seat_choices(self._stored().get("seats", {}))
+        except ValueError:
+            return {}
+
+    def choose(self, seats: Any) -> dict[str, str]:
+        """Store ``seats`` as the whole choice and return it; ``ValueError`` when it is not a mapping of seats."""
+        chosen = seat_choices(seats)
+        stored = {key: value for key, value in self._stored().items() if key != "seats"}
+        self._store({**stored, "seats": chosen} if chosen else stored)
+        return chosen
 
 
 class WebUIService(Service):
@@ -247,7 +286,8 @@ class WebUIService(Service):
         self._clients: dict[str, ClientModule] = {}
         modules = sorted(f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*.js"))
         preload = "".join(f'<link rel="modulepreload" href="{PAGE_PREFIX}/{name}">\n' for name in modules)
-        self._html = INDEX.read_text(encoding="utf-8").replace("</head>", preload + "</head>", 1)
+        names = f'<script type="importmap">{json.dumps(IMPORT_MAP)}</script>\n'
+        self._html = INDEX.read_text(encoding="utf-8").replace("</head>", names + preload + "</head>", 1)
         self.prefs = PrefsStore(None)
 
     async def start(self) -> None:
@@ -298,6 +338,7 @@ class WebUIService(Service):
                 }
                 for c in self._clients.values()
             ],
+            "seats": self.prefs.seats(),
             "generation": self.ctx.lifecycle.generation,
         }
 
@@ -384,5 +425,18 @@ class WebUIService(Service):
                 raise HTTPException(400, str(exc)) from None
             except OSError as exc:
                 raise HTTPException(500, f"preferences not saved: {exc}") from None
+
+        @router.get("/api/webui/seats")
+        async def read_seats() -> dict[str, str]:
+            return self.prefs.seats()
+
+        @router.put("/api/webui/seats")
+        async def choose_seats(request: Request) -> dict[str, str]:
+            try:
+                return self.prefs.choose(await request.json())
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from None
+            except OSError as exc:
+                raise HTTPException(500, f"seats not saved: {exc}") from None
 
         return router

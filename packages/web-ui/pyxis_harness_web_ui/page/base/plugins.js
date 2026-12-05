@@ -10,6 +10,7 @@ import { amountAttrs, fmtAmount, parseAmount } from './format.js';
 import { T, zh } from './i18n.js';
 import { markdown } from './markdown.js';
 import { waitForRestart } from './restart.js';
+import { occupy } from './seats.js';
 import { openPanel } from './session.js';
 import { slotList, slotRegister } from './slots.js';
 import { state } from './state.js';
@@ -32,6 +33,7 @@ function pluginContext(id) {
   return {
     entry: id, locale: zh ? 'zh' : 'en', theme: () => document.documentElement.dataset.theme,
     slots: { register: (spec, mount) => keep(slotRegister(id, spec, mount)), list: slotList },
+    seats: { register: (spec, mount) => keep(occupy(id, spec, mount)) },
     commands: { register: (spec) => keep(registerCommand(id, spec)), list: () => commandList().map((c) => ({ name: c.name, description: c.description, owner: c.owner })) },
     api: json, host: { call: (method, args) => hostCall(id, method, args) },
     rightbar: { openTab: (kind, opts) => act('openTab', kind, opts), openFile: (path, params) => act('openFile', path, params), close: (tabId) => act('closeTab', tabId), isExpanded: () => act('rightbarOpen'), toggle: () => act('toggleRightbar'), hasFile: (path) => act('hasFile', path) },

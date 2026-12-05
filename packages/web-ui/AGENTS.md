@@ -16,7 +16,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 |---|---|
 | `__init__.py` | 导出 |
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
-| `index.html` | 页面的标记：图标、各区域的骨架、样式表与入口模块的链接 |
+| `index.html` | 图标、框架与设置的席位、提示条，样式表与入口模块的链接 |
 | `page/` | 页面的脚本模块（`.js`）与样式表（`.css`）：入口 `main.js`，其余每个区域一个目录 |
 | `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
@@ -40,7 +40,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 路由 | 内容 |
 |---|---|
-| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单；预加载 `page/` 的全部模块 |
+| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单与席位的选择；导入映射把 `pyxis-harness/` 指向 `/page/base/`；预加载 `page/` 的全部模块 |
 | `GET /page/{path}` | `page/` 之下的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
 | `GET /plugins/boot.json` | 同一份清单；供未内嵌清单的页面获取 |
 | `GET /plugins/{entry}/client.js` | 插件的浏览器模块（`?rev=`：文件的 mtime 与大小） |
@@ -48,6 +48,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `GET /vendor/{name}` | `VENDOR_FILES` 中的脚本，可缓存一年；其余 404 |
 | `GET /api/webui/prefs` | `{"unpinnedPanels": [ids]}` |
 | `PUT /api/webui/prefs` | `{"unpinnedPanels": [ids]}` → 存储后的对象；body 非法 → 400 |
+| `GET /api/webui/seats` | `{席位: 条目 id}`：选了非内置模块的席位 |
+| `PUT /api/webui/seats` | 整份选择 → 存储后的对象；body 非法 → 400 |
 
 ## 页面模块
 
@@ -56,32 +58,34 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 约定 | 内容 |
 |---|---|
 | 声明 | 模块的顶层只有声明；被其它模块使用的才 `export` |
-| `wire()` | 模块对页面的接线：事件绑定、订阅、插槽登记、命令登记、动作的实现；由 `main.js` 调用 |
-| 接线顺序 | `main.js` 的 `WIRED`；一个事件的订阅者按此顺序被通知，同序号的插槽条目按此顺序排列 |
-| 启动 | `main.js`：接线，读取健康状态、会话、模型目录，加载插件的客户端模块，发出 `ready` |
+| `wire()` | 模块对页面的接线：事件绑定、订阅、插槽登记、命令登记、动作的实现 |
+| `mount(el)` | 区域的入口模块（与目录同名）：把 `markup.js` 的标记写进席位，再调用本区域各模块的 `wire()` |
+| 接线顺序 | `main.js` 的 `WIRED`（基础），然后各席位挂载时区域入口的 `WIRED`；一个事件的订阅者按此顺序被通知 |
+| 启动 | `main.js`：接线，登记内置区域，安放框架与设置的席位，读取健康状态、会话、模型目录，加载插件的客户端模块，发出 `ready` |
 | 区域 | 页面分为几个区域，各占 `page/` 下的一个目录；区域的模块只引用 `base/` 与本目录的模块 |
-| 区域之间 | 状态在 `state`；状态变了发事件；要另一个区域做事用动作 |
+| 区域之间 | 状态在 `state`；状态变了发事件；要另一个区域做事用动作；要在别的区域里放东西用插槽 |
+| 元素 | 区域只按 id 取自己的标记与脚本建出的元素；`base/` 只取 `index.html` 的 |
 | 样式表 | `index.html` 中链接的先后即层叠顺序 |
 
 | 目录 | 模块 | 内容 |
 |---|---|---|
 | `page/` | `main.js` | `WIRED`、启动 |
-| `base/` | `state.js`、`events.js`、`actions.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act` |
+| `base/` | `state.js`、`events.js`、`actions.js`、`seats.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act`；席位 `occupy`、`seatAt`、`seatList` |
 | `base/` | `session.js` | 健康状态、会话列表、当前会话、视图：`refreshHealth`、`refreshSessions`、`newSession`、`openSession`、`enterSession`、`openPanel`、`useWorkspace` |
 | `base/` | `agent.js`、`directory.js`、`pins.js`、`prefs.js` | agent 的选项；模型目录；侧栏固定的入口；显示偏好 |
 | `base/` | `slots.js`、`plugins.js`、`commands.js` | 插槽；插件的条目清单与客户端模块；斜杠命令的登记表 |
-| `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本；元素与标记的工具；`/api` 请求；主题；窗口框架元素 |
+| `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本与 `localize`；元素与标记的工具；`/api` 请求；主题；`#frame` 上的布局状态 |
 | `base/` | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
 | `base/` | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
-| `sidebar/` | `sidebar.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
-| `frame/` | `frame.js` | 中间栏：对话与全局面板的切换，顶栏的标题 |
-| `conversation/` | `conversation.js` | 当前会话换了之后对话区的重绘；随视图显隐 |
+| `sidebar/` | `sidebar.js`、`markup.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
+| `frame/` | `frame.js`、`markup.js` | 栅格、顶栏（标题与 `topbar` 插槽）、全局面板；安放侧栏、对话、右侧栏的席位 |
+| `conversation/` | `conversation.js`、`markup.js` | 当前会话换了之后对话区的重绘；随视图显隐；重启提示 |
 | `conversation/` | `transcript.js`、`turns.js`、`streaming.js`、`approvals.js` | 消息、工具行、历史；轮次分组与用量行；事件流；审批与提问卡片 |
 | `conversation/` | `composer.js`、`composer-menu.js`、`slash.js` | 输入区：附件、选区、发送、停靠槽；`/` 与 `@` 菜单；内置斜杠命令 |
 | `conversation/` | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设的标签；会话统计；轨迹视图；改动卡片与改动标签 |
-| `rightbar/` | `rightbar.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
+| `rightbar/` | `rightbar.js`、`markup.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
 | `rightbar/` | `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js` | 标签：起始页、文件树、文件预览、PDF、会话信息 |
-| `settings/` | `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
+| `settings/` | `settings.js`、`markup.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
 | `pages/` | `plugins-page.js` | 插件页；设置里的「内置插件」一节 |
 
 | 目录 | 样式表（按 `index.html` 中的链接顺序层叠） |
@@ -101,6 +105,9 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `sessions` | 读到会话列表与工作区 | – |
 | `session` | 当前会话换了：打开、新建、回到空白 | 会话记录或 `null` |
 | `view` | 视图换了：对话或某个全局面板（`state.view`、`state.panel`） | – |
+| `phase` | 对话区在欢迎页与会话之间换了（`state.phase`：`hero`、`active`） | – |
+| `title` | 当前会话改名了 | – |
+| `restart` | 重启交接的进展 | `{phase: waiting \| done \| failed, generation?}` |
 | `draft` | 下一个会话的工作区换了 | – |
 | `directory` | 读到模型目录 | – |
 | `agent` | agent 的选项读到或改了 | – |
@@ -126,6 +133,36 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 
+## 席位
+
+席位是页面上由一个模块独占的区域；内置区域与插件用同一个接口占用它。
+
+| 席位 | 安放者 | 内置模块 |
+|---|---|---|
+| `frame` | `index.html` 的 `#frame` | `frame/` |
+| `sidebar`、`conversation`、`rightbar` | 占用 `frame` 的模块 | `sidebar/`、`conversation/`、`rightbar/` |
+| `settings` | `index.html` 的 `#settingsSeat` | `settings/` |
+
+| 项 | 契约 |
+|---|---|
+| 占用 | `occupy(owner, {seat, label?}, mount)`；`mount(el)` 在席位的元素里建自己的界面 |
+| 安放 | `seatAt(name, el)`：席位在此元素上；被选中的模块已登记则立即挂载，否则等它登记 |
+| 选择 | 每个席位一个模块：`window.__PYH_BOOT__.seats[席位]` 的条目 id，没有则内置（`web-ui`） |
+| 设置 | 「外观」中的「界面区域」：有多个模块可选的席位各一个下拉框；保存后页面重新加载 |
+| 回退 | 被选中的模块挂载时抛出异常，或到 `ready` 仍未登记：席位由内置模块显示 |
+| `?seats=default` | 本次访问全部席位用内置模块 |
+| 占用 `frame` 的模块 | 自己安放 `sidebar`、`conversation`、`rightbar`，并显示 `topbar` 插槽与 `main` 插槽 |
+| 模块可用的基础 | 页面里 `import("pyxis-harness/<模块>.js")`：`base/` 的模块，如 `state.js`、`events.js`、`actions.js`、`session.js`、`slots.js` |
+
+| 顶栏插槽 `topbar` 的条目 | 登记者 | 位置 `place` |
+|---|---|---|
+| `sidebar.expand` | `sidebar/` | `lead`：标题之前 |
+| `conversation.tags` | `conversation/` | `title`：标题之后 |
+| `rightbar.expand` | `rightbar/` | `trail`：行尾 |
+| `conversation.views` | `conversation/` | `below`：标题行之下 |
+
+示例：[`examples/pyxis-harness-plain-sidebar`](../../examples/pyxis-harness-plain-sidebar)。
+
 ## 宿主窗口
 
 页面可以显示在没有标题栏的窗口里（桌面壳）：系统的窗口按钮画在页面顶边之上，页面的第一行与它们同在一行。
@@ -146,12 +183,19 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 键 | 值 |
 |---|---|
 | `unpinnedPanels` | 列在「更多」菜单中的 `sidebar.panellist` id |
+| `seats` | 席位 → 占用它的条目 id；没有选择时不写这个键 |
 
 | `unpinnedPanels` | 规则 |
 |---|---|
 | 数量 | 至多 200 个字符串 |
 | 长度 | 每个至多 200 个字符 |
 | 没有已注册面板的 id | 保留在存储中 |
+
+| `seats` | 规则 |
+|---|---|
+| 数量 | 至多 16 个席位 |
+| 长度 | 席位名与条目 id 各 1 到 200 个字符 |
+| 条目未登记该席位 | 保留在存储中；页面用内置模块 |
 
 ## token 数的输入
 
