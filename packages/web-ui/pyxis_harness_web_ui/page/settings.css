@@ -1,0 +1,50 @@
+.settingsCard { width: min(800px, 100%); height: min(800px, 100%); display: flex; flex-direction: column; overflow: hidden; border-radius: var(--r-panel); background: var(--bg-layer-2); box-shadow: var(--elev-prominent); }
+.settingsHead { display: flex; align-items: center; gap: 8px; padding: 22px 14px 14px 24px; }
+.settingsHead h2 { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; }
+.settingsBody { flex: 1; min-height: 0; display: flex; }
+.settingsNav { flex: none; width: 188px; display: flex; flex-direction: column; gap: 4px; padding: 0 12px 12px; }
+.settingsNav button { display: flex; align-items: center; gap: 8px; height: 40px; padding: 9px 16px 9px 12px; border: none; border-radius: var(--r-md); background: transparent; color: var(--label-primary); font-size: 14px; line-height: 22px; text-align: left; }
+.settingsNav button[aria-current='page'] { background: var(--nav-active); }
+.settingsContent { flex: 1; min-width: 0; overflow-y: auto; padding: 0 29px 32px 24px; }
+.pluginSearch { position: relative; margin: 0 0 16px; }
+.pluginSearch .ico { position: absolute; left: 12px; top: 10px; width: 16px; height: 16px; color: var(--label-tertiary); pointer-events: none; }
+.pluginSearch .input { height: 36px; padding-left: 36px; }
+.pluginGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pluginCard { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; border: 0.5px solid var(--border-l2); border-radius: var(--r-lg); background: var(--bg-layer-1); }
+.pluginCard .titleRow { gap: 6px; flex-wrap: nowrap; }
+.pluginCard .pcardTitle { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; }
+.pluginCard .pcardDesc { font-size: 12px; line-height: 16px; }
+.pluginGroupHead { margin: 4px 0 10px; font-size: 14px; line-height: 22px; color: var(--label-primary); }
+.pluginGroupHead small { display: block; font-size: 12px; line-height: 16px; color: var(--label-tertiary); }
+@media (max-width: 760px) { .pluginGrid { grid-template-columns: minmax(0, 1fr); } }
+.settingsContent .group:first-child { margin-top: 0; }
+.settingsContent .sectionTitle { margin: 4px 0 2px; font-size: 16px; line-height: 24px; font-weight: 500; }
+.settingsContent .sectionIntro { margin: 0 0 18px; font-size: 13px; line-height: 20px; color: var(--label-secondary); }
+.srow { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 0.5px solid var(--border-l2); }
+.srow:last-child { border-bottom: none; }
+.srow .main { flex: 1; min-width: 0; }
+.srow .title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.srow .title:has(.ico.lead) { display: flex; align-items: center; gap: 8px; }
+.srow .title .ico.lead { width: 16px; height: 16px; flex: none; color: var(--label-secondary); }
+.srow .desc { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--label-tertiary); }
+.srow .ctl { flex: none; max-width: 50%; }
+.srow .ctl .selectWrap { min-width: 180px; }
+.subTitle { font-size: 14px; font-weight: 600; margin: 22px 0 4px; }
+.subTitle + .sectionIntro { margin-bottom: 4px; }
+.numField { display: inline-flex; align-items: center; gap: 6px; }
+.numField .unit { font-size: 12px; color: var(--label-tertiary); }
+.numField input.num { text-align: right; }
+.themeCards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.themeCard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 8px 14px; border: 0.5px solid var(--border-l3); border-radius: var(--r-lg); background: var(--input-major); color: var(--label-primary); font-size: 13px; cursor: pointer; }
+.themeCard[aria-pressed='true'] { border-color: var(--label-primary); box-shadow: 0 0 0 1px var(--label-primary); }
+.subhead { margin: 14px 0 8px; font-size: 11px; line-height: 16px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label-tertiary); }
+.presetCard .meta { margin-left: auto; font: 11px/16px var(--mono); color: var(--label-tertiary); }
+.presetCard .pcardTitle .tag { white-space: nowrap; }
+.pageHead .headTools { display: flex; align-items: center; gap: 8px; }
+.btn.dashed { width: 100%; height: 40px; border: 1px dashed var(--border-l4); border-radius: var(--r-lg); color: var(--label-primary); }
+@media (max-width: 760px) {
+  .settingsBody { flex-direction: column; }
+  .settingsNav { width: auto; flex-direction: row; overflow-x: auto; padding: 0 12px 8px; }
+  .settingsContent { padding: 4px 16px 24px; }
+  .themeCards { grid-template-columns: 1fr; }
+}

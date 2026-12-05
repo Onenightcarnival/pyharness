@@ -1,0 +1,8 @@
+.tipBubble { position: fixed; z-index: 200; max-width: min(50vw, calc(100vw - 24px)); padding: 3px 7px; border-radius: var(--r-sm); background: var(--tooltip); color: #fff; font-size: 13px; line-height: 20px; white-space: pre-line; overflow-wrap: break-word; pointer-events: none; animation: tipIn 0.15s var(--ease); }
+@keyframes tipIn { from { opacity: 0; } }
+.toast { position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 8px); padding: 8px 14px; border-radius: var(--r-md); background: var(--toast); color: #fff; font-size: 13px; line-height: 20px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 50; max-width: calc(100vw - 32px); }
+.toast[data-show] { opacity: 1; transform: translate(-50%, 0); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes sweep { 0% { background-position: 100% 0; } 100% { background-position: -50% 0; } }

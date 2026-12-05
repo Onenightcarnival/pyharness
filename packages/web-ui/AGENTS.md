@@ -16,7 +16,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 |---|---|
 | `__init__.py` | 导出 |
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
-| `index.html` | 页面 |
+| `index.html` | 页面的标记：图标、各区域的骨架、样式表与入口模块的链接 |
+| `page/` | 页面的脚本模块（`.js`）与样式表（`.css`） |
 | `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
@@ -39,13 +40,54 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 路由 | 内容 |
 |---|---|
-| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单 |
+| `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单；预加载 `page/` 的全部模块 |
+| `GET /page/{name}` | `page/` 中的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
 | `GET /plugins/boot.json` | 同一份清单；供未内嵌清单的页面获取 |
 | `GET /plugins/{entry}/client.js` | 插件的浏览器模块（`?rev=`：文件的 mtime 与大小） |
 | `POST /plugins/{entry}/call/{m}` | JSON body → `calls[m](args)` → `{"result": ...}` |
 | `GET /vendor/{name}` | `VENDOR_FILES` 中的脚本，可缓存一年；其余 404 |
 | `GET /api/webui/prefs` | `{"unpinnedPanels": [ids]}` |
 | `PUT /api/webui/prefs` | `{"unpinnedPanels": [ids]}` → 存储后的对象；body 非法 → 400 |
+
+## 页面模块
+
+`page/` 中的脚本是浏览器原生模块，没有构建步骤：模块之间以 `import` 声明依赖，页面只链接入口 `main.js`。
+
+| 约定 | 内容 |
+|---|---|
+| 声明 | 模块的顶层只有声明；被其它模块使用的才 `export` |
+| `wire()` | 模块对页面的接线：事件绑定、插槽登记、命令登记；由 `main.js` 调用 |
+| 接线顺序 | `main.js` 的 `WIRED`；同序号的插槽条目按登记先后排列 |
+| 启动 | `main.js`：接线，然后读取健康状态、会话、模型目录，加载插件的客户端模块 |
+| 样式表 | `index.html` 中链接的先后即层叠顺序 |
+
+| 模块 | 内容 |
+|---|---|
+| `main.js` | 入口：`WIRED`、启动 |
+| `i18n.js` | `T`（界面文本）、`zh`；填入标记中的 `data-i18n` |
+| `dom.js` | `$`、`h`、`esc`、`icon`、`toast`、`sleep` |
+| `state.js` | `state`：当前会话、视图、流式状态、健康、模型目录 |
+| `api.js` | `api`、`json`：`/api` 下的请求 |
+| `theme.js` | 主题：系统、明、暗 |
+| `layout.js` | `frame`、`mobile` |
+| `slots.js` | 插槽：登记、列出、监听、挂载 |
+| `events.js` | 页面事件：`onPlugin`、`emitPlugin` |
+| `plugins.js` | 插件的客户端模块：加载、`require("pyxis-harness")`、`ctx` |
+| `markdown.js` | Markdown、diff 围栏、TeX 公式 |
+| `clipboard.js`、`time.js`、`format.js`、`highlight.js` | 剪贴板；相对时间；数字、金额、时长、大小；代码高亮 |
+| `dialogs.js`、`tooltips.js` | 对话框：输入、确认、重启确认；提示气泡 |
+| `sidebar.js` | 左侧栏：健康状态、会话列表、行菜单、「更多」菜单 |
+| `views.js` | 视图切换：对话、全局面板；入口的固定与取消；新建、打开会话 |
+| `transcript.js`、`turns.js` | 对话流：消息、工具行、审查标记、历史；轮次分组与用量行 |
+| `streaming.js`、`restart.js` | 事件流的读取与续接；重启交接 |
+| `approvals.js` | 审批卡片、提问卡片 |
+| `composer.js`、`composer-menu.js`、`commands.js` | 输入区：附件、选区、发送；`/` 与 `@` 菜单；斜杠命令 |
+| `models.js`、`session-chips.js` | 模型选择；工作区、权限模式、预设的标签 |
+| `prefs.js`、`stats.js`、`trajectory.js` | 显示偏好；会话统计；轨迹视图 |
+| `rightbar.js`、`tabs.js` | 右侧栏：每个会话的标签布局；内置标签与文件渲染器的登记 |
+| `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js`、`changes.js` | 右侧栏的标签：起始页、文件树、文件预览、PDF、会话信息、改动 |
+| `plugins-page.js` | 插件页 |
+| `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
 
 ## 宿主窗口
 

@@ -1,0 +1,21 @@
+.turn { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.process { display: flex; flex-direction: column; min-width: 0; }
+.process[data-empty] { display: none; }
+.processHead { display: flex; align-items: center; gap: 0; height: 24px; padding: 0; border: none; background: none; color: var(--label-tertiary); font-size: 13px; line-height: 24px; text-align: left; }
+.processHead .lead { margin-right: 6px; }
+.processHead .chev { margin-left: 6px; width: 12px; height: 12px; }
+.processHead .lead { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; flex: none; }
+.processHead .ico { width: 14px; height: 14px; }
+.processHead .chev { opacity: 0; transition: transform 0.15s var(--ease); }
+.process:hover .processHead .chev, .process[data-open] .processHead .chev { opacity: 1; }
+.process[data-open] .processHead .chev { transform: rotate(90deg); }
+.processHead[data-state='running'] { display: none; }  /* a running turn's indicator is .running, after its content */
+.processHead[data-state='error'] .lead { color: var(--error); }
+.processHead[data-state='interrupted'] .lead { color: var(--warn); }
+.processBody { display: none; flex-direction: column; gap: 6px; }
+.process[data-open] .processBody { display: flex; }
+html[data-work='compact'] .processBody .reasoning { display: none; }
+.turnUsage { display: inline-flex; align-items: center; gap: 8px; height: 24px; padding: 0; border: none; background: none; color: var(--label-caption); font: 12px/16px var(--mono); font-variant-numeric: tabular-nums; text-align: left; }
+.turnUsage .ico { width: 12px; height: 12px; }
+.turnUsageDetail { display: none; grid-template-columns: auto 1fr; gap: 2px 14px; padding: 4px 0 6px; font: 11px/16px var(--mono); color: var(--label-tertiary); }
+.turnUsageDetail[data-open] { display: grid; }

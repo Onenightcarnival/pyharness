@@ -1,0 +1,1 @@
+export const state = { sessions: [], current: null, view: 'chat', streaming: false, generation: null, health: null, run: null, pending: false, directory: null, sessionModel: null, agent: null, workspaces: null, session: null, sessionWorkspace: null, sessionMode: null, sessionPreset: null, sessionTemporary: false };

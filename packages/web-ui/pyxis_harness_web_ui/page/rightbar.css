@@ -1,0 +1,23 @@
+.rightbar { position: relative; min-width: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 0.5px solid var(--border-l3); background: var(--bg-base); }
+.rightbar[hidden] { display: none; }
+.rightbar[data-fullscreen] { position: fixed; inset: 0; z-index: 40; border-left: none; }
+.rightbar[data-fullscreen] .rbHandle { display: none; }
+.rbHandle { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 5; }
+.rbHandle:hover { background: color-mix(in srgb, var(--info) 30%, transparent); }
+.rbStrip { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 8px 0 10px; border-bottom: 0.5px solid var(--border-l3); }
+.rbTabs { flex: 1; display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.rbTabs::-webkit-scrollbar { display: none; }
+.rbChip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-radius: var(--r-sm); color: var(--label-secondary); font-size: 13px; white-space: nowrap; flex: 0 1 auto; min-width: 0; max-width: 200px; cursor: default; }
+.rbChip[data-quiet] { padding-right: 10px; }
+.rbChip .label { overflow: hidden; text-overflow: ellipsis; }
+.rbChip .ico { width: 16px; height: 16px; flex: none; }
+.rbChip[aria-selected='true'] { background: var(--hover); color: var(--label-primary); }
+.rbChip .close { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--label-tertiary); opacity: 0; }
+.rbChip:hover .close, .rbChip[aria-selected='true'] .close, .rbChip:focus-within .close { opacity: 1; }
+.rbChip .close .ico { width: 12px; height: 12px; }
+.rbAdd { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--label-tertiary); }
+.rbTools { flex: none; display: flex; align-items: center; gap: 2px; }
+.rbBody { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.rbBody > * { flex: none; }
+.rbBody > .fileTree, .rbBody > .docBody, .rbBody > .rbGuide, .rbBody > .rbScroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.rbEmpty { padding: 24px 16px; font-size: 13px; color: var(--label-tertiary); }

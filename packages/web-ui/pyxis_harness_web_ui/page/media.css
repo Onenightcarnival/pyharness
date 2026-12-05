@@ -1,0 +1,67 @@
+@media (hover: hover) {
+  .iconButton:hover, .panelRow:hover, .projectRow:hover, .sessionRow:hover, .chip:hover, .selectChip:hover:not(:disabled) { background: var(--hover); }
+  .panelItem:hover .panelRow { background: var(--hover); padding-right: 38px; }
+  .panelItem:hover .rowPin { opacity: 1; }
+  .rowPin:hover { background: var(--active); color: var(--label-primary); }
+  .newSession:hover { background: var(--floating-hover); }
+  .sessionRow:hover .time { display: none; }
+  .sessionRow:hover .rowActions, .projectRow:hover .rowActions { display: inline-flex; }
+  .projectRow:hover .folder { display: none; }
+  .projectRow:hover .fold { display: block; }
+  .rowActions .iconButton:hover { color: var(--label-primary); background: var(--active); }
+  .drow:hover { color: var(--label-secondary); }
+  .drow:hover .lead .leadIcon { opacity: 0; }
+  .drow:hover .lead .chevron { opacity: 1; }
+  .action:hover { background: var(--hover); color: var(--label-secondary); }
+  .add:hover:not(:disabled) { background: var(--hover-solid); }
+  .send:hover:not(:disabled) { background: var(--info-hover); }
+  .send[data-mode='stop']:hover { background: var(--primary-hover); }
+  .btn:hover:not(:disabled) { background: var(--hover); }
+  .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .btn.reject:hover:not(:disabled), .btn.danger:hover:not(:disabled) { background: var(--hover-danger); color: var(--error); }
+  .moreRow:hover, .settingsNav button:hover { background: var(--hover); }
+  .fileRow:hover { background: var(--hover); }
+  .rbChip:hover { color: var(--label-primary); }
+  .rbAdd:hover, .rbChip .close:hover { background: var(--hover); color: var(--label-primary); }
+  .guideCard:hover { background: var(--hover); }
+  .changesHead:hover, .changesRow:hover, .changesMore:hover { background: var(--hover); }
+  .processHead:hover { color: var(--label-secondary); }
+  .statChip:not([data-static]):hover { background: var(--hover); color: var(--label-secondary); }
+  .trajRow:hover, .trajTurnHead:hover, .trajTrack:hover { background: var(--hover); }
+  .turnUsage:hover { color: var(--label-tertiary); }
+  .themeCard:hover { background: var(--hover-solid); }
+  .prow:hover { background: var(--hover); }
+  .menuRow:hover { background: var(--hover); }
+  .dirRow:hover { background: var(--hover); }
+  .presetCard:hover { background: var(--hover-solid); }
+  .pickRow:hover { background: var(--hover); }
+  .codeBanner button:hover { color: var(--label-primary); }
+}
+.disclosure[data-open] .drow .lead .leadIcon { opacity: 0; }
+.disclosure[data-open] .drow .lead .chevron { opacity: 1; }
+
+@media (max-width: 760px) {
+  .frame, .frame[data-collapsed], .frame[data-rightbar], .frame[data-collapsed][data-rightbar] { grid-template-columns: minmax(0, 1fr) 0px; }
+  .rightbar { position: fixed; inset: 0; z-index: 40; border-left: none; }
+  .rbHandle { display: none; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(300px, 86vw); z-index: 40; transform: translateX(-100%); visibility: hidden; transition: transform 0.25s var(--ease), visibility 0s 0.25s; }
+  .frame[data-drawer] .sidebar { transform: none; visibility: visible; transition: transform 0.25s var(--ease); box-shadow: 0 0 40px rgba(0, 0, 0, 0.12); }
+  .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, 0.24); }
+  .frame[data-drawer] .scrim { display: block; }
+  .openSidebar { display: inline-flex !important; }
+  .topBar[data-panel] { display: flex; }
+  .collapseSidebar { display: none; }
+  .conversation { --chat-width: calc(100% - 32px); }
+  .column { padding-left: 0; padding-right: 0; }
+  .composerSeat { padding: 0 8px 8px; }
+  .headline { font-size: 22px; line-height: 28px; }
+  .page { padding: 0 16px 32px; }
+  .bubble { max-width: 88%; }
+  .field { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .fieldLabel { line-height: 20px; }
+  .form { padding: 14px; }
+  .menu, .menu.left { right: 0; left: 0; max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

@@ -1,0 +1,47 @@
+.md { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 24px; color: var(--label-primary); }
+.md > :first-child { margin-top: 0 !important; }
+.md > :last-child { margin-bottom: 0 !important; }
+.md p { margin: 16px 0; }
+.md h1 { font-size: 21px; line-height: 30px; font-weight: 700; margin: 32px 0 16px; }
+.md h2 { font-size: 19px; line-height: 28px; font-weight: 700; margin: 32px 0 16px; }
+.md h3 { font-size: 18px; line-height: 26px; font-weight: 700; margin: 32px 0 16px; }
+.md h4, .md h5, .md h6 { font-size: 14px; line-height: 24px; font-weight: 600; margin: 16px 0; }
+.md strong { font-weight: 600; }
+.md a { color: var(--link); font-weight: 500; text-decoration: none; }
+.md a:hover { text-decoration: underline dotted; text-underline-offset: 3px; }
+.md ul, .md ol { margin: 16px 0; padding-left: 18px; }
+.md li + li { margin-top: 6px; }
+.md li::marker { color: var(--label-secondary); }
+.md li > ul, .md li > ol { margin: 4px 0 0; }
+.md hr { border: none; height: 0.5px; margin: 32px 0; background: var(--border-l2); }
+.md blockquote { margin: 16px 0; padding-left: 14px; border-left: 2px solid var(--label-caption); color: var(--label-secondary); }
+.md :not(pre) > code { font-family: var(--mono); font-size: 12px; padding: 1px 5px; border-radius: 6px; background: var(--inline-code); }
+.md .tableScroll { max-width: 100%; overflow-x: auto; margin: 16px 0; }
+.md table { border-collapse: collapse; width: max-content; max-width: 100%; }
+.md th, .md td { text-align: start; padding: 10px 16px; font-size: 13px; line-height: 22px; min-width: 80px; }
+.md th { font-weight: 500; border-bottom: 0.5px solid var(--border-l3); }
+.md td { border-bottom: 0.5px solid var(--border-l2); }
+.md th:first-child, .md td:first-child { padding-left: 0; }
+.codeBlock { margin: 16px 0; border-radius: var(--r-lg); background: var(--code-block); font: 11px/19px var(--mono); }
+.codeBanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 18px 0 22px; font: 11px/18px var(--font); color: var(--label-secondary); }
+.codeBanner .lang { font-family: var(--mono); color: var(--label-tertiary); }
+.codeBanner button { border: none; background: none; padding: 0; color: var(--label-tertiary); display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
+.codeBlock pre { margin: 0; padding: 6px 22px 20px; overflow-x: auto; font: 11px/19px var(--mono); white-space: pre; }
+.codeBlock[data-diff] pre { padding-left: 0; padding-right: 0; }
+.codeBlock[data-diff] code { display: inline-block; min-width: 100%; vertical-align: top; }
+.codeBlock[data-diff] .dl { display: block; padding: 0 22px; }
+.codeBlock[data-diff] .dl[data-k='add'] { background: color-mix(in srgb, var(--success) 14%, transparent); }
+.codeBlock[data-diff] .dl[data-k='del'] { background: color-mix(in srgb, var(--error) 11%, transparent); }
+.codeBlock[data-diff] .dl[data-k='hunk'] { background: color-mix(in srgb, var(--info) 8%, transparent); color: var(--info); }
+.codeBlock[data-diff] .dl[data-k='meta'] { color: var(--label-tertiary); }
+.math math { font-family: 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', 'Noto Sans Math', 'STIX Math', math; font-size: 1.15em; }
+.math mtable[columnalign^='right left'] > mtr > mtd:nth-child(odd) { padding-right: 0; text-align: right; }
+.math mtable[columnalign^='right left'] > mtr > mtd:nth-child(even) { padding-left: 0; text-align: left; }
+.math mtable[columnalign^='left'] > mtr > mtd { text-align: left; }
+.math[data-display] { display: block; margin: 16px 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.math[data-display] > code { display: block; padding: 10px 14px; border-radius: var(--r-md); background: var(--code-block); font: 11px/19px var(--mono); white-space: pre-wrap; text-align: left; }
+.compact .math[data-display] { margin: 4px 0; }
+.compact { font-size: 13px; line-height: 20px; color: var(--label-tertiary); }
+.compact p, .compact ul, .compact ol, .compact blockquote { margin: 4px 0; }
+.compact h1, .compact h2, .compact h3, .compact h4 { margin: 8px 0 4px; font: inherit; font-weight: 600; }
+.compact .codeBlock { margin: 4px 0; }

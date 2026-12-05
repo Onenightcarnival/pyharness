@@ -1,0 +1,55 @@
+.fileHead { position: relative; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 8px 0 12px; font: 12px/18px var(--mono); border-bottom: 0.5px solid var(--border-l2); }
+.fileHead .headTools { display: flex; align-items: center; gap: 2px; flex: none; }
+.fileHead .btn.sm { height: 24px; padding: 0 6px 0 8px; font-family: var(--font); }
+.pathLabel { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; direction: rtl; text-align: left; color: var(--label-tertiary); }
+.pathLabel bdi { unicode-bidi: isolate; direction: ltr; }
+.pathLabel b { font-weight: 500; color: var(--label-primary); }
+.pathLabel[data-overflow] { mask-image: linear-gradient(to right, transparent, #000 28px); }
+.fileTree { padding: 4px 0 12px; }
+.fileRow { display: flex; align-items: center; gap: 7px; width: 100%; height: 28px; padding: 0 12px; border: none; border-radius: 0; background: transparent; color: var(--label-primary); font-size: 13px; text-align: left; }
+.fileRow .ico { width: 16px; height: 16px; flex: none; }
+.fileRow .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fileRow .size { font-size: 11px; color: var(--label-caption); font-variant-numeric: tabular-nums; }
+.fileRow[data-hidden] { color: var(--label-tertiary); }
+.fileNote { display: flex; align-items: center; min-height: 28px; padding: 0 12px; font-size: 12px; color: var(--label-tertiary); }
+.fileNote[data-tone='error'] { color: var(--error); }
+.fileNote[data-tone='warn'] { color: var(--warn-label); padding: 8px 14px; }
+.fileNote[hidden] { display: none; }
+.fileNote a { margin-left: auto; padding-left: 12px; color: var(--link); white-space: nowrap; }
+.fileHead .iconButton[aria-pressed='true'] { color: var(--label-primary); }
+.fileHead .iconButton[data-extra][aria-pressed='true'] { color: var(--accent); background: var(--hover); }
+.fileSearch { position: relative; flex: none; display: flex; align-items: center; padding: 8px 10px 4px; }
+.fileSearch .input { height: 30px; padding: 0 30px; font-size: 13px; }
+.fileSearch > .ico { position: absolute; left: 19px; width: 14px; height: 14px; color: var(--label-tertiary); pointer-events: none; }
+.fileSearch .iconButton { position: absolute; right: 14px; width: 22px; height: 22px; }
+.fileStatus { flex: none; min-height: 24px; }
+.fileRow mark { border-radius: 3px; background: color-mix(in srgb, var(--info) 24%, transparent); color: inherit; }
+.fileRow[data-context] .name { color: var(--label-secondary); }
+.fileRow:focus-visible { background: var(--hover); }
+.ft-folder { color: #e3a93a; } .ft-md { color: var(--info); } .ft-code { color: #c9a227; } .ft-data { color: #d9674b; } .ft-image { color: #9b6fd3; } .ft-text, .ft-bin { color: var(--label-tertiary); }
+.docMd { padding: 14px 16px 24px; }
+.docCode { padding: 8px 10px; }
+.docCode .codeBlock { margin: 0; }
+.docCode[data-wrap] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.filePreview { margin: 0; padding: 12px 14px; font: 12px/19px var(--mono); white-space: pre; overflow: auto; color: var(--label-primary); }
+.filePreview[data-wrap] { white-space: pre-wrap; overflow-wrap: anywhere; }
+.docImage { padding: 16px; display: flex; justify-content: center; }
+.rbBody > .docBody[data-frame] { display: flex; flex-direction: column; overflow: hidden; }
+.docFrame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+.docImage img { max-width: 100%; height: auto; border-radius: var(--r-md); }
+.docEmpty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 48px 16px; color: var(--label-tertiary); font-size: 13px; text-align: center; }
+.docEmpty .ico { width: 32px; height: 32px; }
+.docEmpty p { margin: 0; }
+.rbGuide { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px 16px; }
+.guideMark { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; color: var(--label-caption); box-shadow: inset 0 0 0 0.5px var(--border-l4); }
+.guideMark .ico { width: 22px; height: 22px; }
+.guideCards { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 8px; }
+.guideCard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border: none; border-radius: 20px; background: color-mix(in srgb, var(--label-primary) 4%, transparent); color: inherit; text-align: left; }
+.guideCard .ico { width: 20px; height: 20px; flex: none; }
+.guideMain { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.guideTitle { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--label-primary); }
+.guideDesc { font-size: 12px; line-height: 16px; color: var(--label-tertiary); }
+.fileHead .menu.rbMenu { top: calc(100% + 4px); bottom: auto; right: 8px; left: auto; min-width: 160px; }
+.kvTable { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; padding: 12px 14px; font-size: 13px; }
+.kvTable dt { color: var(--label-tertiary); } .kvTable dd { margin: 0; font-family: var(--mono); font-size: 12px; overflow-wrap: anywhere; }
+pre.hl, code.hl { color: inherit; }

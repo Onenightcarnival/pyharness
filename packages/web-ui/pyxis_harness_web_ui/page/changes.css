@@ -1,0 +1,37 @@
+.turnTail { width: 100%; margin: 6px 0 10px; }
+.changesCard { border-radius: 16px; box-shadow: inset 0 0 0 0.5px var(--border-l3); overflow: hidden; }
+.changesHead { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: none; background: transparent; color: var(--label-primary); font-size: 13px; text-align: left; }
+.changesHead .iconBox { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 10px; background: color-mix(in srgb, var(--label-primary) 5%, transparent); box-shadow: inset 0 0 0 0.5px var(--border-l3); flex: none; }
+.changesHead .iconBox .ico { width: 16px; height: 16px; }
+.changesTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.changesHead .hint { display: none; font-size: 12px; color: var(--label-tertiary); white-space: nowrap; }
+.changesHead:hover .stat, .changesHead:focus-visible .stat { display: none; }
+.changesHead:hover .hint, .changesHead:focus-visible .hint { display: inline; }
+.stat { font: 12px/18px var(--mono); white-space: nowrap; color: var(--label-tertiary); }
+.stat .plus { color: var(--success); } .stat .minus { color: var(--error); }
+.changesRows { border-top: 0.5px solid var(--border-l2); }
+.changesRow { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 14px; border: none; background: transparent; color: var(--label-primary); font-size: 13px; text-align: left; }
+.changesRow .ico { width: 16px; height: 16px; flex: none; }
+.changesRow .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changesRow[hidden] { display: none; }
+.changesMore { width: 100%; height: 30px; border: none; border-top: 0.5px solid var(--border-l2); background: transparent; color: var(--label-tertiary); font-size: 12px; }
+.changesSelect { flex: 1 1 auto; min-width: 0; height: 26px; padding: 0 26px 0 8px; font: 12px var(--mono); }
+.diffScroll { overflow: auto; padding: 6px 0 16px; }
+.diffNote { padding: 6px 14px; font-size: 12px; color: var(--label-tertiary); }
+table.diff { min-width: 100%; border-collapse: collapse; font: 12px/20px var(--mono); }
+table.diff td { padding: 0; vertical-align: top; }
+table.diff td.no { width: 40px; min-width: 40px; padding: 0 8px 0 4px; text-align: right; color: var(--label-caption); user-select: none; white-space: nowrap; }
+table.diff td.code { padding: 0 12px 0 2px; white-space: pre; }
+table.diff[data-wrap] td.code { white-space: pre-wrap; overflow-wrap: anywhere; }
+table.diff[data-split] { table-layout: fixed; width: 100%; min-width: 0; }
+table.diff[data-split] td.code { width: auto; overflow: hidden; }
+table.diff col.colNo { width: 40px; }
+table.diff .sign { display: inline-block; width: 12px; color: var(--label-caption); user-select: none; }
+table.diff tr.k-add td.code, table.diff td.code.k-add { background: color-mix(in srgb, var(--success) 10%, transparent); }
+table.diff tr.k-add td.no, table.diff td.no.k-add { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+table.diff tr.k-add .sign, table.diff td.k-add .sign { color: var(--success); }
+table.diff tr.k-del td.code, table.diff td.code.k-del { background: color-mix(in srgb, var(--error) 10%, transparent); }
+table.diff tr.k-del td.no, table.diff td.no.k-del { background: color-mix(in srgb, var(--error) 18%, transparent); color: var(--error); }
+table.diff tr.k-del .sign, table.diff td.k-del .sign { color: var(--error); }
+table.diff td.k-empty { background: color-mix(in srgb, var(--label-primary) 3%, transparent); }
+table.diff tr.hunk td { padding: 3px 12px; background: color-mix(in srgb, var(--info) 8%, transparent); color: var(--label-tertiary); font-size: 11px; white-space: nowrap; }

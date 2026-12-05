@@ -6,11 +6,13 @@ browsing, the inspect ``ui`` topic.
 from __future__ import annotations
 
 import json
+import re
+from pathlib import Path
 
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_web_ui import VENDOR, PrefsStore
+from pyxis_harness_web_ui import INDEX, PAGE, PAGE_TYPES, VENDOR, PrefsStore
 from pyxis_harness_workspace import files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
@@ -65,8 +67,35 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
     async with Harness(profile, patch=[HTTP_OFF]) as h, client(h) as c:
         page = (await c.get("/")).text
         assert "window.__PYH_BOOT__ = " in page and '"id": "uiplugin"' not in page
+        # The page is its markup; its modules and style sheets are files of their own, preloaded.
+        assert '<script type="module" src="/page/main.js"></script>' in page
+        assert '<link rel="modulepreload" href="/page/main.js">' in page and "<style>" not in page
+        main = await c.get("/page/main.js")
+        assert main.headers["content-type"].startswith("text/javascript") and "module.wire()" in main.text
+        assert main.headers["cache-control"] == "no-cache"
+        again = await c.get("/page/main.js", headers={"If-None-Match": main.headers["etag"]})
+        assert again.status_code == 304 and not again.content
+        for name in page_files(page):
+            assert (await c.get(f"/page/{name}")).status_code == 200, name
+        for name in ("nope.js", "main.py", "%2e%2e%2findex.html", "%2e%2e%5cindex.html"):
+            assert (await c.get(f"/page/{name}")).status_code == 404, name
         # A host window without a title bar marks the page; the page leaves the window's controls room.
-        assert "html[data-window='darwin'] { --window-lead: 78px; }" in page and "-webkit-app-region: drag" in page
+        frame = (await c.get("/page/frame.css")).text
+        assert "html[data-window='darwin'] { --window-lead: 78px; }" in frame and "-webkit-app-region: drag" in frame
+
+
+def page_files(page: str) -> list[str]:
+    """Names of the files under ``/page/`` the page links, and of the modules those import."""
+    names = set(re.findall(r'"/page/([^"]+)"', page))
+    names |= {match for file in PAGE.glob("*.js") for match in re.findall(r"from './([^']+)'", file.read_text("utf-8"))}
+    return sorted(names)
+
+
+def test_every_page_file_is_served_and_linked():
+    """Every page file is of a served type, and linked by the page or imported by a module."""
+    files = {f.name for f in PAGE.iterdir()}
+    assert all(Path(name).suffix in PAGE_TYPES for name in files)
+    assert set(page_files(INDEX.read_text("utf-8"))) == files
 
 
 async def test_page_preferences_are_validated_and_persist_per_profile(home):
@@ -124,8 +153,7 @@ async def test_vendored_scripts_are_served_with_a_long_cache(home):
         assert "Khan Academy" in (VENDOR / "katex.LICENSE").read_text()
         assert (await c.get("/vendor/katex.LICENSE")).status_code == 404
         assert (await c.get("/vendor/nope.js")).status_code == 404
-        page = (await c.get("/")).text
-        assert "/vendor/katex.min.js" in page
+        assert "/vendor/katex.min.js" in (await c.get("/page/markdown.js")).text
 
 
 async def test_workspace_files_api(home, workspace, tmp_path):

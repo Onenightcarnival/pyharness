@@ -1,6 +1,6 @@
 # Web 界面
 
-`pyxis-harness-web-ui`：`/` 下的单个自包含页面；无外部请求；数据来自 `/api`。
+`pyxis-harness-web-ui`：`/` 下的页面，标记在 `index.html`，脚本模块与样式表在 `/page/` 下；无外部请求；数据来自 `/api`。
 
 ## 视觉
 
@@ -77,7 +77,7 @@ DeepSeek Harness Web 的设计系统；不含 DeepSeek 标志、名称、标语�
 
 ## API
 
-`pyxis-harness-web-ui` 的路由（无前缀）：`GET /` 页面（含 `window.__PYH_BOOT__` 模块清单）；`GET /plugins/{entry}/client.js` 插件的浏览器模块；`POST /plugins/{entry}/call/{method}` 以 JSON 对象调用插件在 `register_client(calls=)` 登记的函数，返回 `{"result"}`，`ValueError` 为 422。
+`pyxis-harness-web-ui` 的路由（无前缀）：`GET /` 页面（含 `window.__PYH_BOOT__` 模块清单）；`GET /page/{name}` 页面的脚本模块与样式表；`GET /plugins/{entry}/client.js` 插件的浏览器模块；`POST /plugins/{entry}/call/{method}` 以 JSON 对象调用插件在 `register_client(calls=)` 登记的函数，返回 `{"result"}`，`ValueError` 为 422。
 
 `pyxis-harness-api`，前缀 `/api`。
 

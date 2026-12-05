@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import inspect
 import json
 from collections.abc import Callable
@@ -14,6 +15,9 @@ from pydantic import BaseModel
 from pyxis_harness import Service, package_prompts
 
 INDEX = Path(__file__).with_name("index.html")
+PAGE = Path(__file__).with_name("page")
+PAGE_PREFIX = "/page"
+PAGE_TYPES: dict[str, str] = {".js": "text/javascript", ".css": "text/css"}  # suffix -> content type
 PANEL: str = package_prompts(__file__)["service"]["PANEL"]
 PROMPT_ORDER = 140
 VENDOR = Path(__file__).with_name("vendor")
@@ -235,7 +239,10 @@ class WebUIService(Service):
     def __init__(self, ctx: Any, config: Config) -> None:
         super().__init__(ctx, config)
         self._clients: dict[str, ClientModule] = {}
-        self._html = INDEX.read_text(encoding="utf-8")
+        preload = "".join(
+            f'<link rel="modulepreload" href="{PAGE_PREFIX}/{f.name}">\n' for f in sorted(PAGE.glob("*.js"))
+        )
+        self._html = INDEX.read_text(encoding="utf-8").replace("</head>", preload + "</head>", 1)
         self.prefs = PrefsStore(None)
 
     async def start(self) -> None:
@@ -298,6 +305,19 @@ class WebUIService(Service):
         async def index() -> str:
             boot = json.dumps(self.boot_manifest(), ensure_ascii=False).replace("<", "\\u003c")
             return self._html.replace("</head>", f"<script>window.__PYH_BOOT__ = {boot};</script>\n</head>", 1)
+
+        @router.get(PAGE_PREFIX + "/{name}")
+        async def page_file(name: str, request: Request) -> Response:
+            media = PAGE_TYPES.get(Path(name).suffix)
+            file = PAGE / name
+            if media is None or not file.is_file():
+                raise HTTPException(404, f"no page file {name!r}")
+            body = file.read_bytes()
+            tag = f'"{hashlib.sha256(body).hexdigest()[:16]}"'
+            headers = {"Cache-Control": "no-cache", "ETag": tag}
+            if request.headers.get("if-none-match") == tag:
+                return Response(status_code=304, headers=headers)
+            return Response(body, media_type=media, headers=headers)
 
         @router.get(prefix + "/boot.json")
         async def boot_json() -> dict[str, Any]:

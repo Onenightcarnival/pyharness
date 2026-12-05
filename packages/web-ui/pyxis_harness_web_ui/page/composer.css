@@ -1,0 +1,26 @@
+.composerSeat { flex: none; position: relative; bottom: auto; display: flex; flex-direction: column; align-items: center; padding: 0 16px 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--bg-base) 0%, transparent) 0, var(--bg-base) 36px); }
+.conversation[data-phase='hero'] .composerSeat { position: static; background: none; padding: 0; }
+.conversation[data-phase='hero'] .card { max-width: none; }
+#approval { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.conversation[data-phase='hero'] .hero .composerSlot { display: contents; }
+.notice { width: 100%; max-width: calc(var(--chat-width) + 32px); margin-bottom: 6px; padding: 4px 8px; border-radius: var(--r-md); background: var(--hover); color: var(--label-secondary); font-size: 12px; line-height: 18px; display: flex; align-items: center; gap: 6px; }
+.notice[hidden] { display: none; }
+.card { position: relative; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: calc(var(--chat-width) + 32px); padding-top: 8px; border-radius: var(--r-panel); background: var(--input-major); --stroke-color: var(--border-l2); }
+.card textarea { display: block; width: 100%; min-height: 36px; max-height: 336px; resize: none; border: none; outline: none; background: transparent; padding: 4px 14px 0; color: var(--label-primary); font: 14px/24px var(--font); overflow-y: auto; }
+.card textarea::placeholder { color: var(--label-caption); }
+.conversation[data-phase='hero'] .card textarea { min-height: 52px; }
+.cardRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 8px 6px; min-width: 0; }
+.cardRow .left, .cardRow .right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cardRow .left { flex: 1 1 auto; overflow: hidden; }
+.cardRow .left .selectChip { flex: 0 1 auto; min-width: 28px; }
+.cardRow .right { margin-left: auto; flex: none; max-width: 55%; }
+.cardRow .right #modelChip { flex: 0 1 auto; min-width: 60px; }
+.selectChip { display: inline-flex; align-items: center; gap: 4px; max-width: 240px; height: 28px; padding: 0 6px 0 8px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--label-secondary); font-size: 13px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.selectChip .label { overflow: hidden; text-overflow: ellipsis; }
+.selectChip .sub { color: var(--label-caption); font-weight: 400; }
+.add { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: none; border-radius: 999px; corner-shape: round; background: var(--selector); color: var(--label-primary); }
+.add:disabled { opacity: 0.5; }
+.send { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border: none; border-radius: 999px; corner-shape: round; background: var(--info); color: #fff; transform: translateY(-2px); }
+.send:disabled { opacity: 0.4; }
+.send[data-mode='stop'] { opacity: 1; background: var(--primary-fill); color: var(--primary-label); }
+.send .ico { width: 18px; height: 18px; stroke-width: 2; }
