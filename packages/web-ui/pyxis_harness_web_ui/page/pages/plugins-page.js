@@ -1,11 +1,11 @@
-import { json } from './api.js';
-import { confirmDialog, confirmRestart } from './dialogs.js';
-import { $, esc, icon, toast } from './dom.js';
-import { T } from './i18n.js';
-import { loadEntries, moduleStatus } from './plugins.js';
-import { waitForRestart } from './restart.js';
-import { openPanel } from './session.js';
-import { slotGet, slotRegister } from './slots.js';
+import { json } from '../base/api.js';
+import { confirmDialog, confirmRestart } from '../base/dialogs.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { T } from '../base/i18n.js';
+import { loadEntries, moduleStatus } from '../base/plugins.js';
+import { waitForRestart } from '../base/restart.js';
+import { openPanel } from '../base/session.js';
+import { slotGet, slotRegister } from '../base/slots.js';
 
 const STATE_TAG = { active: ['success', 'running'], pending: ['warning', 'pending'], disabled: ['quiet', 'disabled'], failed: ['danger', 'failed'], stopped: ['quiet', 'stopped'] };
 function entryGlyph(e) {

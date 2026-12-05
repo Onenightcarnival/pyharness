@@ -1,10 +1,10 @@
 import { renderApproval } from './approvals.js';
 import { renderDock, updateComposer } from './composer.js';
-import { $ } from './dom.js';
-import { on } from './events.js';
+import { $ } from '../base/dom.js';
+import { on } from '../base/events.js';
 import { closeModelMenu, renderModelChip } from './models.js';
 import { renderSessionChips } from './session-chips.js';
-import { state } from './state.js';
+import { state } from '../base/state.js';
 import { renderStats } from './stats.js';
 import { attach } from './streaming.js';
 import { setConvView } from './trajectory.js';

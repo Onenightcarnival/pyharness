@@ -1,11 +1,11 @@
-import { act } from './actions.js';
-import { json } from './api.js';
-import { currentSpec, loadDirectory, specLabel } from './directory.js';
-import { $, esc, icon, toast } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
-import { setSession } from './session.js';
-import { state } from './state.js';
+import { act } from '../base/actions.js';
+import { json } from '../base/api.js';
+import { currentSpec, loadDirectory, specLabel } from '../base/directory.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
+import { setSession } from '../base/session.js';
+import { state } from '../base/state.js';
 import { renderStats } from './stats.js';
 
 export function renderModelChip() {

@@ -77,25 +77,51 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
         assert again.status_code == 304 and not again.content
         for name in page_files(page):
             assert (await c.get(f"/page/{name}")).status_code == 200, name
-        for name in ("nope.js", "main.py", "%2e%2e%2findex.html", "%2e%2e%5cindex.html"):
+        for name in (
+            "nope.js",
+            "main.py",
+            "base",
+            "base/nope.js",
+            "%2e%2e%2findex.html",
+            "base/%2e%2e/%2e%2e/service.py",
+        ):
             assert (await c.get(f"/page/{name}")).status_code == 404, name
         # A host window without a title bar marks the page; the page leaves the window's controls room.
-        frame = (await c.get("/page/frame.css")).text
+        frame = (await c.get("/page/frame/frame.css")).text
         assert "html[data-window='darwin'] { --window-lead: 78px; }" in frame and "-webkit-app-region: drag" in frame
 
 
 def page_files(page: str) -> list[str]:
-    """Names of the files under ``/page/`` the page links, and of the modules those import."""
+    """Paths under ``/page/`` of the files the page links, and of the modules those import."""
     names = set(re.findall(r'"/page/([^"]+)"', page))
-    names |= {match for file in PAGE.glob("*.js") for match in re.findall(r"from './([^']+)'", file.read_text("utf-8"))}
+    for file in PAGE.rglob("*.js"):
+        for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
+            names.add((file.parent / target).resolve().relative_to(PAGE).as_posix())
     return sorted(names)
 
 
 def test_every_page_file_is_served_and_linked():
     """Every page file is of a served type, and linked by the page or imported by a module."""
-    files = {f.name for f in PAGE.iterdir()}
+    files = {f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*") if f.is_file()}
     assert all(Path(name).suffix in PAGE_TYPES for name in files)
     assert set(page_files(INDEX.read_text("utf-8"))) == files
+
+
+def test_page_regions_meet_only_in_the_base():
+    """
+    A module imports from its own directory; a region's module also from ``base``; the entry from every directory.
+
+    | module in           | imports                    |
+    |---------------------|----------------------------|
+    | `page/`             | `./<directory>/<module>`   |
+    | `page/base/`        | `./<module>`               |
+    | `page/<region>/`    | `./<module>`, `../base/<module>` |
+    """
+    for file in PAGE.rglob("*.js"):
+        region = file.parent.relative_to(PAGE).as_posix()
+        for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
+            home = (file.parent / target).resolve().parent.relative_to(PAGE).as_posix()
+            assert region == "." or home in {region, "base"}, f"{file.name} imports {target}"
 
 
 async def test_page_preferences_are_validated_and_persist_per_profile(home):
@@ -153,7 +179,7 @@ async def test_vendored_scripts_are_served_with_a_long_cache(home):
         assert "Khan Academy" in (VENDOR / "katex.LICENSE").read_text()
         assert (await c.get("/vendor/katex.LICENSE")).status_code == 404
         assert (await c.get("/vendor/nope.js")).status_code == 404
-        assert "/vendor/katex.min.js" in (await c.get("/page/markdown.js")).text
+        assert "/vendor/katex.min.js" in (await c.get("/page/base/markdown.js")).text
 
 
 async def test_workspace_files_api(home, workspace, tmp_path):

@@ -1,10 +1,10 @@
-import { json } from './api.js';
-import { commandList, runCommand } from './commands.js';
+import { json } from '../base/api.js';
+import { commandList, runCommand } from '../base/commands.js';
 import { autosize, input, updateComposer } from './composer.js';
-import { $, esc, icon } from './dom.js';
-import { T } from './i18n.js';
-import { isTemporary } from './session.js';
-import { state } from './state.js';
+import { $, esc, icon } from '../base/dom.js';
+import { T } from '../base/i18n.js';
+import { isTemporary } from '../base/session.js';
+import { state } from '../base/state.js';
 
 const cmenu = { el: null, mode: null, items: [], index: 0, token: null, timer: null, seq: 0 };
 export function cmenuClose() { if (cmenu.el) { cmenu.el.remove(); cmenu.el = null; } cmenu.mode = null; cmenu.items = []; cmenu.token = null; }

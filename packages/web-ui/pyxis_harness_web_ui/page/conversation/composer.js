@@ -1,14 +1,14 @@
-import { provide } from './actions.js';
-import { api, json } from './api.js';
-import { runCommand } from './commands.js';
+import { provide } from '../base/actions.js';
+import { api, json } from '../base/api.js';
+import { runCommand } from '../base/commands.js';
 import { cmenuClose } from './composer-menu.js';
-import { currentSpec, specLabel } from './directory.js';
-import { $, esc, icon, toast } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
-import { enterSession } from './session.js';
-import { mountEntry, onSlot, slotList } from './slots.js';
-import { state } from './state.js';
+import { currentSpec, specLabel } from '../base/directory.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
+import { enterSession } from '../base/session.js';
+import { mountEntry, onSlot, slotList } from '../base/slots.js';
+import { state } from '../base/state.js';
 import { consume } from './streaming.js';
 import { addLine, addUser, scrollToEnd } from './transcript.js';
 

@@ -1,5 +1,5 @@
-import { esc, icon } from './dom.js';
-import { T } from './i18n.js';
+import { esc, icon } from '../base/dom.js';
+import { T } from '../base/i18n.js';
 import { rbGuideEntries } from './rightbar.js';
 
 export function guideTab(el, props) {

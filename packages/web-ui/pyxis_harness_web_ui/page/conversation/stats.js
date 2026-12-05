@@ -1,8 +1,8 @@
-import { $, esc, icon } from './dom.js';
-import { fmtCacheHit, fmtDur, fmtNum, fmtTokens } from './format.js';
-import { T } from './i18n.js';
-import { uiPrefs } from './prefs.js';
-import { state } from './state.js';
+import { $, esc, icon } from '../base/dom.js';
+import { fmtCacheHit, fmtDur, fmtNum, fmtTokens } from '../base/format.js';
+import { T } from '../base/i18n.js';
+import { uiPrefs } from '../base/prefs.js';
+import { state } from '../base/state.js';
 import { usageRows } from './turns.js';
 
 function sessionStats() {

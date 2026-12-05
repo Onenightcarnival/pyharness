@@ -1,17 +1,17 @@
-import { act } from './actions.js';
-import { api, json } from './api.js';
-import { copyText } from './clipboard.js';
-import { chooseDirectory, confirmDialog, promptDialog } from './dialogs.js';
-import { $, esc, icon, toast } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
-import { frame, mobile } from './layout.js';
-import { panelUnpinned, setPanelPinned } from './pins.js';
-import { newSession, openPanel, openSession, refreshSessions, useWorkspace } from './session.js';
-import { onSlot, slotGet, slotList } from './slots.js';
-import { state } from './state.js';
-import { setTheme, storedTheme } from './theme.js';
-import { ago } from './time.js';
+import { act } from '../base/actions.js';
+import { api, json } from '../base/api.js';
+import { copyText } from '../base/clipboard.js';
+import { chooseDirectory, confirmDialog, promptDialog } from '../base/dialogs.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
+import { frame, mobile } from '../base/layout.js';
+import { panelUnpinned, setPanelPinned } from '../base/pins.js';
+import { newSession, openPanel, openSession, refreshSessions, useWorkspace } from '../base/session.js';
+import { onSlot, slotGet, slotList } from '../base/slots.js';
+import { state } from '../base/state.js';
+import { setTheme, storedTheme } from '../base/theme.js';
+import { ago } from '../base/time.js';
 
 const sidebarView = (() => { try { return JSON.parse(localStorage.getItem('pyh-sidebar') || '{}'); } catch { return {}; } })();
 function saveSidebarView() { try { localStorage.setItem('pyh-sidebar', JSON.stringify(sidebarView)); } catch { /* no storage */ } }

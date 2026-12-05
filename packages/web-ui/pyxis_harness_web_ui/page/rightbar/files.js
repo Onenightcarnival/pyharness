@@ -1,10 +1,10 @@
-import { json } from './api.js';
-import { esc, icon } from './dom.js';
-import { on } from './events.js';
-import { fileIcon } from './filetype.js';
-import { fmtSize } from './format.js';
-import { T } from './i18n.js';
-import { savePrefs, uiPrefs } from './prefs.js';
+import { json } from '../base/api.js';
+import { esc, icon } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { fileIcon } from '../base/filetype.js';
+import { fmtSize } from '../base/format.js';
+import { T } from '../base/i18n.js';
+import { savePrefs, uiPrefs } from '../base/prefs.js';
 
 export function pathLabel(full) { const parts = String(full || '/').split('/'); const last = parts.pop(); return `<span class="pathLabel" title="${esc(full)}"><bdi dir="ltr">${esc(parts.length ? parts.join('/') + '/' : '')}<b>${esc(last || '/')}</b></bdi></span>`; }
 export function fitPathLabels(el) { el.querySelectorAll('.pathLabel').forEach((p) => p.toggleAttribute('data-overflow', p.scrollWidth > p.clientWidth + 1)); }

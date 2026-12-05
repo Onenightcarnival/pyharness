@@ -1,12 +1,12 @@
-import { loadAgentOptions, modeLabel, presetLabel } from './agent.js';
-import { json } from './api.js';
-import { chooseDirectory, confirmDialog } from './dialogs.js';
-import { $, esc, icon, menuRow, toast } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
+import { loadAgentOptions, modeLabel, presetLabel } from '../base/agent.js';
+import { json } from '../base/api.js';
+import { chooseDirectory, confirmDialog } from '../base/dialogs.js';
+import { $, esc, icon, menuRow, toast } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
 import { closeModelMenu } from './models.js';
-import { currentMode, currentPreset, currentWorkspace, isTemporary, setSession, useWorkspace } from './session.js';
-import { state } from './state.js';
+import { currentMode, currentPreset, currentWorkspace, isTemporary, setSession, useWorkspace } from '../base/session.js';
+import { state } from '../base/state.js';
 
 function workspaceName(path) { const w = (state.workspaces?.recent || []).find((x) => x.root === path); return w ? w.name : (path.split('/').filter(Boolean).pop() || path); }
 const MODE_ICON = { 'read-only': 'eye', 'workspace-write': 'pencil', 'full-access': 'unlock', 'auto-review': 'shield' };

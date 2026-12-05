@@ -1,7 +1,7 @@
-import { json } from './api.js';
-import { esc } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
+import { json } from '../base/api.js';
+import { esc } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
 
 export function pdfRenderer(el, props) {
   el.innerHTML = `<iframe class="docFrame" title="${esc(props.name)}"></iframe>`;

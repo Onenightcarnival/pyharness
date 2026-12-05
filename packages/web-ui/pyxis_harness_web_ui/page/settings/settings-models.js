@@ -1,9 +1,9 @@
-import { json } from './api.js';
-import { confirmDialog, modal } from './dialogs.js';
-import { loadDirectory } from './directory.js';
-import { $, esc, icon, toast } from './dom.js';
-import { amountAttrs, fmtAmount, parseAmount } from './format.js';
-import { T } from './i18n.js';
+import { json } from '../base/api.js';
+import { confirmDialog, modal } from '../base/dialogs.js';
+import { loadDirectory } from '../base/directory.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { amountAttrs, fmtAmount, parseAmount } from '../base/format.js';
+import { T } from '../base/i18n.js';
 
 const models = { data: null, open: null, draft: null, busy: false };
 const sf = (name, root) => (root || $('settingsContent')).querySelector(`[data-field="${name}"]`);

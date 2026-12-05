@@ -17,7 +17,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `__init__.py` | 导出 |
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`ClientModule`、`PrefsStore`、路由 |
 | `index.html` | 页面的标记：图标、各区域的骨架、样式表与入口模块的链接 |
-| `page/` | 页面的脚本模块（`.js`）与样式表（`.css`） |
+| `page/` | 页面的脚本模块（`.js`）与样式表（`.css`）：入口 `main.js`，其余每个区域一个目录 |
 | `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
@@ -41,7 +41,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 路由 | 内容 |
 |---|---|
 | `GET /` | 页面；`window.__PYH_BOOT__` 携带客户端模块清单；预加载 `page/` 的全部模块 |
-| `GET /page/{name}` | `page/` 中的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
+| `GET /page/{path}` | `page/` 之下的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
 | `GET /plugins/boot.json` | 同一份清单；供未内嵌清单的页面获取 |
 | `GET /plugins/{entry}/client.js` | 插件的浏览器模块（`?rev=`：文件的 mtime 与大小） |
 | `POST /plugins/{entry}/call/{m}` | JSON body → `calls[m](args)` → `{"result": ...}` |
@@ -59,30 +59,40 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `wire()` | 模块对页面的接线：事件绑定、订阅、插槽登记、命令登记、动作的实现；由 `main.js` 调用 |
 | 接线顺序 | `main.js` 的 `WIRED`；一个事件的订阅者按此顺序被通知，同序号的插槽条目按此顺序排列 |
 | 启动 | `main.js`：接线，读取健康状态、会话、模型目录，加载插件的客户端模块，发出 `ready` |
-| 区域 | 页面分为几个区域；区域的模块只引用基础模块和本区域的模块 |
+| 区域 | 页面分为几个区域，各占 `page/` 下的一个目录；区域的模块只引用 `base/` 与本目录的模块 |
 | 区域之间 | 状态在 `state`；状态变了发事件；要另一个区域做事用动作 |
 | 样式表 | `index.html` 中链接的先后即层叠顺序 |
 
-| 区域 | 模块 | 内容 |
+| 目录 | 模块 | 内容 |
 |---|---|---|
-| 入口 | `main.js` | `WIRED`、启动 |
-| 基础 | `state.js`、`events.js`、`actions.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act` |
-| 基础 | `session.js` | 健康状态、会话列表、当前会话、视图：`refreshHealth`、`refreshSessions`、`newSession`、`openSession`、`enterSession`、`openPanel`、`useWorkspace` |
-| 基础 | `agent.js`、`directory.js`、`pins.js`、`prefs.js` | agent 的选项；模型目录；侧栏固定的入口；显示偏好 |
-| 基础 | `slots.js`、`plugins.js`、`commands.js` | 插槽；插件的条目清单与客户端模块；斜杠命令的登记表 |
-| 基础 | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本；元素与标记的工具；`/api` 请求；主题；窗口框架元素 |
-| 基础 | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
-| 基础 | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
-| 侧栏 | `sidebar.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
-| 框架 | `frame.js` | 中间栏：对话与全局面板的切换，顶栏的标题 |
-| 对话 | `conversation.js` | 当前会话换了之后对话区的重绘；随视图显隐 |
-| 对话 | `transcript.js`、`turns.js`、`streaming.js`、`approvals.js` | 消息、工具行、历史；轮次分组与用量行；事件流；审批与提问卡片 |
-| 对话 | `composer.js`、`composer-menu.js`、`slash.js` | 输入区：附件、选区、发送、停靠槽；`/` 与 `@` 菜单；内置斜杠命令 |
-| 对话 | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设的标签；会话统计；轨迹视图；改动卡片与改动标签 |
-| 右侧栏 | `rightbar.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
-| 右侧栏 | `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js` | 标签：起始页、文件树、文件预览、PDF、会话信息 |
-| 设置 | `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
-| 页面 | `plugins-page.js` | 插件页；设置里的「内置插件」一节 |
+| `page/` | `main.js` | `WIRED`、启动 |
+| `base/` | `state.js`、`events.js`、`actions.js` | 状态；事件 `on`、`emit`；动作 `provide`、`act` |
+| `base/` | `session.js` | 健康状态、会话列表、当前会话、视图：`refreshHealth`、`refreshSessions`、`newSession`、`openSession`、`enterSession`、`openPanel`、`useWorkspace` |
+| `base/` | `agent.js`、`directory.js`、`pins.js`、`prefs.js` | agent 的选项；模型目录；侧栏固定的入口；显示偏好 |
+| `base/` | `slots.js`、`plugins.js`、`commands.js` | 插槽；插件的条目清单与客户端模块；斜杠命令的登记表 |
+| `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本；元素与标记的工具；`/api` 请求；主题；窗口框架元素 |
+| `base/` | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
+| `base/` | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
+| `sidebar/` | `sidebar.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
+| `frame/` | `frame.js` | 中间栏：对话与全局面板的切换，顶栏的标题 |
+| `conversation/` | `conversation.js` | 当前会话换了之后对话区的重绘；随视图显隐 |
+| `conversation/` | `transcript.js`、`turns.js`、`streaming.js`、`approvals.js` | 消息、工具行、历史；轮次分组与用量行；事件流；审批与提问卡片 |
+| `conversation/` | `composer.js`、`composer-menu.js`、`slash.js` | 输入区：附件、选区、发送、停靠槽；`/` 与 `@` 菜单；内置斜杠命令 |
+| `conversation/` | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设的标签；会话统计；轨迹视图；改动卡片与改动标签 |
+| `rightbar/` | `rightbar.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
+| `rightbar/` | `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js` | 标签：起始页、文件树、文件预览、PDF、会话信息 |
+| `settings/` | `settings.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
+| `pages/` | `plugins-page.js` | 插件页；设置里的「内置插件」一节 |
+
+| 目录 | 样式表（按 `index.html` 中的链接顺序层叠） |
+|---|---|
+| `base/` | `tokens.css`（设计变量）、`markdown.css`、`toast.css`、`media.css`（悬停、窄屏、减少动效） |
+| `frame/` | `frame.css`（栅格与宿主窗口）、`header.css` |
+| `sidebar/` | `sidebar.css` |
+| `conversation/` | `conversation.css`、`disclosure.css`、`composer.css`、`approvals.css`、`turns.css`、`stats.css`、`changes.css` |
+| `rightbar/` | `rightbar.css`、`files.css` |
+| `settings/` | `settings.css`、`settings-models.css` |
+| `pages/` | `plugins-page.css` |
 
 | 事件 | 时机 | 数据 |
 |---|---|---|
@@ -104,15 +114,15 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 动作 | 实现方 | 内容 |
 |---|---|---|
-| `openSettings(tab)` | 设置 | 打开设置对话框的一个标签 |
-| `openTab(kind, opts)` | 右侧栏 | 打开一个标签；返回标签 id，没有当前会话时 `null` |
-| `openFile(path, params)` | 右侧栏 | 在预览标签中打开文件 |
-| `closeTab(id)` | 右侧栏 | 关闭标签 |
-| `revealSpot(path, element)` | 右侧栏 | 打开文件并定位到元素 |
-| `hasFile(path)` | 右侧栏 | 文件是否已有预览标签 |
-| `rightbarOpen()`、`toggleRightbar()` | 右侧栏 | 是否展开；展开或收起 |
-| `addSelection(spot)` | 对话 | 把选取的位置加入输入区 |
-| `noteHandEdit(path, change)` | 对话 | 记下用户就地改过的文件 |
+| `openSettings(tab)` | `settings/` | 打开设置对话框的一个标签 |
+| `openTab(kind, opts)` | `rightbar/` | 打开一个标签；返回标签 id，没有当前会话时 `null` |
+| `openFile(path, params)` | `rightbar/` | 在预览标签中打开文件 |
+| `closeTab(id)` | `rightbar/` | 关闭标签 |
+| `revealSpot(path, element)` | `rightbar/` | 打开文件并定位到元素 |
+| `hasFile(path)` | `rightbar/` | 文件是否已有预览标签 |
+| `rightbarOpen()`、`toggleRightbar()` | `rightbar/` | 是否展开；展开或收起 |
+| `addSelection(spot)` | `conversation/` | 把选取的位置加入输入区 |
+| `noteHandEdit(path, change)` | `conversation/` | 记下用户就地改过的文件 |
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 

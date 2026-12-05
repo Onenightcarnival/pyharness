@@ -293,7 +293,7 @@ async def menus(page: Page) -> str:
 
 
 async def actions(page: Page) -> str:
-    act = "(await import('/page/actions.js')).act"
+    act = "(await import('/page/base/actions.js')).act"
     before = await page.run(f"(async () => {act}('rightbarOpen'))()")
     await page.run(f"(async () => {act}('toggleRightbar'))()")
     after = await page.run(f"(async () => {act}('rightbarOpen'))()")

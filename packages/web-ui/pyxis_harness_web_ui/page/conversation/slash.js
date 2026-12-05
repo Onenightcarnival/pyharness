@@ -1,12 +1,12 @@
-import { act } from './actions.js';
-import { api } from './api.js';
-import { commandList, registerCommand } from './commands.js';
+import { act } from '../base/actions.js';
+import { api } from '../base/api.js';
+import { commandList, registerCommand } from '../base/commands.js';
 import { updateComposer } from './composer.js';
-import { $, esc, toast } from './dom.js';
-import { T } from './i18n.js';
-import { newSession } from './session.js';
-import { slotGet } from './slots.js';
-import { state } from './state.js';
+import { $, esc, toast } from '../base/dom.js';
+import { T } from '../base/i18n.js';
+import { newSession } from '../base/session.js';
+import { slotGet } from '../base/slots.js';
+import { state } from '../base/state.js';
 import { consume } from './streaming.js';
 import { addLine, log, scrollToEnd } from './transcript.js';
 

@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from pyxis_harness import Service, package_prompts
 
 INDEX = Path(__file__).with_name("index.html")
-PAGE = Path(__file__).with_name("page")
+PAGE = Path(__file__).with_name("page").resolve()
 PAGE_PREFIX = "/page"
 PAGE_TYPES: dict[str, str] = {".js": "text/javascript", ".css": "text/css"}  # suffix -> content type
 PANEL: str = package_prompts(__file__)["service"]["PANEL"]
@@ -239,9 +239,8 @@ class WebUIService(Service):
     def __init__(self, ctx: Any, config: Config) -> None:
         super().__init__(ctx, config)
         self._clients: dict[str, ClientModule] = {}
-        preload = "".join(
-            f'<link rel="modulepreload" href="{PAGE_PREFIX}/{f.name}">\n' for f in sorted(PAGE.glob("*.js"))
-        )
+        modules = sorted(f.relative_to(PAGE).as_posix() for f in PAGE.rglob("*.js"))
+        preload = "".join(f'<link rel="modulepreload" href="{PAGE_PREFIX}/{name}">\n' for name in modules)
         self._html = INDEX.read_text(encoding="utf-8").replace("</head>", preload + "</head>", 1)
         self.prefs = PrefsStore(None)
 
@@ -306,11 +305,11 @@ class WebUIService(Service):
             boot = json.dumps(self.boot_manifest(), ensure_ascii=False).replace("<", "\\u003c")
             return self._html.replace("</head>", f"<script>window.__PYH_BOOT__ = {boot};</script>\n</head>", 1)
 
-        @router.get(PAGE_PREFIX + "/{name}")
+        @router.get(PAGE_PREFIX + "/{name:path}")
         async def page_file(name: str, request: Request) -> Response:
-            media = PAGE_TYPES.get(Path(name).suffix)
-            file = PAGE / name
-            if media is None or not file.is_file():
+            file = (PAGE / name).resolve()
+            media = PAGE_TYPES.get(file.suffix)
+            if media is None or not file.is_relative_to(PAGE) or not file.is_file():
                 raise HTTPException(404, f"no page file {name!r}")
             body = file.read_bytes()
             tag = f'"{hashlib.sha256(body).hexdigest()[:16]}"'

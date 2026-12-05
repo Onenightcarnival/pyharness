@@ -1,8 +1,8 @@
-import { modeLabel, presetLabel } from './agent.js';
-import { copyText } from './clipboard.js';
-import { esc, icon } from './dom.js';
-import { T } from './i18n.js';
-import { state } from './state.js';
+import { modeLabel, presetLabel } from '../base/agent.js';
+import { copyText } from '../base/clipboard.js';
+import { esc, icon } from '../base/dom.js';
+import { T } from '../base/i18n.js';
+import { state } from '../base/state.js';
 
 export function infoTab(el, props) {
   const s = props.session;

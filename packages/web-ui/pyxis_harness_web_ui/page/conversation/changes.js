@@ -1,10 +1,10 @@
-import { act } from './actions.js';
-import { json } from './api.js';
-import { esc, icon } from './dom.js';
-import { fileIcon } from './filetype.js';
-import { T } from './i18n.js';
-import { slotRegister } from './slots.js';
-import { state } from './state.js';
+import { act } from '../base/actions.js';
+import { json } from '../base/api.js';
+import { esc, icon } from '../base/dom.js';
+import { fileIcon } from '../base/filetype.js';
+import { T } from '../base/i18n.js';
+import { slotRegister } from '../base/slots.js';
+import { state } from '../base/state.js';
 import { log } from './transcript.js';
 
 const statHtml = (f) => (f.binary ? `<span class="stat">${esc(T.binary)}</span>` : `<span class="stat"><span class="plus">+${f.added ?? 0}</span> <span class="minus">−${f.deleted ?? 0}</span></span>`);

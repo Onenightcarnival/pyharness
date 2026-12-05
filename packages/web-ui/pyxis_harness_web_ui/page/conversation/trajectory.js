@@ -1,7 +1,7 @@
-import { $, esc, icon } from './dom.js';
-import { fmtDur, fmtNum } from './format.js';
-import { T } from './i18n.js';
-import { state } from './state.js';
+import { $, esc, icon } from '../base/dom.js';
+import { fmtDur, fmtNum } from '../base/format.js';
+import { T } from '../base/i18n.js';
+import { state } from '../base/state.js';
 import { toolGlyph } from './transcript.js';
 
 export function setConvView(view) {

@@ -1,8 +1,8 @@
-import { $ } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
-import { mountEntry, slotGet } from './slots.js';
-import { state } from './state.js';
+import { $ } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
+import { mountEntry, slotGet } from '../base/slots.js';
+import { state } from '../base/state.js';
 
 let mainDispose = null;
 function showView() {

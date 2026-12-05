@@ -1,15 +1,15 @@
-import { provide } from './actions.js';
-import { loadAgentOptions, modeLabel, presetLabel } from './agent.js';
-import { json } from './api.js';
-import { $, esc, icon, toast } from './dom.js';
-import { emit, on } from './events.js';
-import { T, zh } from './i18n.js';
-import { panelUnpinned, setPanelPinned } from './pins.js';
-import { savePrefs, uiPrefs } from './prefs.js';
+import { provide } from '../base/actions.js';
+import { loadAgentOptions, modeLabel, presetLabel } from '../base/agent.js';
+import { json } from '../base/api.js';
+import { $, esc, icon, toast } from '../base/dom.js';
+import { emit, on } from '../base/events.js';
+import { T, zh } from '../base/i18n.js';
+import { panelUnpinned, setPanelPinned } from '../base/pins.js';
+import { savePrefs, uiPrefs } from '../base/prefs.js';
 import { loadModels } from './settings-models.js';
-import { mountEntry, onSlot, slotGet, slotList } from './slots.js';
-import { state } from './state.js';
-import { setTheme, storedTheme } from './theme.js';
+import { mountEntry, onSlot, slotGet, slotList } from '../base/slots.js';
+import { state } from '../base/state.js';
+import { setTheme, storedTheme } from '../base/theme.js';
 
 const settingsUi = { tab: 'general', open: false };
 function closeSettings() { settingsUi.open = false; $('settingsModal').hidden = true; document.removeEventListener('keydown', onSettingsKey, true); if (settingsUi.dispose) { settingsUi.dispose(); settingsUi.dispose = null; } }

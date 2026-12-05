@@ -1,16 +1,16 @@
-import { act } from './actions.js';
-import { json } from './api.js';
-import { copyText } from './clipboard.js';
-import { confirmDialog } from './dialogs.js';
-import { esc, icon, toast } from './dom.js';
-import { emit, on } from './events.js';
+import { act } from '../base/actions.js';
+import { json } from '../base/api.js';
+import { copyText } from '../base/clipboard.js';
+import { confirmDialog } from '../base/dialogs.js';
+import { esc, icon, toast } from '../base/dom.js';
+import { emit, on } from '../base/events.js';
 import { fitPathLabels, pathLabel } from './files.js';
-import { codeLang, fileIcon, fileKind } from './filetype.js';
-import { highlightCode } from './highlight.js';
-import { T } from './i18n.js';
-import { markdown } from './markdown.js';
+import { codeLang, fileIcon, fileKind } from '../base/filetype.js';
+import { highlightCode } from '../base/highlight.js';
+import { T } from '../base/i18n.js';
+import { markdown } from '../base/markdown.js';
 import { rbMenu, rbOpenFile } from './rightbar.js';
-import { onSlot, slotList } from './slots.js';
+import { onSlot, slotList } from '../base/slots.js';
 
 export function previewTab(el, props) {
   const path = props.tab.params.path || '/'; const root = props.workspace || ''; const st = props.tab.store; const name = path.split('/').pop() || path;

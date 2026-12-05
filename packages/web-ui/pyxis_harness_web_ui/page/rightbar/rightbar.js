@@ -1,12 +1,12 @@
-import { provide } from './actions.js';
-import { $, esc, icon, menuRow, toast } from './dom.js';
-import { on } from './events.js';
-import { T } from './i18n.js';
-import { frame, mobile } from './layout.js';
+import { provide } from '../base/actions.js';
+import { $, esc, icon, menuRow, toast } from '../base/dom.js';
+import { on } from '../base/events.js';
+import { T } from '../base/i18n.js';
+import { frame, mobile } from '../base/layout.js';
 import { revealSpot } from './preview.js';
-import { currentWorkspace } from './session.js';
-import { mountEntry, onSlot, slotGet, slotList } from './slots.js';
-import { state } from './state.js';
+import { currentWorkspace } from '../base/session.js';
+import { mountEntry, onSlot, slotGet, slotList } from '../base/slots.js';
+import { state } from '../base/state.js';
 
 const rightbar = (() => { try { return { open: false, width: 380, ...JSON.parse(localStorage.getItem('pyh-rightbar') || '{}') }; } catch { return { open: false, width: 380 }; } })();
 function saveRightbar() { try { localStorage.setItem('pyh-rightbar', JSON.stringify({ open: rightbar.open, width: rightbar.width })); } catch { /* no storage */ } }
