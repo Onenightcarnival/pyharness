@@ -160,7 +160,7 @@ async def panels(page: Page) -> str:
 
 async def settings(page: Page) -> str:
     await page.click("#moreButton")
-    await page.click('.menu [data-act="settings"]')
+    await page.click('.menu:not([data-dismiss]) [data-act="settings"]')
     await page.wait("!document.getElementById('settingsModal').hidden", VIEW, "Settings")
     tabs = await page.run("[...document.querySelectorAll('#settingsNav [data-tab]')].map((b) => b.dataset.tab)")
     for key in tabs:
@@ -179,9 +179,9 @@ async def theme(page: Page) -> str:
     before = await page.run(current)
     for expected in ("dark" if before != "dark" else "light", before):
         await page.click("#moreButton")
-        await page.click('.menu [data-act="theme"]')
+        await page.click('.menu:not([data-dismiss]) [data-act="theme"]')
         await page.wait(f"{current} === {json.dumps(expected)}", VIEW, f"theme {expected}")
-        if await page.run("!!document.querySelector('.menu')"):
+        if await page.run("!!document.querySelector('.menu:not([data-dismiss])')"):
             await page.click("#moreButton")
     return f"{before} and back"
 
@@ -203,11 +203,11 @@ async def tool(page: Page) -> str:
 
 
 async def approval(page: Page) -> str:
-    pick = f'.menu [data-pick="{MODE}"]'
+    pick = f'.menu:not([data-dismiss]) [data-pick="{MODE}"]'
     await page.click("#modeChip")
     await page.wait(f"!!document.querySelector('{pick}')", VIEW, "the permission mode menu")
     await page.click(pick)
-    await page.wait("!document.querySelector('.menu')", VIEW, "the menu to close")
+    await page.wait("!document.querySelector('.menu:not([data-dismiss])')", VIEW, "the menu to close")
     approvals = await page.turn(SHELL)
     if not approvals:
         raise Failure("the shell command ran without an approval card")
@@ -283,16 +283,20 @@ async def pins(page: Page) -> str:
 
 async def menus(page: Page) -> str:
     await page.click("#modelChip")
-    await page.wait("!!document.querySelector('.menu [data-manage]')", VIEW, "the model menu")
-    await page.click(".menu [data-manage]")
+    await page.wait("!!document.querySelector('.menu:not([data-dismiss]) [data-manage]')", VIEW, "the model menu")
+    await page.click(".menu:not([data-dismiss]) [data-manage]")
     models = "document.querySelector('#settingsNav [data-tab=\"models\"]').getAttribute('aria-current') === 'page'"
     await page.wait(f"!document.getElementById('settingsModal').hidden && {models}", VIEW, "Settings on the models tab")
     await page.click("#settingsClose")
     await page.click("#modeChip")
-    await page.wait("!!document.querySelector('.menu [data-pick]')", VIEW, "the permission mode menu")
+    await page.wait(
+        "!!document.querySelector('.menu:not([data-dismiss]) [data-pick]')", VIEW, "the permission mode menu"
+    )
     await page.call(COMMAND, "/settings")
     await page.wait(
-        "!document.getElementById('settingsModal').hidden && !document.querySelector('.menu')", VIEW, "Settings alone"
+        "!document.getElementById('settingsModal').hidden && !document.querySelector('.menu:not([data-dismiss])')",
+        VIEW,
+        "Settings alone",
     )
     await page.click("#settingsClose")
     await page.call(COMMAND, "/new")

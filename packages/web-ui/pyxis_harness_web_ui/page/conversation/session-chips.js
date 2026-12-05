@@ -1,7 +1,7 @@
 import { loadAgentOptions, modeLabel, presetLabel } from '../base/agent.js';
 import { json } from '../base/api.js';
 import { chooseDirectory, confirmDialog } from '../base/dialogs.js';
-import { $, esc, icon, menuRow, toast } from '../base/dom.js';
+import { $, dismiss, esc, icon, menuRow, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
 import { T } from '../base/i18n.js';
 import { currentMode, currentPreset, currentWorkspace, isTemporary, setSession, useWorkspace } from '../base/session.js';
@@ -25,12 +25,12 @@ export function renderSessionChips() {
 }
 function toggleTemporary() { state.sessionTemporary = !state.sessionTemporary; renderSessionChips(); $('input').focus(); }
 let chipMenu = null;
-function closeChipMenu() { if (chipMenu) { chipMenu.remove(); chipMenu = null; document.removeEventListener('mousedown', onChipOutside, true); document.removeEventListener('keydown', onChipKey, true); } }
+function closeChipMenu() { if (chipMenu) { chipMenu._anchor.removeAttribute('aria-expanded'); dismiss(chipMenu); chipMenu = null; document.removeEventListener('mousedown', onChipOutside, true); document.removeEventListener('keydown', onChipKey, true); } }
 function onChipOutside(e) { if (chipMenu && !chipMenu.contains(e.target) && !chipMenu._anchor.contains(e.target)) closeChipMenu(); }
 function onChipKey(e) { if (chipMenu && e.key === 'Escape') { e.preventDefault(); closeChipMenu(); } }
 function openChipMenu(anchor, html, onPick) {
   closeChipMenu(); closeModelMenu();
-  chipMenu = document.createElement('div'); chipMenu.className = 'menu left'; chipMenu.setAttribute('role', 'menu'); chipMenu._anchor = anchor; chipMenu.innerHTML = html;
+  chipMenu = document.createElement('div'); chipMenu.className = 'menu left'; chipMenu.setAttribute('role', 'menu'); chipMenu._anchor = anchor; chipMenu.innerHTML = html; anchor.setAttribute('aria-expanded', 'true');
   const host = anchor.closest('.card') || anchor.closest('.workspaceRow'); host.appendChild(chipMenu);
   chipMenu.onclick = async (e) => { const row = e.target.closest('[data-pick]'); if (!row) return; await onPick(row.dataset.pick, row); };
   document.addEventListener('mousedown', onChipOutside, true); document.addEventListener('keydown', onChipKey, true);

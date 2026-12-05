@@ -1,7 +1,7 @@
 import { act } from '../base/actions.js';
 import { json } from '../base/api.js';
 import { currentSpec, loadDirectory, specLabel } from '../base/directory.js';
-import { $, esc, icon, toast } from '../base/dom.js';
+import { $, dismiss, esc, icon, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
 import { T } from '../base/i18n.js';
 import { setSession } from '../base/session.js';
@@ -18,7 +18,7 @@ export function renderModelChip() {
 let menuEl = null;
 export function closeModelMenu() {
   if (!menuEl) return;
-  menuEl.remove(); menuEl = null;
+  $('modelChip').removeAttribute('aria-expanded'); dismiss(menuEl); menuEl = null;
   document.removeEventListener('mousedown', onMenuOutside, true);
   document.removeEventListener('keydown', onMenuKey, true);
 }
@@ -35,7 +35,7 @@ async function toggleModelMenu() {
   if (menuEl) { closeModelMenu(); return; }
   if (!state.directory) await loadDirectory();
   const d = state.directory || { groups: [], default: null }; const spec = currentSpec();
-  menuEl = document.createElement('div'); menuEl.className = 'menu'; menuEl.setAttribute('role', 'menu');
+  menuEl = document.createElement('div'); $('modelChip').setAttribute('aria-expanded', 'true'); menuEl.className = 'menu'; menuEl.setAttribute('role', 'menu');
   const groups = d.groups.map((g) => `<div class="menuGroup">${esc(g.title)}</div>${g.models.map((m) => `<button type="button" class="menuRow" role="menuitemradio" aria-checked="${m.spec === spec}" data-spec="${esc(m.spec)}">${icon('check', 'ico check')}<span class="label" title="${esc(m.id)}">${esc(m.name)}</span>${m.spec === d.default ? `<span class="sub">${esc(T.defaultTag)}</span>` : ''}</button>`).join('')}`).join('');
   menuEl.innerHTML = (groups || `<div class="menuEmpty">${esc(T.noModels)}</div>`) + `<div class="menuFoot"><button type="button" class="menuRow" data-manage>${icon('gear', 'ico lead')}<span class="label">${esc(T.manageModels)}</span></button></div>`;
   $('composer').appendChild(menuEl);

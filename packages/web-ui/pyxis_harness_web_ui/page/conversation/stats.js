@@ -1,4 +1,4 @@
-import { $, esc, icon } from '../base/dom.js';
+import { $, dismiss, esc, icon } from '../base/dom.js';
 import { fmtCacheHit, fmtDur, fmtNum, fmtTokens } from '../base/format.js';
 import { T } from '../base/i18n.js';
 import { uiPrefs } from '../base/prefs.js';
@@ -17,7 +17,7 @@ function sessionStats() {
 function ringSvg(p) { const r = 5.5; const c = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="${r}" fill="none" stroke="var(--border-l4)" stroke-width="2"/><circle cx="8" cy="8" r="${r}" fill="none" stroke="${p > 0.9 ? 'var(--error)' : p > 0.7 ? 'var(--warn)' : 'var(--info)'}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - Math.min(1, p))}" transform="rotate(-90 8 8)"/></svg>`; }
 const CONTEXT_PARTS = [['system', 'ctxSystem'], ['tools', 'ctxTools'], ['messages', 'ctxMessages']];
 let statPopEl = null;
-function statPopClose() { if (statPopEl) { statPopEl.remove(); statPopEl = null; document.removeEventListener('mousedown', statPopOutside, true); } }
+function statPopClose() { if (statPopEl) { dismiss(statPopEl); statPopEl = null; document.removeEventListener('mousedown', statPopOutside, true); } }
 function statPopOutside(e) { if (statPopEl && !statPopEl.contains(e.target)) statPopClose(); }
 function statPop(anchor, html) {
   if (statPopEl && statPopEl.dataset.for === anchor.dataset.stat) { statPopClose(); return; }

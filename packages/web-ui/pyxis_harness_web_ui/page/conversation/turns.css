@@ -6,7 +6,7 @@
 .processHead .chev { margin-left: 6px; width: 12px; height: 12px; }
 .processHead .lead { display: inline-flex; width: 16px; height: 16px; align-items: center; justify-content: center; flex: none; }
 .processHead .ico { width: 14px; height: 14px; }
-.processHead .chev { opacity: 0; transition: transform 0.15s var(--ease); }
+.processHead .chev { opacity: 0; transition: transform 100ms ease; }
 .process:hover .processHead .chev, .process[data-open] .processHead .chev { opacity: 1; }
 .process[data-open] .processHead .chev { transform: rotate(90deg); }
 .processHead[data-state='running'] { display: none; }  /* a running turn's indicator is .running, after its content */

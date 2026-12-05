@@ -2,11 +2,11 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const icon = (name, cls = 'ico') => `<svg class="${cls}"><use href="#i-${name}"/></svg>`;
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let toastTimer = null;
 export function toast(text) {
-  const el = $('toast'); el.textContent = text; el.dataset.show = '';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => delete el.dataset.show, 2400);
+  const el = $('toast'); el.textContent = text;
+  delete el.dataset.show; el.getBoundingClientRect(); el.dataset.show = '';
 }
+export function dismiss(el) { el.dataset.dismiss = ''; setTimeout(() => el.remove(), 80); }
 export function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {

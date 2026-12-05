@@ -2,7 +2,7 @@ import { act } from '../base/actions.js';
 import { api, json } from '../base/api.js';
 import { copyText } from '../base/clipboard.js';
 import { chooseDirectory, confirmDialog, promptDialog } from '../base/dialogs.js';
-import { $, esc, icon, toast } from '../base/dom.js';
+import { $, dismiss, esc, icon, toast } from '../base/dom.js';
 import { emit, on } from '../base/events.js';
 import { T, localize } from '../base/i18n.js';
 import { panelUnpinned, setPanelPinned } from '../base/pins.js';
@@ -66,7 +66,7 @@ let rowMenu = null;
 function closeRowMenu() {
   if (!rowMenu) return;
   rowMenu.anchorRow?.removeAttribute('data-menu-open');
-  rowMenu.remove(); rowMenu = null;
+  dismiss(rowMenu); rowMenu = null;
   document.removeEventListener('mousedown', onRowMenuOutside, true); document.removeEventListener('keydown', onRowMenuKey, true);
   document.removeEventListener('scroll', onRowMenuOutside, true); window.removeEventListener('resize', closeRowMenu);
 }
@@ -101,7 +101,7 @@ async function deleteSession(id) {
   refreshSessions();
 }
 let moreMenu = null;
-function closeMoreMenu() { if (moreMenu) { moreMenu.remove(); moreMenu = null; document.removeEventListener('mousedown', onMoreOutside, true); document.removeEventListener('keydown', onMoreKey, true); } }
+function closeMoreMenu() { if (moreMenu) { dismiss(moreMenu); moreMenu = null; document.removeEventListener('mousedown', onMoreOutside, true); document.removeEventListener('keydown', onMoreKey, true); } }
 function onMoreOutside(e) { if (moreMenu && !moreMenu.contains(e.target) && !$('moreButton').contains(e.target)) closeMoreMenu(); }
 function onMoreKey(e) { if (moreMenu && e.key === 'Escape') closeMoreMenu(); }
 function closeDrawer() { act('hideSidebar'); }

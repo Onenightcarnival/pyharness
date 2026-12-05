@@ -92,7 +92,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 目录 | 样式表（按 `index.html` 中的链接顺序层叠） |
 |---|---|
-| `base/` | `dsh.css`（DeepSeek Harness 0.2.2-rc.5 的设计变量，MIT，许可在 `vendor/deepseek-harness.LICENSE`；从它的样式表移植过来的规则直接引用这些变量）、`tokens.css`（本页面的设计变量）、`markdown.css`、`toast.css`、`media.css`（悬停、窄屏、减少动效） |
+| `base/` | `dsh.css`（DeepSeek Harness 0.2.2-rc.5 的设计变量，MIT，许可在 `vendor/deepseek-harness.LICENSE`；从它的样式表移植过来的规则直接引用这些变量）、`tokens.css`（本页面的设计变量）、`markdown.css`、`toast.css`、`motion.css`（按 dsh 的时长与曲线：菜单、对话框、提示条的进出场，行与控件的过渡，加载骨架）、`media.css`（悬停、窄屏、减少动效） |
 | `frame/` | `frame.css`（栅格与宿主窗口）、`header.css` |
 | `sidebar/` | `sidebar.css` |
 | `conversation/` | `conversation.css`、`disclosure.css`、`composer.css`、`approvals.css`、`turns.css`、`stats.css`、`changes.css` |
@@ -182,6 +182,24 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 展开 | 宽布局以目标宽度淡入（200ms） |
 | 图标条的标志行 | 平时是标志；悬停时换成展开按钮 |
 | 前导席位 | 主区左上角；侧栏是抽屉或整列隐藏时显示 `topbar` 插槽 `lead` 位置的条目，顶栏与全局面板让出位置 |
+
+## 动效
+
+时长与曲线取自 dsh 的样式表；`prefers-reduced-motion` 时全部关闭（`media.css`）。
+
+| 部件 | 动效 |
+|---|---|
+| 菜单（`.menu`、`.composerMenu`） | 进场淡入 40ms；离场淡出 80ms：`dismiss(el)` 标记 `data-dismiss`，淡出后移除 |
+| 对话框（`.modal`） | 与遮罩一起淡入 0.2s |
+| 提示条 | 顶部 40px 处落下 160ms，停留 3s，淡出 1s |
+| 提示气泡 | 淡入 150ms |
+| 开关 | 滑块 120ms |
+| 选择标签（模型、权限模式等） | 菜单打开时箭头翻转，120ms |
+| 发送按钮 | 底色 100ms |
+| 折叠行、过程组 | 文字颜色与图标 100ms；消息下的操作按钮 80ms |
+| 改动卡片、轨迹的行 | 底色 120ms |
+| 文字微光 | 1.5s 一轮，前三分之二扫过，后三分之一静止 |
+| 加载骨架（`.skeleton`） | 透明度 1 → 0.6 → 1，2s 一轮；插件页在条目读到之前显示 |
 
 ## 席位
 

@@ -3,7 +3,7 @@
 .drow { position: relative; display: flex; align-items: center; height: 24px; min-width: 0; padding: 0; border: none; background: none; color: var(--label-tertiary); text-align: left; width: 100%; }
 .drow .lead { position: relative; flex: none; width: 16px; height: 16px; margin-right: 6px; display: inline-flex; align-items: center; justify-content: center; }
 .drow .lead .ico { width: 14px; height: 14px; }
-.drow .lead .chevron { position: absolute; inset: 0; margin: auto; opacity: 0; transition: transform 0.15s var(--ease); }
+.drow .lead .chevron { position: absolute; inset: 0; margin: auto; opacity: 0; transition: opacity 100ms ease, transform 100ms ease; }
 .disclosure[data-open] .drow .lead .chevron { transform: rotate(90deg); }
 .drow .dtitle { flex: none; font-size: 13px; line-height: 24px; }
 .drow .sep { flex: none; width: 2px; height: 2px; margin: 0 8px; border-radius: 1px; background: var(--label-caption); }
@@ -24,4 +24,4 @@
 .reasoningBody { padding: 4px 0 4px 22px; }
 .spin { animation: spin 0.9s linear infinite; transform-origin: center; }
 .running { display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-top: 4px; color: var(--deep-diving); font-size: 12px; }
-.shimmer { background: linear-gradient(90deg, var(--deep-diving) 0%, var(--deep-diving) 40%, var(--shimmer) 50%, var(--deep-diving) 60%, var(--deep-diving) 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sweep 2.2s linear infinite; }
+.shimmer { background: linear-gradient(90deg, var(--deep-diving) 0%, var(--deep-diving) 40%, var(--shimmer) 50%, var(--deep-diving) 60%, var(--deep-diving) 100%); background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sweep 1.5s steps(48, end) 0.3s infinite; }

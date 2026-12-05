@@ -58,7 +58,9 @@ async function markUpdates(el) {  // newer versions the market sources have for 
   }
   el.querySelectorAll('[data-market]').forEach((x) => { x.onclick = (e) => { e.stopPropagation(); openPanel('market'); }; });
 }
+const SKELETON_CARD = `<div class="pcard"><span class="pcardIcon skeleton"></span><span class="pcardMain"><span class="skeleton" style="width: min(144px, 60%); height: 12px; margin: 5px 0"></span><span class="skeleton" style="width: min(280px, 85%); height: 12px; margin: 5px 0"></span></span></div>`;
 async function renderPluginsPanel(el) {
+  if (!el.firstChild) el.innerHTML = `<div class="page"><div class="pageHead"><div><h1 class="pageTitle">${esc(T.pluginsTitle)}</h1><p class="pageIntro">${esc(T.pluginsIntro)}</p></div></div><div class="group"><div class="cards">${SKELETON_CARD.repeat(6)}</div></div></div>`;
   const d = await loadEntries();
   if (!d) return;
   const bundleCards = d.bundles.map((b) => `<div class="pcard"><span class="pcardIcon">${icon('box')}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(b.bundle)}</span><span class="tag" data-tone="${b.enabled ? 'success' : 'outline'}">${esc(b.enabled ? T.enabled : T.off)}</span></span><span class="pcardDesc">${b.description ? esc(b.description) + '<br>' : ''}<code>${esc(b.dist || '')}</code> ${esc(b.version || '')} · ${esc(b.installed === 'profile' ? (b.origin ? T.originOf(b.origin) : T.fromProfile) : T.fromEnv)}<span data-update="${esc(b.dist || '')}"></span></span></span><span class="pcardActions">${b.installed === 'profile' ? `${switchHtml(b.enabled, 'bundle', b.bundle)}<button type="button" class="iconButton" data-uninstall="${esc(b.bundle)}" title="${esc(T.uninstall)}">${icon('trash')}</button>` : `<span class="tag" data-tone="quiet">${esc(T.builtin)}</span>`}</span></div>`).join('');

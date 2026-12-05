@@ -1,6 +1,6 @@
 import * as tabs from './tabs.js';
 import { act, provide } from '../base/actions.js';
-import { $, esc, icon, menuRow, toast } from '../base/dom.js';
+import { $, dismiss, esc, icon, menuRow, toast } from '../base/dom.js';
 import { on } from '../base/events.js';
 import { T, localize } from '../base/i18n.js';
 import { mobile } from '../base/layout.js';
@@ -92,7 +92,7 @@ export function renderRightbar() {
   }
 }
 let rbMenuEl = null;
-function rbMenuClose() { if (rbMenuEl) { rbMenuEl.remove(); rbMenuEl = null; document.removeEventListener('mousedown', rbMenuOutside, true); } }
+function rbMenuClose() { if (rbMenuEl) { dismiss(rbMenuEl); rbMenuEl = null; document.removeEventListener('mousedown', rbMenuOutside, true); } }
 function rbMenuOutside(e) { if (rbMenuEl && !rbMenuEl.contains(e.target)) rbMenuClose(); }
 export function rbMenu(anchor, items, onPick) {
   rbMenuClose();
