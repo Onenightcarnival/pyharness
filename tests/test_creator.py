@@ -68,7 +68,7 @@ def test_templates_render_without_tokens():
             "__" + t for t in ("DIST", "MODULE", "BUNDLE", "TITLE") if any(f"__{t}__" in v for v in files.values())
         )
         assert 'pyh-my-audit = "pyh_my_audit"' in files["pyproject.toml"]
-        assert f'dependencies = ["{harness_line()}"]' in files["pyproject.toml"]  # the line of this harness
+        assert f'dependencies = [\n    "{harness_line()}",\n]' in files["pyproject.toml"]  # the line of this harness
         for path, text in files.items():
             if path.endswith(".py"):
                 compile(text, path, "exec")  # a name of several words renders to valid Python

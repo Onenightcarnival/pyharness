@@ -5,7 +5,9 @@ description = "Example third-party bundle: tool-call audit log, tool denylist, /
 license = "MIT"
 requires-python = ">=3.12"
 # The harness line this bundle is written for; its other packages (pydantic, langchain-core, fastapi) come with it.
-dependencies = ["pyxis-harness-core>=0.1.0,<0.2.0"]
+dependencies = [
+    "pyxis-harness-core>=0.1.0,<0.2.0",
+]
 
 [project.entry-points."pyxis_harness.plugins"]
 pyxis-harness-audit = "pyxis_harness_audit"

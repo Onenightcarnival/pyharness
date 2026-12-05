@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import importlib.util
 import json
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -60,12 +61,31 @@ def imports(path: Path) -> set[str]:
     return names
 
 
-def set_version():
-    spec = importlib.util.spec_from_file_location("set_version", ROOT / "scripts" / "set_version.py")
+def script(name: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     assert spec is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def set_version():
+    return script("set_version")
+
+
+def test_dependency_lists_are_written_one_requirement_per_line():
+    formatter = script("format_pyproject")
+    listing = ["git", "ls-files", "*pyproject.toml"]
+    tracked = subprocess.run(listing, cwd=ROOT, capture_output=True, text=True, check=False)
+    assert {path.relative_to(ROOT).as_posix() for path in formatter.pyprojects()} >= set(tracked.stdout.split())
+    for path in formatter.pyprojects():
+        text = path.read_text(encoding="utf-8")
+        assert formatter.formatted(text) == text, f"{path}: run uv run python scripts/format_pyproject.py"
+    one_line = 'dependencies = ["a>=1", "b"]\n'
+    assert formatter.formatted(f"[project]\n{one_line}") == '[project]\ndependencies = [\n    "a>=1",\n    "b",\n]\n'
+    assert formatter.formatted(f"[dependency-groups]\ndev = []\n[tool.x]\n{one_line}") == (
+        f"[dependency-groups]\ndev = []\n[tool.x]\n{one_line}"
+    )
 
 
 def test_every_distribution_shares_the_kernel_version():

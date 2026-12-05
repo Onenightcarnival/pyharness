@@ -279,7 +279,7 @@ async def test_a_requirement_against_the_harness_is_rejected(profile, example_bu
     shutil.copytree(example_bundle, bundle)
     project = bundle / "pyproject.toml"
     text = project.read_text()
-    assert f'dependencies = ["{HARNESS_LINE}"]' in text
+    assert f'dependencies = [\n    "{HARNESS_LINE}",\n]' in text
     project.write_text(text.replace(f'"{HARNESS_LINE}"', f'"{HARNESS_LINE}", "packaging<20"'))
     before = profile.read_state()
     result = await manage.install_bundle(profile, bundle)
