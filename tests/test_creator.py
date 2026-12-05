@@ -59,7 +59,7 @@ def test_packages_reference_is_fresh():
 
 
 def test_templates_render_without_tokens():
-    assert template_variants() == ["basic", "tool-and-route", "ui-panel"]
+    assert template_variants() == ["basic", "tool-and-route", "ui-panel", "ui-region"]
     for variant in template_variants():
         files = render_template("My Audit", variant)
         assert {"pyproject.toml", "AGENTS.md"} <= set(files)
@@ -73,6 +73,10 @@ def test_templates_render_without_tokens():
             if path.endswith(".py"):
                 compile(text, path, "exec")  # a name of several words renders to valid Python
     assert 'id: "my-audit"' in render_template("My Audit", "ui-panel")["pyh_my_audit/client.js"]
+    region = render_template("My Audit", "ui-region")["pyh_my_audit/client.js"]
+    assert (
+        'id: "my-audit"' in region and "pageApi: 1" in region and 'seat: "sidebar", label: "My Audit plugin"' in region
+    )
     with pytest.raises(ValueError):
         render_template("x", "nope")
 

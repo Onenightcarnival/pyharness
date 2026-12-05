@@ -1,0 +1,33 @@
+[project]
+name = "__DIST__"
+version = "0.1.0"
+description = "__TITLE__"
+requires-python = ">=3.12"
+# First: the harness line this bundle is written for. pydantic, langchain-core, langchain and fastapi come with the
+# harness and are not listed. Others: exact pins, "name==version".
+dependencies = ["pyxis-harness-core>=0.1.0,<0.2.0"]
+
+[project.entry-points."pyxis_harness.plugins"]
+__DIST__ = "__MODULE__"
+
+[project.entry-points."pyxis_harness.bundles"]
+__BUNDLE__ = "__MODULE__:BUNDLE"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["__MODULE__"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"AGENTS.md" = "__MODULE__/AGENTS.md"
+
+# `plugin_manager action=check` runs ruff and ty with these settings.
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "RET", "PTH", "A", "ASYNC", "BLE001", "RUF"]
+ignore = ["B008", "RUF001", "RUF002", "RUF003"]  # FastAPI parameter defaults; text in other scripts
