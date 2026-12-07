@@ -163,6 +163,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 | `webPreferences` | `contextIsolation`、`sandbox` 开，`nodeIntegration` 关；`preload.js` |
 | `plugins: true` | Chromium 自带的 PDF 查看器：文件预览用它显示 PDF |
 | harness 的页面 | 留在窗口里 |
+| 刷新页面 | 窗口没有地址栏与刷新按钮：由页面自己提供（Web UI 的「刷新页面」契约） |
 | 其他 http(s) 地址 | 交给系统浏览器；窗口不导航 |
 
 ## 退出

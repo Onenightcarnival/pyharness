@@ -7,6 +7,7 @@ import { loadPins } from "./base/pins.js";
 import * as plugins from "./base/plugins.js";
 import { loadClientModules, loadEntries } from "./base/plugins.js";
 import * as prefs from "./base/prefs.js";
+import { restorePlace } from "./base/reload.js";
 import * as seats from "./base/seats.js";
 import { BUILT_IN, occupy, seatAt } from "./base/seats.js";
 import { refreshHealth, refreshSessions } from "./base/session.js";
@@ -36,6 +37,7 @@ seatAt("settings", $("settingsSeat"));
   await loadPins();
   await loadClientModules();
   emit("ready");
+  restorePlace();
   setInterval(() => {
     if (!state.streaming) refreshSessions();
   }, 15000);

@@ -6,6 +6,7 @@ import { $, dismiss, esc, icon, toast } from "../base/dom.js";
 import { emit, on } from "../base/events.js";
 import { localize, T } from "../base/i18n.js";
 import { panelUnpinned, setPanelPinned } from "../base/pins.js";
+import { reloadPage } from "../base/reload.js";
 import { newSession, openPanel, openSession, refreshSessions, setSession, useWorkspace } from "../base/session.js";
 import { onSlot, slotGet, slotList, slotRegister } from "../base/slots.js";
 import { state } from "../base/state.js";
@@ -426,6 +427,7 @@ export function wire() {
     moreMenu.setAttribute("role", "menu");
     moreMenu.innerHTML = `<button type="button" class="menuRow" data-act="settings">${icon("gear", "ico lead")}<span class="label">${esc(T.settings)}</span></button>
     <button type="button" class="menuRow" data-act="theme">${icon(document.documentElement.dataset.theme === "dark" ? "sun" : "moon", "ico lead")}<span class="label">${esc(T.theme)}</span><span class="sub">${esc(theme === "system" ? T.themeSystem : theme === "dark" ? T.themeDark : T.themeLight)}</span></button>
+    <button type="button" class="menuRow" data-act="reload">${icon("refresh", "ico lead")}<span class="label">${esc(T.reloadPage)}</span></button>
     ${slotList("sidebar.more")
       .map(
         (e) =>
@@ -452,6 +454,7 @@ export function wire() {
         act("openSettings", "general");
         closeDrawer();
       }
+      if (pick === "reload") reloadPage();
       if (pick === "theme") setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
       if (pick.startsWith("slot:")) {
         const entry = slotGet("sidebar.more", pick.slice(5));

@@ -79,7 +79,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `base/` | `slots.js`、`plugins.js`、`commands.js` | 插槽（`showSlot`：把一个列表插槽的条目一直显示在给定位置）；插件的条目清单与客户端模块；斜杠命令的登记表 |
 | `base/` | `i18n.js`、`dom.js`、`api.js`、`theme.js`、`layout.js` | 界面文本与 `localize`；元素与标记的工具；`/api` 请求；主题；`mobile()` |
 | `base/` | `markdown.js`、`highlight.js`、`filetype.js`、`format.js`、`time.js`、`clipboard.js` | Markdown 与公式；代码高亮；文件类型；数字、金额、时长、大小；相对时间；剪贴板 |
-| `base/` | `dialogs.js`、`tooltips.js`、`restart.js` | 对话框与目录选择；提示气泡；重启交接 |
+| `base/` | `dialogs.js`、`tooltips.js`、`restart.js`、`reload.js` | 对话框与目录选择；提示气泡；重启交接；刷新页面与插件变更的提示 |
 | `sidebar/` | `sidebar.js`、`markup.js` | 入口列表、会话列表、行菜单、「更多」菜单、健康状态 |
 | `frame/` | `frame.js`、`markup.js` | 栅格、顶栏（标题与 `topbar` 插槽）、全局面板；安放侧栏、对话、右侧栏的席位 |
 | `conversation/` | `conversation.js`、`markup.js` | 当前会话换了之后对话区的重绘；随视图显隐；重启提示 |
@@ -248,6 +248,22 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `conversation.views` | `conversation/` | `below`：标题行之下 |
 
 示例：[`examples/pyxis-harness-plain-sidebar`](../../examples/pyxis-harness-plain-sidebar)（侧栏）、[`examples/pyxis-harness-drawer-layout`](../../examples/pyxis-harness-drawer-layout)（整体布局）。
+
+## 刷新页面
+
+页面只在加载时取插件的浏览器模块与席位的归属：harness 重启后换了一组模块，页面要刷新才用上。
+
+| 项 | 契约 |
+|---|---|
+| 检查 | 页面等到的每一次重启之后（`waitForRestart`）：取 `GET /plugins/boot.json`，与页面加载时的那份比较 |
+| 比较的内容 | 各浏览器模块的条目 id 与带修订号的地址；各席位的归属 |
+| 不同 | 页面顶部出现提示「插件有变更，刷新页面后生效」，带「刷新页面」与关闭两个按钮；不自动消失 |
+| 相同 | 无提示：重启没有改动页面运行的东西 |
+| 「刷新页面」 | 提示里的按钮；侧边栏「更多」菜单里的同名一项，随时可用 |
+| 刷新之后 | 回到刷新前的会话或全局面板（`sessionStorage` 的 `pyh.place.v1`，用一次即清）；面板已不存在时回到会话 |
+| 提示的元素 | `index.html` 的 `#pageNotice`，在各席位之外：换了布局的插件不影响它 |
+
+宿主窗口没有地址栏与刷新按钮（桌面壳）时，这是刷新页面的途径。
 
 ## 宿主窗口
 

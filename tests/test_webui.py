@@ -174,12 +174,15 @@ def test_a_region_looks_up_its_own_elements():
     ``$('id')`` in a module names an element of the module's own directory; in ``base``, one of ``index.html``.
 
     An element belongs to the directory whose scripts write its id: in markup (``id="x"``) or by assignment.
+    One directory makes an id: a lookup by id finds the first element of that id in the page.
     """
     made = {directory.name: set() for directory in PAGE.iterdir() if directory.is_dir()}
     for file in PAGE.rglob("*.js"):
         if file.parent != PAGE:
             made[file.parent.name] |= set(re.findall(r"""\bid(?:=\\?"| = ")([A-Za-z]+)""", file.read_text("utf-8")))
     made["base"] |= set(re.findall(r'\bid="([A-Za-z]+)"', INDEX.read_text("utf-8")))
+    makers = {name: sorted(d for d, ids in made.items() if name in ids) for ids in made.values() for name in ids}
+    assert {name: found for name, found in makers.items() if len(found) > 1} == {}
     for file in PAGE.rglob("*.js"):
         own = made["base"] if file.parent == PAGE else made[file.parent.name]
         used = set(re.findall(r'\$\("([A-Za-z]+)"\)', file.read_text("utf-8")))

@@ -360,6 +360,36 @@ async def seats(page: Page) -> str:
     return ", ".join(f"{owner} took {seat} and gave it back" for seat, owner in others) or "no plugin offers a region"
 
 
+async def reload(page: Page) -> str:
+    check = "(async () => { await (await import('/page/base/reload.js')).checkStale(); })()"
+    shown = "!document.getElementById('pageNotice').hidden"
+    panel = "(async () => (await import('/page/base/state.js')).state.panel)()"
+    await page.click("#navPlugins")
+    await page.wait("document.getElementById('mainSlot').textContent.trim().length > 40", VIEW, "plugins page")
+    await page.run(check)
+    await asyncio.sleep(SETTLE)
+    if await page.run(shown):
+        raise Failure("the notice shows although the page runs what the harness serves")
+    # The harness serves other modules than the page loaded: the notice offers the reload.
+    await page.run("window.__PYH_BOOT__ = { ...window.__PYH_BOOT__, plugins: [] }")
+    await page.run(check)
+    await page.wait(shown, VIEW, "notice of changed plugins")
+    await page.run("window.__reloaded = false")
+    await page.click("#pageNotice .reloadPage")
+    loaded = (
+        "window.__reloaded === undefined && document.readyState === 'complete' && !!document.getElementById('send')"
+    )
+    await page.wait(f"{loaded} && !document.getElementById('mainSlot').hidden", READY, "the reloaded page")
+    if await page.run(shown) or await page.run(panel) != "plugins":
+        raise Failure(f"after the reload the page shows panel {await page.run(panel)}, notice {await page.run(shown)}")
+    await page.click(f'.sessionRow[data-id="{page.session}"]')
+    await page.wait("document.querySelectorAll('#log .aiBlock').length >= 3", VIEW, "the session")
+    await page.run("(async () => { (await import('/page/base/reload.js')).reloadPage(); })()")
+    await asyncio.sleep(SETTLE)
+    await page.wait(f"{loaded} && document.querySelectorAll('#log .aiBlock').length >= 3", READY, "the session again")
+    return "a notice when the plugins changed; the reloaded page shows the panel, then the session, it left"
+
+
 async def sidebar(page: Page) -> str:
     width = "Math.round(document.getElementById('sidebarSeat').getBoundingClientRect().width)"
     rail = "document.getElementById('sidebar').hasAttribute('data-rail')"
@@ -417,6 +447,7 @@ STEPS: list[tuple[str, Callable[[Page], Awaitable[str]]]] = [
     ("pins", pins),
     ("menus", menus),
     ("actions", actions),
+    ("reload", reload),
     ("sidebar", sidebar),
     ("seats", seats),
     ("console", quiet),
