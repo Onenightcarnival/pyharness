@@ -77,12 +77,12 @@ function changesTab(el, props) {
       drawTools();
       draw();
     };
-    tools.querySelector("[data-openfile]")?.addEventListener("click", () => props.tab.openFile("/" + file().display));
+    tools.querySelector("[data-openfile]")?.addEventListener("click", () => props.tab.openFile(`/${file().display}`));
     tools.querySelector("[data-reload]").onclick = load;
   }
   const cell = (ln, kind) =>
     `<td class="code k-${kind}">${ln ? `<span class="sign">${kind === "add" ? "+" : kind === "del" ? "−" : ""}</span><span class="hl">${ln.html ?? esc(ln.text)}</span>` : ""}</td>`;
-  const no = (n, kind) => `<td class="no ${kind ? "k-" + kind : ""}">${n ?? ""}</td>`;
+  const no = (n, kind) => `<td class="no ${kind ? `k-${kind}` : ""}">${n ?? ""}</td>`;
   function draw() {
     if (!data) return;
     const notes = [];

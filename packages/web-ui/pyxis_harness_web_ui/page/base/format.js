@@ -42,7 +42,7 @@ export function fmtAmount(n) {
 }
 export const amountAttrs = () => `data-amount title="${esc(T.amountHint)}" spellcheck="false" autocomplete="off"`;
 export function fmtDur(ms) {
-  if (ms == null || !isFinite(ms)) return "—";
+  if (!Number.isFinite(ms)) return "—";
   if (ms < 1000) return `${Math.round(ms)}ms`;
   if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
   const m = Math.floor(ms / 60000);

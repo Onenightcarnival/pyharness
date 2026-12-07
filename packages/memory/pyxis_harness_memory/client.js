@@ -210,7 +210,7 @@ window.__PyhModules__.load({
     const POLL_MS = 5000;
 
     async function call(path, opts) {
-      const res = await fetch("/api/memory" + (path || ""), {
+      const res = await fetch(`/api/memory${path || ""}`, {
         headers: { "content-type": "application/json" },
         ...(opts || {}),
       });
@@ -349,8 +349,8 @@ window.__PyhModules__.load({
           return f.title || t[e.kind];
         };
         const errText = (err) =>
-          (err && err.code && t.error[err.code]) ||
-          (err && err.message && !t.error[err.message] ? t.error.generic : t.error.generic);
+          (err?.code && t.error[err.code]) ||
+          (err?.message && !t.error[err.message] ? t.error.generic : t.error.generic);
 
         function modal(inner, { wide } = {}) {
           const el = h("div", { class: "modal" });
@@ -394,28 +394,6 @@ window.__PyhModules__.load({
             }
           }
           const timer = setInterval(() => load(true), POLL_MS);
-          function setError(err) {
-            error = errText(err);
-            render();
-          }
-          async function commit(body) {
-            busy = true;
-            render();
-            try {
-              state = await call("", {
-                method: "POST",
-                body: JSON.stringify({ baseRevision: state.revision, ...body }),
-              });
-              error = null;
-              return true;
-            } catch (err) {
-              error = errText(err);
-              return false;
-            } finally {
-              busy = false;
-              render();
-            }
-          }
 
           // -------------------------------------------------------- header + bars
           function header() {
@@ -691,7 +669,7 @@ window.__PyhModules__.load({
                 t.directory,
               ),
             ];
-            if (independent) crumbs.push(h("span", null, " / " + t.noWork));
+            if (independent) crumbs.push(h("span", null, ` / ${t.noWork}`));
             for (const e of [work, project, lesson].filter(Boolean))
               crumbs.push(
                 h("span", null, " / "),
@@ -725,7 +703,7 @@ window.__PyhModules__.load({
                   "span",
                   { class: "main" },
                   entryName(e),
-                  e.kind !== "lesson" && period(e.fields) ? h("span", { class: "sub" }, " " + period(e.fields)) : null,
+                  e.kind !== "lesson" && period(e.fields) ? h("span", { class: "sub" }, ` ${period(e.fields)}`) : null,
                 ),
                 h("span", null, e.kind === "lesson" ? "·" : "›"),
               );
@@ -950,7 +928,7 @@ window.__PyhModules__.load({
             for (const id of ids) {
               const b = bBy[id],
                 a = aBy[id];
-              const keys = [...new Set([...Object.keys((b && b.fields) || {}), ...Object.keys((a && a.fields) || {})])];
+              const keys = [...new Set([...Object.keys(b?.fields || {}), ...Object.keys(a?.fields || {})])];
               for (const k of keys) {
                 const bv = b ? b.fields[k] || "" : "";
                 const av = a ? a.fields[k] || "" : "";
@@ -1199,14 +1177,14 @@ window.__PyhModules__.load({
             a.remove();
           }
           async function importFile(e) {
-            const file = e.target.files && e.target.files[0];
+            const file = e.target.files?.[0];
             e.target.value = "";
             if (!file) return;
             let data = null;
             try {
               if (file.size > 2 * 1024 * 1024) throw new Error("size");
               data = JSON.parse(await file.text());
-              if (!data || data.schemaVersion !== 1 || !Array.isArray(data.entries)) throw new Error("shape");
+              if (data?.schemaVersion !== 1 || !Array.isArray(data.entries)) throw new Error("shape");
             } catch {
               error = t.error.invalid;
               render();

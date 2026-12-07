@@ -212,13 +212,13 @@ window.__PyhModules__.load({
 
     async function call(path, opts) {
       const init = { headers: { "content-type": "application/json" }, cache: "no-store", ...(opts || {}) };
-      const res = await fetch("/api/gateway" + path, init);
+      const res = await fetch(`/api/gateway${path}`, init);
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try {
           const d = (await res.json()).detail;
           // FastAPI: a string from HTTPException, a list of { loc, msg } from request validation.
-          const issue = (item) => (item && item.msg ? `${(item.loc || []).slice(1).join(".")}: ${item.msg}` : "");
+          const issue = (item) => (item?.msg ? `${(item.loc || []).slice(1).join(".")}: ${item.msg}` : "");
           if (typeof d === "string") detail = d;
           else if (Array.isArray(d)) detail = d.map(issue).filter(Boolean).join("; ") || detail;
         } catch {
@@ -579,7 +579,7 @@ window.__PyhModules__.load({
           const root = h("div", { class: "page gw-page" });
           el.replaceChildren(root);
           const fail = (err) => {
-            st.notice = { kind: "error", text: t.errorGeneric((err && err.message) || String(err)) };
+            st.notice = { kind: "error", text: t.errorGeneric(err?.message || String(err)) };
           };
           const resetDraft = () => {
             const s = st.status.settings;
@@ -1013,7 +1013,7 @@ window.__PyhModules__.load({
               u.error = "";
             } catch (err) {
               if (u !== us || gen !== u.gen) return;
-              u.error = (err && err.message) || String(err);
+              u.error = err?.message || String(err);
             }
             render();
           }
@@ -1028,7 +1028,7 @@ window.__PyhModules__.load({
                   models: s.models.map((model) => model.id),
                   protocols: PROTOCOLS,
                 };
-            const named = (keys, id) => (keys.find((key) => key.id === id) || {}).name;
+            const named = (keys, id) => keys.find((key) => key.id === id)?.name;
             const keyName = (row) =>
               named(facets.keys, row.keyId) ?? named(s.keys, row.keyId) ?? row.keyName ?? row.keyId;
             const query = (change) => {

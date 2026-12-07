@@ -9,7 +9,9 @@ export function setConvView(view) {
   state.convView = view;
   const tabs = $("viewTabs");
   tabs.hidden = !state.current || state.view !== "chat";
-  tabs.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-selected", b.dataset.view === view));
+  tabs.querySelectorAll("[data-view]").forEach((b) => {
+    b.setAttribute("aria-selected", b.dataset.view === view);
+  });
   $("scroll").hidden = view !== "chat";
   $("trajectoryView").hidden = view !== "trajectory";
   if (view === "trajectory") renderTrajectory();
@@ -114,7 +116,9 @@ export function renderTrajectory() {
     const r = e.target.closest(".trajRow");
     if (r) {
       trajUi.selected = { run: r.dataset.run, k: Number(r.dataset.k) };
-      v.querySelectorAll(".trajRow").forEach((x) => x.setAttribute("aria-selected", x === r));
+      v.querySelectorAll(".trajRow").forEach((x) => {
+        x.setAttribute("aria-selected", x === r);
+      });
       v.querySelector("[data-inspector]").innerHTML = trajInspector(turns);
     }
   };

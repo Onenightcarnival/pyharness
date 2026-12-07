@@ -11,7 +11,9 @@ export async function highlightBlocks(root) {
   try {
     res = await json("/highlight", { method: "POST", body: JSON.stringify({ items }) });
   } catch {
-    blocks.forEach((c) => delete c.closest(".codeBlock").dataset.hl);
+    blocks.forEach((c) => {
+      delete c.closest(".codeBlock").dataset.hl;
+    });
     return;
   }
   res.items.forEach((it, i) => {

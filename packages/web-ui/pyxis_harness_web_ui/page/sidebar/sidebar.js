@@ -4,7 +4,7 @@ import { copyText } from "../base/clipboard.js";
 import { chooseDirectory, confirmDialog, promptDialog } from "../base/dialogs.js";
 import { $, dismiss, esc, icon, toast } from "../base/dom.js";
 import { emit, on } from "../base/events.js";
-import { T, localize } from "../base/i18n.js";
+import { localize, T } from "../base/i18n.js";
 import { panelUnpinned, setPanelPinned } from "../base/pins.js";
 import { newSession, openPanel, openSession, refreshSessions, setSession, useWorkspace } from "../base/session.js";
 import { onSlot, slotGet, slotList, slotRegister } from "../base/slots.js";
@@ -152,7 +152,7 @@ async function deleteSession(id) {
   const s = state.sessions.find((x) => x.id === id);
   if (!(await confirmDialog(T.deleteSessionText(s?.title || T.untitled), T.deleteSession, T.deleteSession))) return;
   try {
-    await api("/sessions/" + id, { method: "DELETE" });
+    await api(`/sessions/${id}`, { method: "DELETE" });
     toast(T.deleted);
   } catch (err) {
     toast(err.message);
@@ -267,7 +267,7 @@ export function wire() {
             const title = await promptDialog(T.renameSessionTitle, s?.title || "", T.renameLabel);
             if (title === null) return;
             try {
-              await json("/sessions/" + id, { method: "PUT", body: JSON.stringify({ title }) });
+              await json(`/sessions/${id}`, { method: "PUT", body: JSON.stringify({ title }) });
               if (state.session?.id === id) {
                 setSession({ id, title: title.trim() });
                 emit("title");
@@ -312,7 +312,7 @@ export function wire() {
             }
             if (!(await confirmDialog(T.deleteWorkspaceText(w.name), T.deleteWorkspace, T.deleteWorkspace))) return;
             try {
-              await api("/workspaces?path=" + encodeURIComponent(root), { method: "DELETE" });
+              await api(`/workspaces?path=${encodeURIComponent(root)}`, { method: "DELETE" });
             } catch (err) {
               toast(err.message);
               return;
@@ -433,7 +433,7 @@ export function wire() {
       )
       .join("")}
     <div class="menuPanels" data-panels></div>
-    <div class="menuInfo"><b>${esc($("profileName").textContent)}</b> · ${hl ? esc(T.online + " · " + T.gen(hl.generation)) + (hl.supervised ? "" : " · " + esc(T.unsupervised)) : esc(T.offline)}</div>`;
+    <div class="menuInfo"><b>${esc($("profileName").textContent)}</b> · ${hl ? esc(`${T.online} · ${T.gen(hl.generation)}`) + (hl.supervised ? "" : ` · ${esc(T.unsupervised)}`) : esc(T.offline)}</div>`;
     renderMorePanels();
     moreMenu.onclick = (e) => {
       const pin = e.target.closest("[data-pin]");

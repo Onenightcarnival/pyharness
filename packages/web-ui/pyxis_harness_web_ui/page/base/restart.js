@@ -24,7 +24,7 @@ export async function waitForRestart() {
       } // it lived in the last process
       if (state.current) {
         for (let j = 0; j < 20; j++) {
-          const s = await json("/sessions/" + state.current);
+          const s = await json(`/sessions/${state.current}`);
           if (s.busy) break;
           await sleep(400);
         }

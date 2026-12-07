@@ -18,21 +18,21 @@
       () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-          window.name = key + scrollX + "," + scrollY;
+          window.name = `${key + scrollX},${scrollY}`;
         }, 100);
       },
       { passive: true },
     );
-  } catch (e) {
+  } catch {
     /* window.name is not writable here */
   }
 
   const step = (el) => {
-    if (el.id && document.querySelectorAll("#" + CSS.escape(el.id)).length === 1) return "#" + CSS.escape(el.id);
+    if (el.id && document.querySelectorAll(`#${CSS.escape(el.id)}`).length === 1) return `#${CSS.escape(el.id)}`;
     const tag = el.localName;
     const classes = [...el.classList]
       .slice(0, 2)
-      .map((c) => "." + CSS.escape(c))
+      .map((c) => `.${CSS.escape(c)}`)
       .join("");
     const same = el.parentElement ? [...el.parentElement.children].filter((c) => c.localName === tag) : [el];
     return tag + classes + (same.length > 1 ? `:nth-of-type(${same.indexOf(el) + 1})` : "");
@@ -47,9 +47,11 @@
   };
   const source = (el) => {
     const copy = el.cloneNode(true);
-    copy.querySelectorAll(`[${MARK}]`).forEach((node) => node.remove());
+    copy.querySelectorAll(`[${MARK}]`).forEach((node) => {
+      node.remove();
+    });
     const html = copy.outerHTML;
-    return html.length > EXCERPT ? html.slice(0, EXCERPT) + "…" : html;
+    return html.length > EXCERPT ? `${html.slice(0, EXCERPT)}…` : html;
   };
 
   let frame = null;
@@ -72,10 +74,10 @@
     }
     const rect = el.getBoundingClientRect();
     Object.assign(frame.style, {
-      left: rect.left + "px",
-      top: rect.top + "px",
-      width: rect.width + "px",
-      height: rect.height + "px",
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
     });
     frame.firstChild.textContent = label;
     frame.firstChild.style.top = rect.top < 24 ? "0" : "-22px";
@@ -119,11 +121,12 @@
     flash(el, labelOf(el));
     say("picked", {
       element: selector(el),
+      // biome-ignore lint/performance/useDomNodeTextContent: innerText is the text as it is rendered, line breaks included
       text: (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim().slice(0, 200),
       excerpt: source(el),
     });
   };
-  const escape = (event) => {
+  const onEscape = (event) => {
     if (event.key !== "Escape") return;
     swallow(event);
     pick(false);
@@ -138,7 +141,7 @@
     const listen = on ? addEventListener : removeEventListener;
     listen("mousemove", hover, true);
     listen("click", choose, true);
-    listen("keydown", escape, true);
+    listen("keydown", onEscape, true);
     listen("scroll", follow, true);
     for (const type of SWALLOWED) listen(type, swallow, true);
     cursor?.remove();
@@ -154,9 +157,9 @@
   const SKIPPED = new Set(["script", "style", "noscript", "textarea", "title"]);
   const textAt = (x, y) => {
     const caret = document.caretPositionFromPoint ? document.caretPositionFromPoint(x, y) : null;
-    const range = caret ? null : document.caretRangeFromPoint && document.caretRangeFromPoint(x, y);
-    const node = caret ? caret.offsetNode : range && range.startContainer;
-    if (!node || node.nodeType !== 3 || !node.data.trim() || !node.parentElement) return null;
+    const range = caret ? null : document.caretRangeFromPoint?.(x, y);
+    const node = caret ? caret.offsetNode : range?.startContainer;
+    if (node?.nodeType !== 3 || !node.data.trim() || !node.parentElement) return null;
     if (SKIPPED.has(node.parentElement.localName) || node.parentElement.closest(`[${MARK}]`)) return null;
     const spot = document.createRange();
     spot.selectNodeContents(node);
@@ -243,7 +246,7 @@
     });
     field.addEventListener("input", () => {
       field.style.height = "0";
-      field.style.height = field.scrollHeight + "px";
+      field.style.height = `${field.scrollHeight}px`;
     });
     field.addEventListener("blur", () => settle(node));
     for (const type of ["mousedown", "mouseup", "click", "pointerdown", "pointerup"])
@@ -266,7 +269,7 @@
     outline({ getBoundingClientRect: () => box }, node.parentElement.localName);
   };
   const begin = (event) => {
-    if (field && field.contains(event.target)) return;
+    if (field?.contains(event.target)) return;
     swallow(event);
     if (field) {
       field.blur();
@@ -283,7 +286,7 @@
     say("edit", { on: false });
   };
   const hold = (event) => {
-    if (!field || !field.contains(event.target)) swallow(event);
+    if (!field?.contains(event.target)) swallow(event);
   };
   const HELD = ["mousedown", "mouseup", "pointerdown", "pointerup", "dblclick", "contextmenu", "submit"];
   const edit = (on) => {
@@ -327,7 +330,7 @@
       let el = null;
       try {
         el = document.querySelector(String(message.element));
-      } catch (e) {
+      } catch {
         /* not a selector of this document */
       }
       if (!el) return;

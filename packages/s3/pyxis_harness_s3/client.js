@@ -158,7 +158,7 @@ window.__PyhModules__.load({
     };
     const IMAGE_RE = /\.(png|jpe?g|gif|webp|bmp|avif)$/i;
     async function call(path, opts) {
-      const res = await fetch("/api/s3" + path, { headers: { "content-type": "application/json" }, ...(opts || {}) });
+      const res = await fetch(`/api/s3${path}`, { headers: { "content-type": "application/json" }, ...(opts || {}) });
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try {
@@ -438,7 +438,7 @@ window.__PyhModules__.load({
                     },
                   },
                   h("div", { class: "l1" }, c.name),
-                  h("div", { class: "l2" }, c.bucket + (c.prefix ? "/" + c.prefix : "")),
+                  h("div", { class: "l2" }, c.bucket + (c.prefix ? `/${c.prefix}` : "")),
                   h("div", { class: "l3" }, c.endpoint ? c.endpoint.replace(/^https?:\/\//, "") : `AWS · ${c.region}`),
                 ),
               );
@@ -462,7 +462,7 @@ window.__PyhModules__.load({
                 "div",
                 { class: "blockHead" },
                 h("span", null, t.buckets),
-                h("button", { type: "button", class: "s3Link", onClick: () => openForm(null) }, "+ " + t.add),
+                h("button", { type: "button", class: "s3Link", onClick: () => openForm(null) }, `+ ${t.add}`),
               ),
               list,
               actions,
@@ -513,7 +513,7 @@ window.__PyhModules__.load({
             const err = h("div", { class: "err" });
             const input = (key, attrs = {}) =>
               h("input", {
-                class: "input" + (attrs.mono ? " mono" : ""),
+                class: `input${attrs.mono ? " mono" : ""}`,
                 value: d[key] == null ? "" : d[key],
                 ...attrs,
                 onInput: (e) => {
@@ -643,11 +643,11 @@ window.__PyhModules__.load({
             box.addEventListener("drop", (e) => {
               e.preventDefault();
               box.removeAttribute("data-dragover");
-              if (e.dataTransfer && e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]);
+              if (e.dataTransfer?.files.length) uploadFiles([...e.dataTransfer.files]);
             });
             // breadcrumbs
             const nav = h("nav", { "aria-label": "path" });
-            const rootLabel = p.bucket + (p.prefix ? "/" + p.prefix.replace(/\/$/, "") : "");
+            const rootLabel = p.bucket + (p.prefix ? `/${p.prefix.replace(/\/$/, "")}` : "");
             const parts = br.prefix.split("/").filter(Boolean);
             nav.append(
               h(
@@ -664,7 +664,7 @@ window.__PyhModules__.load({
             );
             let acc = "";
             parts.forEach((seg, i) => {
-              acc += seg + "/";
+              acc += `${seg}/`;
               const target = acc;
               nav.append(
                 h("span", { class: "sep" }, "/"),
@@ -746,8 +746,14 @@ window.__PyhModules__.load({
                       "aria-label": "select all",
                       checked: allSelected,
                       onChange: (e) => {
-                        if (e.target.checked) all.forEach((k) => br.selected.add(k));
-                        else all.forEach((k) => br.selected.delete(k));
+                        if (e.target.checked)
+                          all.forEach((k) => {
+                            br.selected.add(k);
+                          });
+                        else
+                          all.forEach((k) => {
+                            br.selected.delete(k);
+                          });
                         render();
                       },
                     }),
@@ -810,8 +816,12 @@ window.__PyhModules__.load({
                       ),
                     ),
                   );
-                folders.forEach((f) => body.append(row(f, true, null)));
-                objects.forEach((o) => body.append(row(o.key, false, o)));
+                folders.forEach((f) => {
+                  body.append(row(f, true, null));
+                });
+                objects.forEach((o) => {
+                  body.append(row(o.key, false, o));
+                });
                 wrap.append(h("table", { class: "s3Table" }, h("thead", null, head), body));
               }
               footBox.replaceChildren();
@@ -924,7 +934,7 @@ window.__PyhModules__.load({
               try {
                 await call("/folder", {
                   method: "POST",
-                  body: JSON.stringify({ id: p.id, key: br.prefix + name + "/" }),
+                  body: JSON.stringify({ id: p.id, key: `${br.prefix + name}/` }),
                 });
                 close();
                 setBanner("ok", t.folderCreated(name));

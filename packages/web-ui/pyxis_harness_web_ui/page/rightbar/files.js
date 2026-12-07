@@ -9,12 +9,12 @@ import { savePrefs, uiPrefs } from "../base/prefs.js";
 export function pathLabel(full) {
   const parts = String(full || "/").split("/");
   const last = parts.pop();
-  return `<span class="pathLabel" title="${esc(full)}"><bdi dir="ltr">${esc(parts.length ? parts.join("/") + "/" : "")}<b>${esc(last || "/")}</b></bdi></span>`;
+  return `<span class="pathLabel" title="${esc(full)}"><bdi dir="ltr">${esc(parts.length ? `${parts.join("/")}/` : "")}<b>${esc(last || "/")}</b></bdi></span>`;
 }
 export function fitPathLabels(el) {
-  el.querySelectorAll(".pathLabel").forEach((p) =>
-    p.toggleAttribute("data-overflow", p.scrollWidth > p.clientWidth + 1),
-  );
+  el.querySelectorAll(".pathLabel").forEach((p) => {
+    p.toggleAttribute("data-overflow", p.scrollWidth > p.clientWidth + 1);
+  });
 }
 const FILE_SEARCH_LIMIT = 500;
 // The matches of a workspace search as a tree: every ancestor directory present, `mark` the matched range of a name.
@@ -33,7 +33,7 @@ function searchTree(entries, query) {
     let path = "";
     parts.forEach((name, i) => {
       const last = i === parts.length - 1;
-      path += "/" + name;
+      path += `/${name}`;
       let child = node.children.get(name);
       if (!child) {
         child = { name, path, dir: !last || !!e.dir, match: false, mark: null, children: new Map() };
@@ -70,7 +70,7 @@ export function filesTab(el, props) {
   let timer = 0;
   let seq = 0;
   let found = null;
-  const q = (p) => `?path=${encodeURIComponent(p)}${root ? "&root=" + encodeURIComponent(root) : ""}`;
+  const q = (p) => `?path=${encodeURIComponent(p)}${root ? `&root=${encodeURIComponent(root)}` : ""}`;
   const showHidden = () => uiPrefs.showHiddenFiles !== false;
   const term = () => st.query.trim();
   el.innerHTML = `<div class="fileHead">${pathLabel(root || "/")}<span class="headTools"><button type="button" class="iconButton sm" data-hidden title="${esc(T.showHiddenFiles)}" aria-label="${esc(T.showHiddenFiles)}"></button><button type="button" class="iconButton sm" data-reload title="${esc(T.reload)}">${icon("refresh")}</button></span></div>
@@ -87,7 +87,7 @@ export function filesTab(el, props) {
     st.loading[path] = true;
     draw();
     try {
-      const d = await json("/workspaces/files" + q(path));
+      const d = await json(`/workspaces/files${q(path)}`);
       st.cache[path] = { entries: d.entries };
     } catch (err) {
       st.cache[path] = { error: err.message };
@@ -109,7 +109,7 @@ export function filesTab(el, props) {
     draw();
     try {
       const d = await json(
-        `/workspaces/search?q=${encodeURIComponent(text)}${root ? "&root=" + encodeURIComponent(root) : ""}&limit=${FILE_SEARCH_LIMIT}&hidden=${showHidden()}&fuzzy=false`,
+        `/workspaces/search?q=${encodeURIComponent(text)}${root ? `&root=${encodeURIComponent(root)}` : ""}&limit=${FILE_SEARCH_LIMIT}&hidden=${showHidden()}&fuzzy=false`,
       );
       if (!alive || mine !== seq) return;
       found = { entries: d.entries, truncated: !!d.truncated, tree: searchTree(d.entries, text) };
@@ -189,7 +189,7 @@ export function filesTab(el, props) {
     const chain = [];
     let at = "";
     for (const part of path.split("/").filter(Boolean)) {
-      at += "/" + part;
+      at += `/${part}`;
       chain.push(at);
       st.expanded[at] = true;
     }

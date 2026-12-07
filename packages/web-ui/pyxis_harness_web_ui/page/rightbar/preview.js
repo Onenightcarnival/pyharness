@@ -26,7 +26,7 @@ export function previewTab(el, props) {
     }
   }); // by order
   const renderers = [
-    ...plugged.map((r) => "x:" + r.key),
+    ...plugged.map((r) => `x:${r.key}`),
     ...(kind === "md"
       ? ["markdown", "plain"]
       : kind === "image"
@@ -35,7 +35,7 @@ export function previewTab(el, props) {
           ? []
           : ["code", "plain"]),
   ];
-  const pluggedOf = (r) => plugged.find((e) => "x:" + e.key === r);
+  const pluggedOf = (r) => plugged.find((e) => `x:${e.key}` === r);
   const labelOf = (r) => (r.startsWith("x:") ? pluggedOf(r).label || r.slice(2) : T.renderer[r]);
   if (!st.picked || !renderers.includes(st.renderer)) st.renderer = renderers[0];
   st.wrap ??= true;
@@ -76,7 +76,7 @@ export function previewTab(el, props) {
   const edited = (change) => act("noteHandEdit", path, change || null);
   const textual = () => !mounted && !st.renderer.startsWith("x:") && st.renderer !== "image";
   const editable = () => textual() && data && !data.binary && !data.truncated;
-  const q = `?path=${encodeURIComponent(path)}${root ? "&root=" + encodeURIComponent(root) : ""}`;
+  const q = `?path=${encodeURIComponent(path)}${root ? `&root=${encodeURIComponent(root)}` : ""}`;
   el.innerHTML = `<div class="fileHead">${pathLabel(path)}<span class="headTools" data-tools></span></div><div class="docBody" data-doc></div>`;
   const tools = el.querySelector("[data-tools]");
   const doc = el.querySelector("[data-doc]");
@@ -254,7 +254,7 @@ export function previewTab(el, props) {
     unmount();
     doc.innerHTML = `<div class="fileNote">${esc(T.reading)}</div>`;
     try {
-      data = await json("/workspaces/file" + q);
+      data = await json(`/workspaces/file${q}`);
     } catch (err) {
       if (!alive) return;
       doc.innerHTML = `<div class="docEmpty">${fileIcon(name)}<p>${esc(err.message)}</p><button type="button" class="btn outline sm" data-retry>${esc(T.retry)}</button></div>`;
@@ -283,7 +283,7 @@ export function previewTab(el, props) {
   };
   const linesOf = (range) => {
     const holder = doc.querySelector(".docCode code, pre.filePreview");
-    if (!holder || !holder.contains(range.startContainer)) return null;
+    if (!holder?.contains(range.startContainer)) return null;
     const before = document.createRange();
     before.selectNodeContents(holder);
     before.setEnd(range.startContainer, range.startOffset);

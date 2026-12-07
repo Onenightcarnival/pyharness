@@ -223,11 +223,10 @@ window.__PyhModules__.load({
         .match(/^[A-Za-z]+/);
       return m ? m[0].toUpperCase() : "SQL";
     };
-    const q = (kind, name) =>
-      kind === "mysql" ? "`" + name.replace(/`/g, "``") + "`" : '"' + name.replace(/"/g, '""') + '"';
+    const q = (kind, name) => (kind === "mysql" ? `\`${name.replace(/`/g, "``")}\`` : `"${name.replace(/"/g, '""')}"`);
 
     async function call(path, opts) {
-      const res = await fetch("/api/rdb" + path, { headers: { "content-type": "application/json" }, ...(opts || {}) });
+      const res = await fetch(`/api/rdb${path}`, { headers: { "content-type": "application/json" }, ...(opts || {}) });
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try {
@@ -565,7 +564,7 @@ window.__PyhModules__.load({
                 "div",
                 { class: "blockHead" },
                 h("span", null, t.conn),
-                h("button", { type: "button", class: "rdbLink", onClick: () => openForm(null) }, "+ " + t.add),
+                h("button", { type: "button", class: "rdbLink", onClick: () => openForm(null) }, `+ ${t.add}`),
               ),
               conns,
               actions,
@@ -703,7 +702,7 @@ window.__PyhModules__.load({
             const err = h("div", { class: "err" });
             const input = (key, attrs = {}) =>
               h("input", {
-                class: "input" + (attrs.mono ? " mono" : ""),
+                class: `input${attrs.mono ? " mono" : ""}`,
                 value: d[key] == null ? "" : d[key],
                 ...attrs,
                 onInput: (e) => {
@@ -1198,7 +1197,7 @@ window.__PyhModules__.load({
             pane.append(wrap);
             // footer
             const total = pg && pg.total != null ? pg.total : null;
-            const from = pg && pg.rows.length ? gridState.offset + 1 : 0;
+            const from = pg?.rows.length ? gridState.offset + 1 : 0;
             const to = pg ? gridState.offset + pg.rows.length : 0;
             const pendingCount = gridState.edits.size + gridState.inserts.length + gridState.deletes.size;
             pane.append(
@@ -1293,7 +1292,7 @@ window.__PyhModules__.load({
                 return;
               }
               const value = isNull ? null : input.value;
-              const values = { ...(gridState.edits.get(ref.id) || {}).values };
+              const values = { ...gridState.edits.get(ref.id)?.values };
               if ((value === null) === (original === null) && cellText(value) === cellText(original))
                 delete values[name];
               else values[name] = value;
@@ -1356,7 +1355,7 @@ window.__PyhModules__.load({
                 !(await confirmSql(
                   t.confirmTitle,
                   t.confirmBody(preview.statements.length),
-                  preview.statements.join(";\n") + ";",
+                  `${preview.statements.join(";\n")};`,
                   t.confirmOk,
                 ))
               )
@@ -1502,7 +1501,7 @@ window.__PyhModules__.load({
               const text = r.columns.length
                 ? t.result(r.rowCount, r.durationMs)
                 : t.affected(r.command, r.rowCount, r.durationMs);
-              status.append(h("span", null, text + (r.truncated ? " " + t.truncated(r.rowCount) : "")));
+              status.append(h("span", null, text + (r.truncated ? ` ${t.truncated(r.rowCount)}` : "")));
               if (r.columns.length && looksReadOnly(sqlState.ran))
                 status.append(
                   h(
@@ -1581,14 +1580,12 @@ window.__PyhModules__.load({
           }
 
           // ---------------------------------------------------------- render
-          let sideBox = null;
           function render() {
             if (!alive) return;
             const s = side();
             treeBox = s.querySelector(".rdbTree");
             root.replaceChildren(header(), bannerBox, h("div", { class: "rdbBody" }, s, work()));
             renderBanner();
-            sideBox = s;
           }
           render();
           load();

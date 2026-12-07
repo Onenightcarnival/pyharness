@@ -21,7 +21,7 @@ function cmenuToken() {
   const before = input.value.slice(0, pos);
   const cmd = /^\/([a-z0-9_-]*)$/i.exec(before);
   if (cmd) return { mode: "cmd", query: cmd[1], start: 0, end: pos };
-  const ref = /(?:^|[\s(\[{,，、])@(?:"([^"\n]*)|([^\s"@]*))$/.exec(before);
+  const ref = /(?:^|[\s([{,，、])@(?:"([^"\n]*)|([^\s"@]*))$/.exec(before);
   if (ref && !isTemporary()) {
     const query = ref[1] ?? ref[2] ?? "";
     const at = before.lastIndexOf("@");
@@ -93,7 +93,7 @@ function cmenuUpdate() {
     try {
       entries = (
         await json(
-          `/workspaces/search?q=${encodeURIComponent(tok.query)}${root ? "&root=" + encodeURIComponent(root) : ""}&limit=30`,
+          `/workspaces/search?q=${encodeURIComponent(tok.query)}${root ? `&root=${encodeURIComponent(root)}` : ""}&limit=30`,
         )
       ).entries;
     } catch {
@@ -121,7 +121,7 @@ function cmenuAccept(i) {
       runCommand(it.name, "");
       return;
     }
-    input.value = `/${it.name} ` + input.value.trimStart();
+    input.value = `/${it.name} ${input.value.trimStart()}`;
     input.focus();
     return;
   }

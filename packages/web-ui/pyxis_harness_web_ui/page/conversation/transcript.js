@@ -29,7 +29,7 @@ function referenceOf(a) {
 export function addUser(text, images, attachments) {
   const row = document.createElement("div");
   row.className = "userRow";
-  if (images && images.length) {
+  if (images?.length) {
     const grid = document.createElement("div");
     grid.className = "bubbleImages";
     for (const url of images) {
@@ -49,7 +49,7 @@ export function addUser(text, images, attachments) {
   return row;
 }
 export function attachRefs(row, attachments) {
-  const refs = (attachments || []).filter((a) => a && a.path).map(referenceOf);
+  const refs = (attachments || []).filter((a) => a?.path).map(referenceOf);
   if (!row || !refs.length) return;
   row.querySelector(".refChips")?.remove();
   const chips = document.createElement("div");
@@ -70,7 +70,7 @@ export function attachRefs(row, attachments) {
   row.appendChild(chips);
 }
 export function addImages(el, urls) {
-  if (!urls || !urls.length) return;
+  if (!urls?.length) return;
   let box = el.querySelector(".aiImages");
   if (!box) {
     box = document.createElement("div");
@@ -107,7 +107,7 @@ function argSummary(name, args) {
     args.query ||
     args.target ||
     args.topic;
-  if (typeof pick === "string") return pick + (name === "plugin_manager" && args.target ? " " + args.target : "");
+  if (typeof pick === "string") return pick + (name === "plugin_manager" && args.target ? ` ${args.target}` : "");
   const s = JSON.stringify(args);
   return s === "{}" ? "" : s;
 }
@@ -192,7 +192,9 @@ export function addAI(text) {
 export function markLast() {
   log()
     .querySelectorAll(".aiBlock[data-last]")
-    .forEach((x) => x.removeAttribute("data-last"));
+    .forEach((x) => {
+      x.removeAttribute("data-last");
+    });
   const blocks = log().querySelectorAll(".aiBlock");
   if (blocks.length) blocks[blocks.length - 1].setAttribute("data-last", "");
 }
@@ -203,7 +205,7 @@ export function addFailure(f) {
 }
 export function addLine(text, kind) {
   const el = document.createElement("div");
-  el.className = "notice-line" + (kind ? " " + kind : "");
+  el.className = `notice-line${kind ? ` ${kind}` : ""}`;
   el.innerHTML =
     kind === "error" ? `<span class="dot"></span><span><b>${esc(T.error)}</b> ${esc(text)}</span>` : esc(text);
   log().appendChild(el);
@@ -215,7 +217,7 @@ function addSystem(marker) {
   if (marker.rollback) el.dataset.tone = "warn";
   const reasons = (marker.reasons || []).join("；");
   const text = marker.rollback ? T.rolledBack(marker.generation) : T.restarted(marker.generation);
-  el.innerHTML = `<span>${icon(marker.rollback ? "alert" : "check")}${esc(text)}${reasons ? " · " + esc(reasons) : ""}</span>`;
+  el.innerHTML = `<span>${icon(marker.rollback ? "alert" : "check")}${esc(text)}${reasons ? ` · ${esc(reasons)}` : ""}</span>`;
   if (marker.rollback_error) el.title = marker.rollback_error;
   log().appendChild(el);
   return el;
@@ -244,7 +246,10 @@ export function renderHistory(messages, changes, turns) {
   resetTurn();
   const cards = {};
   const byAfter = {};
-  for (const c of changes || []) (cards[c.after] ||= []).push(c);
+  for (const c of changes || []) {
+    cards[c.after] ||= [];
+    cards[c.after].push(c);
+  }
   for (const t of turns || []) byAfter[t.after] = t;
   const closeTurn = (i) => {
     if (curTurn) {
@@ -267,7 +272,7 @@ export function renderHistory(messages, changes, turns) {
       beginTurn({ startedAt: (byAfter[i + 1]?.at || 0) * 1000 || Date.now() });
     } else if (m.role === "ai") {
       if (m.reasoning) addReasoning(m.reasoning);
-      if (m.content || (m.images && m.images.length)) addImages(addAI(m.content), m.images);
+      if (m.content || m.images?.length) addImages(addAI(m.content), m.images);
       if (m.harness && m.harness.kind === "auto-review")
         for (const [id, r] of Object.entries(m.harness.reviews || {})) reviews.set(id, r);
       for (const tc of m.tool_calls || []) addTool(tc);

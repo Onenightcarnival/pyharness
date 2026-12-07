@@ -28,7 +28,8 @@ function settle(name, owner = chosen(name)) {
 }
 export function occupy(owner, spec, mount) {
   const occupant = { owner, label: spec.label || owner, mount };
-  (occupants[spec.seat] ||= []).push(occupant);
+  occupants[spec.seat] ||= [];
+  occupants[spec.seat].push(occupant);
   settle(spec.seat);
   return () => {
     const list = occupants[spec.seat];

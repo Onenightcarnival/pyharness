@@ -88,7 +88,7 @@ async function offer(win) {
   try {
     found = await latest();
   } catch (error) {
-    console.error("[update]", String(error && error.message ? error.message : error));
+    console.error("[update]", String(error?.message ? error.message : error));
   }
   if (!found || win.isDestroyed()) return;
   const text = TEXT[app.getLocale().startsWith("zh") ? "zh" : "en"];

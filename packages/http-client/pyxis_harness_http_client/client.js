@@ -467,7 +467,7 @@ window.__PyhModules__.load({
     const isEventStream = (contentType) => contentType.split(";")[0].trim().toLowerCase() === "text/event-stream";
     const substitute = (text, variables) =>
       text.replace(/\{\{\s*([A-Za-z_][A-Za-z0-9_.-]*)\s*\}\}/g, (match, name) =>
-        Object.prototype.hasOwnProperty.call(variables, name) ? variables[name] : match,
+        Object.hasOwn(variables, name) ? variables[name] : match,
       );
 
     // Incremental server-sent event parser (WHATWG event stream format): lines end with LF, CR or CRLF; `:` lines are
@@ -883,8 +883,7 @@ window.__PyhModules__.load({
       );
     const STREAMS = new WeakMap();
     function streamRows(response) {
-      if (!STREAMS.has(response))
-        STREAMS.set(response, sseRows(response.body, response.stream && response.stream.times));
+      if (!STREAMS.has(response)) STREAMS.set(response, sseRows(response.body, response.stream?.times));
       return STREAMS.get(response);
     }
     // Text increment carried by one event of a model output stream, or "" when it carries none: OpenAI Chat
@@ -918,7 +917,7 @@ window.__PyhModules__.load({
     }
 
     // ------------------------------------------------------------ formatting
-    const message = (err) => (err && err.message) || String(err);
+    const message = (err) => err?.message || String(err);
     const pad = (n) => String(n).padStart(2, "0");
     const clock = (date) => `${pad(date.getHours())}:${pad(date.getMinutes())}`;
     const day = (date) => `${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -1021,6 +1020,7 @@ window.__PyhModules__.load({
         if (segment !== undefined)
           name =
             decodeURIComponent(segment)
+              // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
               .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_")
               .slice(0, 80) || "response";
       } catch {
@@ -1321,7 +1321,7 @@ window.__PyhModules__.load({
       let found = HIGHLIGHTS.get(key);
       if (found === undefined) {
         found = json("/highlight", { method: "POST", body: JSON.stringify({ items: [{ code: text, lang }] }) }).then(
-          (data) => (data.items[0] || {}).html || "",
+          (data) => data.items[0]?.html || "",
         );
         found.catch(() => HIGHLIGHTS.delete(key));
         HIGHLIGHTS.set(key, found);
@@ -1581,8 +1581,8 @@ window.__PyhModules__.load({
           }
           if (res.ok) return body === undefined ? {} : body;
           // FastAPI: a string from HTTPException, a list of { loc, msg } from request validation.
-          const detail = body && body.detail;
-          const issue = (item) => (item && item.msg ? `${(item.loc || []).slice(1).join(".")}: ${item.msg}` : "");
+          const detail = body?.detail;
+          const issue = (item) => (item?.msg ? `${(item.loc || []).slice(1).join(".")}: ${item.msg}` : "");
           const listed = Array.isArray(detail) ? detail.map(issue).filter(Boolean).join("; ") : "";
           // A 404 that carries no message of the plugin comes from the router: the routes are not registered.
           if (res.status === 404 && (typeof detail !== "string" || detail === "Not Found"))
@@ -1844,7 +1844,7 @@ window.__PyhModules__.load({
             if (wipe) wipe.disabled = disabled || !next.length;
             onChange(next);
           };
-          const valueHint = (row) => (hint && hint(row)) || t.kvValue;
+          const valueHint = (row) => hint?.(row) || t.kvValue;
           function rowNode(index) {
             const real = index < list.length;
             const row = real ? list[index] : { key: "", value: "" };
@@ -2234,7 +2234,7 @@ window.__PyhModules__.load({
               if (document.hidden) return;
               call(`${inScope("/history", id)}&limit=1`).then(
                 (data) => {
-                  if (gen === scopeGen && (data.entries[0] || {}).id !== newest) {
+                  if (gen === scopeGen && data.entries[0]?.id !== newest) {
                     loadHistory(id);
                     loadValues(id);
                   }
@@ -2250,7 +2250,7 @@ window.__PyhModules__.load({
               if (!alive || scope !== st.scopeId) return;
               const before = responseKey();
               st.history = data.entries;
-              newest = (data.entries[0] || {}).id;
+              newest = data.entries[0]?.id;
               renderSideTabs();
               renderList();
               if (responseKey() !== before) renderResponse();
@@ -2824,7 +2824,7 @@ window.__PyhModules__.load({
               const shown = displayedOf(versionsOf(currentOf()));
               const text = (entry) =>
                 `${entry.request.method} ${requestLabel(entry)} ${entry.response ? entry.response.status : entry.error || ""}`;
-              rows = matching(st.history, st.historyFilter, text).map((entry) => historyRow(entry, shown && shown.id));
+              rows = matching(st.history, st.historyFilter, text).map((entry) => historyRow(entry, shown?.id));
               if (!rows.length)
                 rows = [h("div", { class: "hc-hint" }, st.history.length ? t.historyNoMatch : t.historyEmpty)];
             }
@@ -3634,8 +3634,8 @@ window.__PyhModules__.load({
               await call(byId("/history", entry.id), { method: "DELETE" });
               const before = responseKey();
               st.history = st.history.filter((item) => item.id !== entry.id);
-              newest = (st.history[0] || {}).id;
-              if ((st.shown[st.scopeId] || {}).id === entry.id) delete st.shown[st.scopeId];
+              newest = st.history[0]?.id;
+              if (st.shown[st.scopeId]?.id === entry.id) delete st.shown[st.scopeId];
               renderSideTabs();
               renderList();
               if (responseKey() !== before) renderResponse();
@@ -4020,7 +4020,7 @@ window.__PyhModules__.load({
                   { class: "hc-imageBox" },
                   h("img", { class: "hc-image", src: image, alt: saveName(request.url, response.contentType) }),
                 );
-              else if (response && response.binary) body = empty(t.responseBinary(humanSize(response.bodyBytes)));
+              else if (response?.binary) body = empty(t.responseBinary(humanSize(response.bodyBytes)));
               else if (response && response.body === "") body = empty(t.responseNoBody);
               else if (rows)
                 body = sseView({
@@ -4028,7 +4028,7 @@ window.__PyhModules__.load({
                   open: view.open,
                   raw: response.body,
                   streaming: false,
-                  ended: response.stream && response.stream.ended,
+                  ended: response.stream?.ended,
                 }).el;
               // Scripts, forms and same-origin access stay off; relative links resolve against the request URL.
               else if (html && view.rendered)
@@ -4062,11 +4062,9 @@ window.__PyhModules__.load({
                       { class: "hc-banner", "data-kind": "error", role: "alert" },
                       h("span", null, t.responseError(exchange.error)),
                     ),
-                response && response.redirects.length
-                  ? note(t.responseRedirects(response.redirects.join(" → ")))
-                  : null,
+                response?.redirects.length ? note(t.responseRedirects(response.redirects.join(" → "))) : null,
                 body,
-                response && response.bodyTruncated ? note(t.responseTruncated(humanSize(response.bodyBytes))) : null,
+                response?.bodyTruncated ? note(t.responseTruncated(humanSize(response.bodyBytes))) : null,
                 captured.length ? note(t.responseCaptured(references(captured)), "ok") : null,
                 results
                   .filter((result) => result.ok && result.warning !== undefined)

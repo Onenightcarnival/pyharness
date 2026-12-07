@@ -15,7 +15,7 @@ const SLOT_KINDS = {
 const slotEntries = {};
 const slotListeners = {};
 export function slotRegister(owner, spec, mount) {
-  const name = spec && spec.slot;
+  const name = spec?.slot;
   if (!SLOT_KINDS[name]) throw new Error(`unknown slot ${name}; one of ${Object.keys(SLOT_KINDS).join(", ")}`);
   const entry = {
     ...spec,
@@ -25,7 +25,8 @@ export function slotRegister(owner, spec, mount) {
   };
   entry.key = String(entry.key || entry.id || "");
   if (!entry.key) throw new Error(`slot ${name}: id or key required`);
-  const list = (slotEntries[name] ||= []);
+  slotEntries[name] ||= [];
+  const list = slotEntries[name];
   const taken = list.find((e) => e.key === entry.key);
   if (taken) throw new Error(`slot ${name}: ${entry.key} is already registered by ${taken.owner}`);
   list.push(entry);
@@ -42,7 +43,8 @@ export function slotRegister(owner, spec, mount) {
 export const slotList = (name) => slotEntries[name] || [];
 export const slotGet = (name, key) => slotList(name).find((e) => e.key === key) || null;
 export function onSlot(name, fn) {
-  (slotListeners[name] ||= new Set()).add(fn);
+  slotListeners[name] ||= new Set();
+  slotListeners[name].add(fn);
   return () => slotListeners[name].delete(fn);
 }
 function notifySlot(name) {
@@ -62,7 +64,7 @@ export function mountEntry(entry, container, props) {
     return typeof d === "function" ? d : () => {};
   } catch (err) {
     console.error(err);
-    container.innerHTML = `<div class="pluginFail"><div class="result" data-tone="error">${icon("x-circle")}<span>${esc(entry.owner + ": " + err.message)}</span></div></div>`;
+    container.innerHTML = `<div class="pluginFail"><div class="result" data-tone="error">${icon("x-circle")}<span>${esc(`${entry.owner}: ${err.message}`)}</span></div></div>`;
     return () => {};
   }
 }

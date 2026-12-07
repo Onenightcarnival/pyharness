@@ -1,7 +1,7 @@
 window.__PyhModules__.load({
   id: "config-center",
   factory(require) {
-    const { h, icon, esc, toast, json, confirmRestart, waitForRestart } = require("pyxis-harness");
+    const { h, icon, esc, json, confirmRestart, waitForRestart } = require("pyxis-harness");
     const ico = (name, cls) => {
       const tpl = document.createElement("template");
       tpl.innerHTML = icon(name, cls);
@@ -65,7 +65,7 @@ window.__PyhModules__.load({
         stateDisabled: "已停用",
         stateWaiting: (r) => `等待凭据：${r}`,
         stateUnknown: "尚未连接，重启后生效",
-        testOk: (n, names) => `握手成功，提供 ${n} 个工具${names ? "：" + names : ""}`,
+        testOk: (n, names) => `握手成功，提供 ${n} 个工具${names ? `：${names}` : ""}`,
         testFail: (e) => `连接失败：${e}`,
         importJson: "导入 JSON",
         importHint: '粘贴 Claude Desktop / Cursor 风格的 {"mcpServers": {...}} 配置，或单个服务器对象。',
@@ -75,6 +75,7 @@ window.__PyhModules__.load({
         issueCommand: "请填写命令，例如 npx、bunx 或 uvx",
         issueUrl: "地址需以 http:// 或 https:// 开头",
         issueDuplicate: "名称与已有服务器重复",
+        // biome-ignore lint/suspicious/noTemplateCurlyInString: the text shows the placeholder as the user writes it
         credentialHint: "值可写成 ${credential:NAME}，连接时从同名环境变量或凭据库取值；这类值按原样显示。",
         credentials: "凭据",
         credentialsHint: "凭据值保存在 profile 的凭据库中，不写入配置，保存后不再显示。",
@@ -188,7 +189,7 @@ window.__PyhModules__.load({
         stateDisabled: "Disabled",
         stateWaiting: (r) => `Waiting for credentials: ${r}`,
         stateUnknown: "Not connected yet; applies after the restart",
-        testOk: (n, names) => `Handshake succeeded, ${n} tools${names ? ": " + names : ""}`,
+        testOk: (n, names) => `Handshake succeeded, ${n} tools${names ? `: ${names}` : ""}`,
         testFail: (e) => `Connection failed: ${e}`,
         importJson: "Import JSON",
         importHint:
@@ -200,6 +201,7 @@ window.__PyhModules__.load({
         issueUrl: "The URL starts with http:// or https://",
         issueDuplicate: "Another server already uses this name",
         credentialHint:
+          // biome-ignore lint/suspicious/noTemplateCurlyInString: the text shows the placeholder as the user writes it
           "A value may be ${credential:NAME}: it resolves from the environment variable of that name or the credential store when the server connects, and is shown as written.",
         credentials: "Credentials",
         credentialsHint:
@@ -256,11 +258,10 @@ window.__PyhModules__.load({
       },
     };
     const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
-    const MASK = "••••";
     const CREDENTIAL_RE = /\$\{credential:([A-Z][A-Z0-9_]{0,127})\}/g;
     const sprite = `<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-sparkle" viewBox="0 0 16 16"><path d="m8 1.75 1.75 4.5 4.5 1.75-4.5 1.75L8 14.25l-1.75-4.5-4.5-1.75 4.5-1.75z"/></symbol></svg>`;
     async function call(path, opts) {
-      const res = await fetch("/api/config-center" + path, {
+      const res = await fetch(`/api/config-center${path}`, {
         headers: { "content-type": "application/json" },
         ...(opts || {}),
       });
@@ -511,7 +512,7 @@ window.__PyhModules__.load({
             if (d.transport !== "stdio" && !/^https?:\/\/\S+$/.test(d.url.trim())) return t.issueUrl;
             return null;
           }
-          async function saveAll(servers, okText) {
+          async function saveAll(servers) {
             if (!(await confirmRestart())) return false;
             st.busy = true;
             render();
@@ -606,7 +607,7 @@ window.__PyhModules__.load({
                 el.querySelector("[data-err]").textContent = t.importBad;
                 return;
               }
-              let entries =
+              const entries =
                 data.mcpServers && typeof data.mcpServers === "object"
                   ? data.mcpServers
                   : data.command || data.url
@@ -662,7 +663,7 @@ window.__PyhModules__.load({
             st.busy = true;
             render();
             try {
-              const r = await call("/mcp/credentials" + query, opts);
+              const r = await call(`/mcp/credentials${query}`, opts);
               st.creds[ref] = r.credential;
               delete st.secrets[ref];
               notice(noticeBox, "ok", savedText(r.application));
@@ -764,7 +765,7 @@ window.__PyhModules__.load({
                       draw();
                     },
                   },
-                  "＋ " + addLabel,
+                  `＋ ${addLabel}`,
                 ),
               );
             };
@@ -975,7 +976,7 @@ window.__PyhModules__.load({
                           : t.credMissing,
                   ),
                 );
-                if (!c || c.source !== "env") {
+                if (c?.source !== "env") {
                   row.append(
                     h("input", {
                       class: "input mono",
@@ -1135,7 +1136,7 @@ window.__PyhModules__.load({
                 "div",
                 { class: "blockHead" },
                 h("span", null, t.servers),
-                h("button", { type: "button", class: "ccLink", onClick: () => select("") }, "＋ " + t.add),
+                h("button", { type: "button", class: "ccLink", onClick: () => select("") }, `＋ ${t.add}`),
               ),
               list,
             );
@@ -1174,7 +1175,7 @@ window.__PyhModules__.load({
             accept: ".zip,.skill",
             hidden: true,
             onChange: async (e) => {
-              const f = e.target.files && e.target.files[0];
+              const f = e.target.files?.[0];
               e.target.value = "";
               if (f) await install(f, "ask");
             },
@@ -1238,7 +1239,7 @@ window.__PyhModules__.load({
             });
             try {
               const r = await call("/skills/install", { method: "POST", body: JSON.stringify({ data, policy }) });
-              if (r.conflicts && r.conflicts.length) {
+              if (r.conflicts?.length) {
                 st.conflicts = r.conflicts;
                 st.pending = file;
                 render();
@@ -1311,7 +1312,7 @@ window.__PyhModules__.load({
                 h(
                   "div",
                   { class: "ccNotice", "data-kind": "info", style: { display: "block" } },
-                  h("div", null, h("b", null, t.conflicts + ": "), st.conflicts.join(", ")),
+                  h("div", null, h("b", null, `${t.conflicts}: `), st.conflicts.join(", ")),
                   h("div", { style: { margin: "6px 0" } }, t.replaceHint),
                   h(
                     "div",
@@ -1365,7 +1366,7 @@ window.__PyhModules__.load({
                     "span",
                     { class: "main" },
                     h("b", null, s.name),
-                    h("small", null, `${s.version ? s.version + " · " : ""}${s.enabled ? t.skillEnabled : t.off}`),
+                    h("small", null, `${s.version ? `${s.version} · ` : ""}${s.enabled ? t.skillEnabled : t.off}`),
                     s.description
                       ? h(
                           "small",
@@ -1390,8 +1391,7 @@ window.__PyhModules__.load({
               list,
             );
             let main;
-            if (!st.selected)
-              main = h("div", { class: "ccEmpty" }, st.skills && st.skills.length ? t.selectSkill : t.skillsEmpty);
+            if (!st.selected) main = h("div", { class: "ccEmpty" }, st.skills?.length ? t.selectSkill : t.skillsEmpty);
             else if (!st.detail) main = h("div", { class: "ccEmpty" }, t.loading);
             else {
               const d = st.detail;
@@ -1569,7 +1569,7 @@ window.__PyhModules__.load({
                 disabled: busy || working || (s && s.supported === false),
                 onClick: install,
               },
-              working ? t.working : s && s.ready ? t.repair : t.installBtn,
+              working ? t.working : s?.ready ? t.repair : t.installBtn,
             );
             root.replaceChildren(
               h("p", { class: "sectionIntro" }, t.envIntro),
@@ -1599,7 +1599,7 @@ window.__PyhModules__.load({
                   h("span", { class: "spacer" }),
                   button,
                 ),
-                s && s.error ? h("div", { class: "err" }, s.error) : null,
+                s?.error ? h("div", { class: "err" }, s.error) : null,
               ),
             );
           }

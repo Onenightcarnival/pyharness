@@ -2,6 +2,7 @@
   "name": "pyxis-harness-desktop",
   "productName": "PyxisHarness",
   "version": "0.1.1-dev.12",
+  "type": "commonjs",
   "description": "PyxisHarness desktop shell: starts the harness and shows its Web UI in a window",
   "license": "MIT",
   "private": true,

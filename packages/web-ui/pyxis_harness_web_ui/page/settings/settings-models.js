@@ -232,8 +232,8 @@ function keyHint(dr) {
   if (info.credentials === false) return ["", T.keyNone];
   const k = dr.key;
   if (k && k.source === "config") return ["warn", T.keyConfig];
-  if (k && k.configured && k.source === "store") return ["ok", T.keySaved];
-  if (k && k.configured && k.source === "env") return ["ok", T.keyEnv(k.reference)];
+  if (k?.configured && k.source === "store") return ["ok", T.keySaved];
+  if (k?.configured && k.source === "env") return ["ok", T.keyEnv(k.reference)];
   const ref =
     k?.reference ||
     (dr.mode === "custom"
@@ -247,11 +247,11 @@ function editorMarkup(dr) {
   const [keyTone, keyText] = keyHint(dr);
   const head =
     dr.mode === "route"
-      ? `<div class="editorHead"><span class="pcardTitle">${esc(dr.title)}</span><span class="tag" data-tone="outline">${esc(dr.type)}</span>${dr.protocol ? `<span class="tag" data-tone="quiet">${esc((models.data.protocols.find((p) => p.id === dr.protocol) || {}).title || dr.protocol)}</span>` : ""}</div>`
+      ? `<div class="editorHead"><span class="pcardTitle">${esc(dr.title)}</span><span class="tag" data-tone="outline">${esc(dr.type)}</span>${dr.protocol ? `<span class="tag" data-tone="quiet">${esc(models.data.protocols.find((p) => p.id === dr.protocol)?.title || dr.protocol)}</span>` : ""}</div>`
       : `<div class="editorHead"><div class="segmented" role="tablist"><button type="button" role="tab" data-mode="catalog" aria-pressed="${dr.mode === "catalog"}">${esc(T.thirdParty)}</button><button type="button" role="tab" data-mode="custom" aria-pressed="${dr.mode === "custom"}">${esc(T.customApi)}</button></div></div><p class="fieldHint" style="margin:-6px 0 0">${esc(dr.mode === "catalog" ? T.thirdPartyHint : T.customApiHint)}</p>`;
   let identity = "";
   if (dr.mode === "catalog") {
-    identity = `<div class="field"><label class="fieldLabel" for="eType">${esc(T.providerType)}</label><div class="fieldMain"><div class="selectWrap"><select class="select" id="eType" data-field="type">${dr.free.map((c) => `<option value="${esc(c.id)}" ${c.id === dr.type ? "selected" : ""}>${esc(c.title)}${c.installed ? "" : " · " + esc(T.notInstalledShort)}</option>`).join("")}</select>${icon("chev-down", "ico chev")}</div><span class="fieldHint" data-field="typeHint"></span></div></div>`;
+    identity = `<div class="field"><label class="fieldLabel" for="eType">${esc(T.providerType)}</label><div class="fieldMain"><div class="selectWrap"><select class="select" id="eType" data-field="type">${dr.free.map((c) => `<option value="${esc(c.id)}" ${c.id === dr.type ? "selected" : ""}>${esc(c.title)}${c.installed ? "" : ` · ${esc(T.notInstalledShort)}`}</option>`).join("")}</select>${icon("chev-down", "ico chev")}</div><span class="fieldHint" data-field="typeHint"></span></div></div>`;
   } else if (dr.mode === "custom") {
     identity = `<div class="field"><label class="fieldLabel" for="eId">${esc(T.providerId)}</label><div class="fieldMain"><input class="input mono" id="eId" data-field="id" value="${esc(dr.id)}" placeholder="my-gateway" spellcheck="false" autocomplete="off"><span class="fieldHint">${esc(T.providerIdHint)}</span></div></div>
       <div class="field"><label class="fieldLabel" for="eTitle">${esc(T.displayName)}</label><div class="fieldMain"><input class="input" id="eTitle" data-field="title" value="${esc(dr.title)}" autocomplete="off"></div></div>
@@ -281,7 +281,7 @@ function editorMarkup(dr) {
 const HEAD_ROW = () =>
   `<thead><tr><th>${esc(T.modelId)}</th><th>${esc(T.modelName)}</th><th>${esc(T.contextWindow)}</th><th>${esc(T.maxTokens)}</th><th>${esc(T.inputTypes)}</th><th></th></tr></thead>`;
 function modelRowMarkup(m, i) {
-  const input = m.input && m.input.length ? m.input : ["text"];
+  const input = m.input?.length ? m.input : ["text"];
   const box = (k, label) =>
     `<label class="checkOpt"><input type="checkbox" data-mf="input" value="${k}" ${input.includes(k) ? "checked" : ""}><span>${esc(label)}</span></label>`;
   const fallback = { context_window: models.data?.default_context_window, max_tokens: models.data?.default_max_tokens }; // what an empty cell means
@@ -354,7 +354,7 @@ function mountEditor(slot) {
   if (q("protocol"))
     q("protocol").onchange = (e) => {
       dr.protocol = e.target.value;
-      dr.type = (models.data.protocols.find((p) => p.id === dr.protocol) || {}).type || "openai";
+      dr.type = models.data.protocols.find((p) => p.id === dr.protocol)?.type || "openai";
       dr.info = typeById(dr.type);
       q("urlHint").textContent = T.customBaseUrlHint(dr.protocol);
     };
@@ -381,7 +381,8 @@ function mountEditor(slot) {
       m.input = picked;
     } else if (e.target.dataset.amount !== undefined) {
       m[k] = parseAmount(e.target.value);
-      (m.typed ||= {})[k] = e.target.value;
+      m.typed ||= {};
+      m.typed[k] = e.target.value;
       e.target.setAttribute("aria-invalid", String(Number.isNaN(m[k])));
     } else m[k] = e.target.value;
   };
@@ -453,7 +454,7 @@ function draftPayload(dr, withModels = true) {
       name: (m.name || "").trim() || null,
       context_window: m.context_window || null,
       max_tokens: m.max_tokens || null,
-      input: m.input && m.input.length ? m.input : ["text"],
+      input: m.input?.length ? m.input : ["text"],
     }));
   return body;
 }
@@ -499,7 +500,7 @@ async function fetchForDraft(f) {
           name: m.name !== m.id ? m.name : "",
           context_window: m.context_window || null,
           max_tokens: m.max_tokens || null,
-          input: m.input && m.input.length ? m.input : ["text"],
+          input: m.input?.length ? m.input : ["text"],
         });
     rerenderRows(f);
     showEditorResult(f, "ok", T.modelsFound(r.models.length));
@@ -513,7 +514,7 @@ async function testDraft(f) {
   const dr = models.draft;
   const id = routeIdOf(dr, f);
   if (!id) return;
-  const model = (dr.models.find((m) => m.id.trim()) || {}).id;
+  const model = dr.models.find((m) => m.id.trim())?.id;
   if (!model) {
     showEditorResult(f, "error", T.needModel);
     return;
@@ -602,7 +603,7 @@ function pickModels(candidates, existing) {
         ? rows
             .map(
               (m) =>
-                `<label class="pickRow"><input type="checkbox" data-id="${esc(m.id)}" ${chosen.has(m.id) ? "checked" : ""} ${existing.has(m.id) ? "disabled checked" : ""}><span class="mono" title="${esc(m.id)}">${esc(m.id)}</span>${m.input && m.input.includes("image") ? `<span class="tag" data-tone="outline">${esc(T.inputImage)}</span>` : ""}${m.name && m.name !== m.id ? `<span class="sub" title="${esc(m.name)}">${esc(m.name)}</span>` : ""}</label>`,
+                `<label class="pickRow"><input type="checkbox" data-id="${esc(m.id)}" ${chosen.has(m.id) ? "checked" : ""} ${existing.has(m.id) ? "disabled checked" : ""}><span class="mono" title="${esc(m.id)}">${esc(m.id)}</span>${m.input?.includes("image") ? `<span class="tag" data-tone="outline">${esc(T.inputImage)}</span>` : ""}${m.name && m.name !== m.id ? `<span class="sub" title="${esc(m.name)}">${esc(m.name)}</span>` : ""}</label>`,
             )
             .join("")
         : `<div class="emptyNote">${esc(T.noMatch)}</div>`;

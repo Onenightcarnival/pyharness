@@ -59,7 +59,7 @@ export async function openSession(id) {
   emit("view");
   let s;
   try {
-    s = await json("/sessions/" + id);
+    s = await json(`/sessions/${id}`);
   } catch (err) {
     toast(err.message);
     if (err.status === 404 && state.current === id) newSession();

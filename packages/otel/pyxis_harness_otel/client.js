@@ -1,7 +1,7 @@
 window.__PyhModules__.load({
   id: "otel",
   factory(require) {
-    const { h, icon, esc } = require("pyxis-harness");
+    const { h, icon } = require("pyxis-harness");
     const ico = (name, cls) => {
       const tpl = document.createElement("template");
       tpl.innerHTML = icon(name, cls);
@@ -88,7 +88,7 @@ window.__PyhModules__.load({
       },
     };
     async function call(path, opts) {
-      const res = await fetch("/api/otel" + path, { headers: { "content-type": "application/json" }, ...(opts || {}) });
+      const res = await fetch(`/api/otel${path}`, { headers: { "content-type": "application/json" }, ...(opts || {}) });
       if (!res.ok) {
         let detail = `HTTP ${res.status}`;
         try {
@@ -190,7 +190,7 @@ window.__PyhModules__.load({
               result = status.running
                 ? { kind: "ok", text: t.savedOn }
                 : status.enabled
-                  ? { kind: "error", text: t.savedFail + (status.lastError ? ": " + status.lastError : "") }
+                  ? { kind: "error", text: t.savedFail + (status.lastError ? `: ${status.lastError}` : "") }
                   : { kind: "ok", text: t.savedOff };
             } catch (err) {
               result = { kind: "error", text: t.failed, detail: err.message };
@@ -239,7 +239,7 @@ window.__PyhModules__.load({
             const s = status;
             const pill = h(
               "span",
-              { class: "tag", "data-tone": s && s.running ? "success" : "quiet" },
+              { class: "tag", "data-tone": s?.running ? "success" : "quiet" },
               s ? (s.running ? t.reporting : t.inactive) : "…",
             );
             const head = h(
@@ -250,13 +250,13 @@ window.__PyhModules__.load({
               h("button", { type: "button", class: "iconButton", title: t.refresh, onClick: load }, ico("refresh")),
             );
             const boxes = [];
-            if (s && s.lastError)
+            if (s?.lastError)
               boxes.push(h("div", { class: "otelBox", "data-kind": "error" }, t.startFail + s.lastError));
-            if (s && s.lastExportError)
+            if (s?.lastExportError)
               boxes.push(h("div", { class: "otelBox", "data-kind": "error" }, t.exportFail + s.lastExportError));
             const input = (key, attrs = {}) =>
               h("input", {
-                class: "input" + (attrs.mono ? " mono" : ""),
+                class: `input${attrs.mono ? " mono" : ""}`,
                 value: d[key],
                 ...attrs,
                 onInput: (e) => {
@@ -267,7 +267,7 @@ window.__PyhModules__.load({
               class: "input",
               type: "password",
               autocomplete: "new-password",
-              placeholder: s && s.secretKeySet ? t.secretSaved : "sk-lf-…",
+              placeholder: s?.secretKeySet ? t.secretSaved : "sk-lf-…",
               onInput: (e) => {
                 d.secretKey = e.target.value;
                 d.secretDirty = true;
@@ -363,7 +363,7 @@ window.__PyhModules__.load({
                     type: "button",
                     class: "btn outline sm",
                     title: t.verifyTip,
-                    disabled: !!busy || !(s && s.running),
+                    disabled: !!busy || !s?.running,
                     onClick: verify,
                   },
                   busy === "verify" ? t.verifying : t.verify,
@@ -391,8 +391,7 @@ window.__PyhModules__.load({
                 )
               : null;
             const meta = [];
-            if (s && s.running && s.traceEndpoint)
-              meta.push(h("div", { class: "otelMeta" }, t.trace + s.traceEndpoint));
+            if (s?.running && s.traceEndpoint) meta.push(h("div", { class: "otelMeta" }, t.trace + s.traceEndpoint));
             if (s && (s.exportedBatches || s.exportedSpans))
               meta.push(
                 h(

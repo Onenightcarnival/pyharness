@@ -180,7 +180,7 @@ window.__PyhModules__.load({
       chatgpt: (u) => u.origin === "https://auth.openai.com" && u.pathname === "/api/accounts/authorize",
     };
     async function call(path, opts) {
-      const res = await fetch("/api/subscriptions" + path, {
+      const res = await fetch(`/api/subscriptions${path}`, {
         headers: { "content-type": "application/json" },
         ...(opts || {}),
       });
@@ -307,7 +307,7 @@ window.__PyhModules__.load({
             render();
           };
           const fail = (err) => setNotice("error", err.message || String(err));
-          const provStatus = () => (st.status && st.status.providers[st.provider]) || { busy: false, accounts: [] };
+          const provStatus = () => st.status?.providers[st.provider] || { busy: false, accounts: [] };
           const account = () => provStatus().accounts.find((a) => a.key === st.account) || null;
 
           async function loadStatus(silent) {
@@ -468,7 +468,7 @@ window.__PyhModules__.load({
           function side() {
             const ps = provStatus();
             const provs = PROVIDERS.map((id) => {
-              const s = (st.status && st.status.providers[id]) || { accounts: [] };
+              const s = st.status?.providers[id] || { accounts: [] };
               return h(
                 "button",
                 {
@@ -526,7 +526,7 @@ window.__PyhModules__.load({
                 h(
                   "button",
                   { type: "button", class: "subLink", disabled: ps.busy, onClick: () => login(null) },
-                  "＋ " + t.add,
+                  `＋ ${t.add}`,
                 ),
               ),
               h("div", null, provs),
@@ -703,46 +703,45 @@ window.__PyhModules__.load({
                   if (m.maxContextWindow) sub.push(t.contextMax(fmtTokens(m.maxContextWindow)));
                   if (m.contextWindow !== m.defaultContextWindow)
                     sub.push(t.contextEffective(fmtTokens(m.contextWindow)));
-                  const effort =
-                    m.efforts && m.efforts.length
-                      ? h(
-                          "span",
-                          { class: "selectWrap" },
-                          h(
-                            "select",
-                            {
-                              class: "select",
-                              style: { height: "26px", fontSize: "12px", width: "auto", padding: "0 24px 0 8px" },
-                              onChange: async (e) => {
-                                try {
-                                  await call("/model-default", {
-                                    method: "POST",
-                                    body: JSON.stringify({
-                                      provider: st.provider,
-                                      model: m.id,
-                                      effort: e.target.value || undefined,
-                                    }),
-                                  });
-                                  m.configured = e.target.value || undefined;
-                                  st.saved = true;
+                  const effort = m.efforts?.length
+                    ? h(
+                        "span",
+                        { class: "selectWrap" },
+                        h(
+                          "select",
+                          {
+                            class: "select",
+                            style: { height: "26px", fontSize: "12px", width: "auto", padding: "0 24px 0 8px" },
+                            onChange: async (e) => {
+                              try {
+                                await call("/model-default", {
+                                  method: "POST",
+                                  body: JSON.stringify({
+                                    provider: st.provider,
+                                    model: m.id,
+                                    effort: e.target.value || undefined,
+                                  }),
+                                });
+                                m.configured = e.target.value || undefined;
+                                st.saved = true;
+                                render();
+                                setTimeout(() => {
+                                  st.saved = false;
                                   render();
-                                  setTimeout(() => {
-                                    st.saved = false;
-                                    render();
-                                  }, 1500);
-                                } catch (e2) {
-                                  fail(e2);
-                                }
-                              },
+                                }, 1500);
+                              } catch (e2) {
+                                fail(e2);
+                              }
                             },
-                            h("option", { value: "", selected: !m.configured }, t.providerDefault),
-                            m.efforts.map((ef) =>
-                              h("option", { value: ef.id, selected: m.configured === ef.id }, ef.name),
-                            ),
+                          },
+                          h("option", { value: "", selected: !m.configured }, t.providerDefault),
+                          m.efforts.map((ef) =>
+                            h("option", { value: ef.id, selected: m.configured === ef.id }, ef.name),
                           ),
-                          ico("chev-down", "ico chev"),
-                        )
-                      : "—";
+                        ),
+                        ico("chev-down", "ico chev"),
+                      )
+                    : "—";
                   return h(
                     "tr",
                     null,
@@ -848,7 +847,7 @@ window.__PyhModules__.load({
               h(
                 "span",
                 { class: a.planEnabled === false ? "meta" : "ok" },
-                a.planEnabled === false ? t.planDisabled : "● " + t.connected,
+                a.planEnabled === false ? t.planDisabled : `● ${t.connected}`,
               ),
               h("span", { class: "meta" }, `· ${a.plan || P(st.provider).name}`),
               h("span", { class: "spacer" }),

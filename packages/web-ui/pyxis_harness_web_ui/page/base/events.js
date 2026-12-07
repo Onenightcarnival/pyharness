@@ -1,6 +1,7 @@
 const listeners = {};
 export function on(name, fn) {
-  (listeners[name] ||= new Set()).add(fn);
+  listeners[name] ||= new Set();
+  listeners[name].add(fn);
   return () => listeners[name].delete(fn);
 }
 export function emit(name, data) {

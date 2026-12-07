@@ -33,7 +33,8 @@ function pluginSettingsMarkup(d, q) {
   const groups = {};
   for (const e of d.entries) {
     if (q && !`${e.id} ${e.name || ""} ${e.provides || ""}`.toLowerCase().includes(q)) continue;
-    (groups[e.source || ""] ||= []).push(e);
+    groups[e.source || ""] ||= [];
+    groups[e.source || ""].push(e);
   }
   const card = (e) => {
     const [tone, key] = STATE_TAG[e.state] || ["outline", e.state];
@@ -45,7 +46,7 @@ function pluginSettingsMarkup(d, q) {
           : e.provides
             ? `ctx.${e.provides}`
             : "";
-    return `<div class="pluginCard"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === "active" ? "" : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || "")}</code>${detail ? " · " + esc(detail) : ""}</span></div>`;
+    return `<div class="pluginCard"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === "active" ? "" : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || "")}</code>${detail ? ` · ${esc(detail)}` : ""}</span></div>`;
   };
   const out = Object.entries(groups)
     .map(
@@ -69,7 +70,7 @@ async function applyPluginResult(promise, el) {
   if (r.application === "restart-scheduled") {
     toast(T.restartScheduled);
     waitForRestart().then(() => {
-      if (el && el.isConnected) renderPluginsPanel(el);
+      if (el?.isConnected) renderPluginsPanel(el);
     });
   } else toast(T.savedRestartRequired);
   if (el) renderPluginsPanel(el);
@@ -93,7 +94,7 @@ function entryCards(d) {
       const toggle = userBundles.has(e.source)
         ? `<span class="pcardActions">${switchHtml(e.state !== "disabled", "entry", e.id)}</span>`
         : "";
-      return `<div class="pcard"><span class="pcardIcon">${icon(entryGlyph(e))}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === "active" ? "" : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || "")}</code>${e.source ? " · " + esc(e.source) : ""}${detail ? " · " + esc(detail) : ""}</span></span>${toggle}</div>`;
+      return `<div class="pcard"><span class="pcardIcon">${icon(entryGlyph(e))}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(e.id)}</span>${e.state === "active" ? "" : `<span class="tag" data-tone="${tone}">${esc(T[key] || key)}</span>`}</span><span class="pcardDesc"><code>${esc(e.name || "")}</code>${e.source ? ` · ${esc(e.source)}` : ""}${detail ? ` · ${esc(detail)}` : ""}</span></span>${toggle}</div>`;
     })
     .join("");
 }
@@ -128,14 +129,14 @@ async function renderPluginsPanel(el) {
   const bundleCards = d.bundles
     .map(
       (b) =>
-        `<div class="pcard"><span class="pcardIcon">${icon("box")}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(b.bundle)}</span><span class="tag" data-tone="${b.enabled ? "success" : "outline"}">${esc(b.enabled ? T.enabled : T.off)}</span></span><span class="pcardDesc">${b.description ? esc(b.description) + "<br>" : ""}<code>${esc(b.dist || "")}</code> ${esc(b.version || "")} · ${esc(b.installed === "profile" ? (b.origin ? T.originOf(b.origin) : T.fromProfile) : T.fromEnv)}<span data-update="${esc(b.dist || "")}"></span></span></span><span class="pcardActions">${b.installed === "profile" ? `${switchHtml(b.enabled, "bundle", b.bundle)}<button type="button" class="iconButton" data-uninstall="${esc(b.bundle)}" title="${esc(T.uninstall)}">${icon("trash")}</button>` : `<span class="tag" data-tone="quiet">${esc(T.builtin)}</span>`}</span></div>`,
+        `<div class="pcard"><span class="pcardIcon">${icon("box")}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(b.bundle)}</span><span class="tag" data-tone="${b.enabled ? "success" : "outline"}">${esc(b.enabled ? T.enabled : T.off)}</span></span><span class="pcardDesc">${b.description ? `${esc(b.description)}<br>` : ""}<code>${esc(b.dist || "")}</code> ${esc(b.version || "")} · ${esc(b.installed === "profile" ? (b.origin ? T.originOf(b.origin) : T.fromProfile) : T.fromEnv)}<span data-update="${esc(b.dist || "")}"></span></span></span><span class="pcardActions">${b.installed === "profile" ? `${switchHtml(b.enabled, "bundle", b.bundle)}<button type="button" class="iconButton" data-uninstall="${esc(b.bundle)}" title="${esc(T.uninstall)}">${icon("trash")}</button>` : `<span class="tag" data-tone="quiet">${esc(T.builtin)}</span>`}</span></div>`,
     )
     .join("");
   const entries = entryCards(d);
   const clients = (window.__PYH_BOOT__?.plugins || [])
     .map((p) => {
       const st = moduleStatus[p.id];
-      return `<div class="pcard"><span class="pcardIcon">${icon("code")}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(p.id)}</span><span class="tag" data-tone="${st?.ok ? "success" : st ? "danger" : "outline"}">${esc(st?.ok ? T.running : st ? T.failed : T.pending)}</span></span><span class="pcardDesc"><code>${esc(p.url.split("?")[0])}</code>${p.calls?.length ? " · " + esc(p.calls.join(", ")) : ""}${st && !st.ok ? " · " + esc(st.error) : ""}</span></span></div>`;
+      return `<div class="pcard"><span class="pcardIcon">${icon("code")}</span><span class="pcardMain"><span class="titleRow"><span class="pcardTitle">${esc(p.id)}</span><span class="tag" data-tone="${st?.ok ? "success" : st ? "danger" : "outline"}">${esc(st?.ok ? T.running : st ? T.failed : T.pending)}</span></span><span class="pcardDesc"><code>${esc(p.url.split("?")[0])}</code>${p.calls?.length ? ` · ${esc(p.calls.join(", "))}` : ""}${st && !st.ok ? ` · ${esc(st.error)}` : ""}</span></span></div>`;
     })
     .join("");
   el.innerHTML = `<div class="page">

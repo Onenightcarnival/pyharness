@@ -85,7 +85,9 @@ export function wire() {
     run: () =>
       log()
         .querySelectorAll(".turn .process[data-open]")
-        .forEach((p) => p.removeAttribute("data-open")),
+        .forEach((p) => {
+          p.removeAttribute("data-open");
+        }),
   });
   registerCommand("web-ui", {
     name: "settings",
@@ -103,7 +105,7 @@ export function wire() {
       if (!state.current) {
         toast(
           commandList()
-            .map((c) => "/" + c.name)
+            .map((c) => `/${c.name}`)
             .join("  "),
         );
         return;

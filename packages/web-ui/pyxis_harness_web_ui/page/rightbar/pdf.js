@@ -9,7 +9,7 @@ export function pdfRenderer(el, props) {
   let seen = null;
   let timer = null;
   const folder = props.path.slice(0, props.path.lastIndexOf("/")) || "/";
-  const listing = `/workspaces/files?path=${encodeURIComponent(folder)}${props.root ? "&root=" + encodeURIComponent(props.root) : ""}`;
+  const listing = `/workspaces/files?path=${encodeURIComponent(folder)}${props.root ? `&root=${encodeURIComponent(props.root)}` : ""}`;
   async function check(force) {
     let now = seen;
     try {

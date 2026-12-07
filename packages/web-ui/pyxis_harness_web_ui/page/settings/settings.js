@@ -3,7 +3,7 @@ import { loadAgentOptions, modeLabel, presetLabel } from "../base/agent.js";
 import { json } from "../base/api.js";
 import { $, esc, icon, toast } from "../base/dom.js";
 import { emit, on } from "../base/events.js";
-import { T, localize, zh } from "../base/i18n.js";
+import { localize, T, zh } from "../base/i18n.js";
 import { panelUnpinned, setPanelPinned } from "../base/pins.js";
 import { savePrefs, uiPrefs } from "../base/prefs.js";
 import { BUILT_IN, seatList } from "../base/seats.js";
@@ -70,7 +70,9 @@ async function showSettings(tab) {
 function renderSettingsNav() {
   $("settingsNav")
     .querySelectorAll("[data-slot-tab]")
-    .forEach((b) => b.remove());
+    .forEach((b) => {
+      b.remove();
+    });
   for (const e of slotList("settings.sections"))
     $("settingsNav").insertAdjacentHTML(
       "beforeend",
@@ -170,7 +172,9 @@ function mountGeneralBlocks() {
   });
   settingsUi.dispose = () => {
     settingsUi.dispose = null;
-    disposers.forEach((d) => d());
+    disposers.forEach((d) => {
+      d();
+    });
   };
 }
 function appearanceMarkup() {

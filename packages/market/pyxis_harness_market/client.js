@@ -184,7 +184,7 @@ window.__PyhModules__.load({
         noSourcesYet: "No sources yet.",
       },
     };
-    const call = (path, opts) => request("/api/market" + path, opts);
+    const call = (path, opts) => request(`/api/market${path}`, opts);
     async function request(url, opts) {
       const res = await fetch(url, { headers: { "content-type": "application/json" }, ...(opts || {}) });
       if (!res.ok) {
@@ -215,7 +215,7 @@ window.__PyhModules__.load({
     const avatar = (name, cls) =>
       h(
         "span",
-        { class: "mkAvatar" + (cls ? " " + cls : ""), style: `--mk-h:${hue(name)}`, "aria-hidden": "true" },
+        { class: `mkAvatar${cls ? ` ${cls}` : ""}`, style: `--mk-h:${hue(name)}`, "aria-hidden": "true" },
         initials(name),
       );
     const keyOf = (p) => `${p.source}/${p.name}`;
@@ -320,7 +320,7 @@ window.__PyhModules__.load({
 
         function overlay(cls) {
           const card = h("div", { class: "modalCard", role: "dialog", "aria-modal": "true" });
-          const el = h("div", { class: "modal mkModal" + (cls ? " " + cls : "") }, card);
+          const el = h("div", { class: `modal mkModal${cls ? ` ${cls}` : ""}` }, card);
           const close = () => {
             el.remove();
             document.removeEventListener("keydown", onKey, true);
@@ -368,14 +368,14 @@ window.__PyhModules__.load({
             draw();
             for (const fn of listeners) fn();
           };
-          const fail = (err) => showError(err && err.message ? err.message : String(err));
+          const fail = (err) => showError(err?.message ? err.message : String(err));
           const plugins = () => (st.catalog ? st.catalog.plugins : []);
           const sources = () => (st.catalog ? st.catalog.sources : []);
 
           async function loadRelease(refresh) {
             // the harness's own version; the page works without it
             try {
-              const found = await call("/harness" + (refresh ? "?refresh=true" : ""));
+              const found = await call(`/harness${refresh ? "?refresh=true" : ""}`);
               if (alive) st.release = found;
             } catch {
               if (alive) st.release = null;
@@ -549,7 +549,7 @@ window.__PyhModules__.load({
                     h(
                       "div",
                       { class: "by" },
-                      h("span", { class: "mkVer" }, "v" + p.version),
+                      h("span", { class: "mkVer" }, `v${p.version}`),
                       p.author ? h("span", null, p.author) : null,
                       badge(p),
                     ),
@@ -996,7 +996,7 @@ window.__PyhModules__.load({
                 "footer",
                 null,
                 p.incompatible.length ? badge(p) : null,
-                h("span", { class: "mkVer" }, p.update ? `v${p.installed} → v${p.version}` : "v" + p.version),
+                h("span", { class: "mkVer" }, p.update ? `v${p.installed} → v${p.version}` : `v${p.version}`),
                 h("span", { class: "spacer" }),
                 action(p),
               ),

@@ -77,10 +77,12 @@ export function endTurn(outcome, record, opts = {}) {
   curTurn = null;
   if (t.timer) clearInterval(t.timer);
   const last = t.body.lastElementChild;
-  if (last && last.classList.contains("aiBlock")) t.el.appendChild(last);
+  if (last?.classList.contains("aiBlock")) t.el.appendChild(last);
   setProcessHead(t, outcome || "completed", record);
   if (uiPrefs.workDetails === "detailed")
-    t.body.querySelectorAll(".tool").forEach((x) => x.setAttribute("data-open", ""));
+    t.body.querySelectorAll(".tool").forEach((x) => {
+      x.setAttribute("data-open", "");
+    });
   const collapse = uiPrefs.workDetails !== "full" && (opts.collapseNow || uiPrefs.collapseWhen === "completion");
   if (collapse) t.process.removeAttribute("data-open");
   else if (uiPrefs.workDetails !== "full") t.el.dataset.pendingCollapse = "";

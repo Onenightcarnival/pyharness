@@ -67,7 +67,7 @@ async function picture(win, file) {
     fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG());
     return true;
   } catch (error) {
-    return String(error && error.message ? error.message : error);
+    return String(error?.message ? error.message : error);
   }
 }
 
@@ -86,7 +86,7 @@ async function run(win, origin, dir) {
       .catch((error) => ({ error: String(error.message || error) }));
     report.ok = true;
   } catch (error) {
-    report.error = String(error && error.stack ? error.stack : error);
+    report.error = String(error?.stack ? error.stack : error);
   }
   fs.writeFileSync(path.join(dir, "probe.json"), JSON.stringify(report, null, 2));
 }

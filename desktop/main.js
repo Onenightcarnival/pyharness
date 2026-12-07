@@ -150,7 +150,7 @@ function startPicker() {
     let chosen = PROBE;
     if (!PROBE) {
       const [win] = BrowserWindow.getAllWindows();
-      if (win && win.isMinimized()) win.restore();
+      if (win?.isMinimized()) win.restore();
       const options = { properties: ["openDirectory", "createDirectory"] };
       const result = await (win ? dialog.showOpenDialog(win, options) : dialog.showOpenDialog(options));
       chosen = result.canceled ? "" : result.filePaths[0] || "";

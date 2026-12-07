@@ -63,8 +63,7 @@ export async function consume(res) {
       const { value, done } = await reader.read();
       if (done) break;
       buf += dec.decode(value, { stream: true });
-      let cut;
-      while ((cut = buf.indexOf("\n\n")) >= 0) {
+      for (let cut = buf.indexOf("\n\n"); cut >= 0; cut = buf.indexOf("\n\n")) {
         const chunk = buf.slice(0, cut);
         buf = buf.slice(cut + 2);
         if (!chunk.startsWith("data: ")) continue;
@@ -151,9 +150,15 @@ export async function consume(res) {
             restart = ev.restart_pending;
             if (ev.extras?.changes) {
               queuedChanges = ev.extras.changes;
-              if (state.session) (state.session.changes ||= []).push(ev.extras.changes);
+              if (state.session) {
+                state.session.changes ||= [];
+                state.session.changes.push(ev.extras.changes);
+              }
             }
-            if (ev.extras?.turn && state.session) (state.session.turns ||= []).push(ev.extras.turn);
+            if (ev.extras?.turn && state.session) {
+              state.session.turns ||= [];
+              state.session.turns.push(ev.extras.turn);
+            }
             queuedTurn = { outcome: ev.outcome, record: ev.extras?.turn || null };
             if (ev.outcome === "cancelled") addLine(T.cancelled);
             break;

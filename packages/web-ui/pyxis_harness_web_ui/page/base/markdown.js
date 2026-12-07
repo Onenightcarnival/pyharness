@@ -32,7 +32,8 @@ function mathMarkup(tex, display) {
 const mathSpan = (tex, display, body, flag = "") =>
   `<span class="math" data-tex="${esc(tex)}"${display ? " data-display" : ""}${flag}>${body}</span>`;
 function loadMath() {
-  mathLoad ||= loadScript(MATH_SCRIPT).then(
+  if (mathLoad) return;
+  mathLoad = loadScript(MATH_SCRIPT).then(
     () => typesetMath(document),
     (err) => console.error(err),
   );
@@ -140,9 +141,13 @@ function inline(text) {
   const math = (display) => (all, tex) => (tex.trim() ? keep(mathHtml(tex.trim(), display)) : all);
   let s = text
     .replace(/`([^`\n]+)`/g, (_, c) => keep(`<code>${esc(c)}</code>`))
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
     .replace(/\$\$([^\u0000]+?)\$\$/g, math(true))
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
     .replace(/\\\[([^\u0000]+?)\\\]/g, math(true))
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
     .replace(/\\\(([^\u0000]+?)\\\)/g, math(false))
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
     .replace(/(?<![\\$])\$(?![\s$])((?:\\[^\n\u0000]|[^$\\\n\u0000])+?)(?<!\s)\$(?![\d$])/g, math(false));
   s = esc(s)
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
@@ -163,6 +168,7 @@ function inline(text) {
       /(^|[\s(])(https?:\/\/[^\s<)]+)/g,
       (_, p, u) => `${p}<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`,
     );
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[+i]);
 }
 export function markdown(src) {
@@ -180,7 +186,8 @@ export function markdown(src) {
       continue;
     }
     let m;
-    if ((m = line.match(/^```\s*([\w+.#-]*)/))) {
+    m = line.match(/^```\s*([\w+.#-]*)/);
+    if (m) {
       const lang = m[1];
       const body = [];
       i++;
@@ -197,12 +204,14 @@ export function markdown(src) {
       else out.push(codeBlock(lang, esc(code)));
       continue;
     }
-    if ((m = mathBlock(lines, i))) {
+    m = mathBlock(lines, i);
+    if (m) {
       out.push(mathHtml(m.tex, true));
       i = m.next;
       continue;
     }
-    if ((m = line.match(/^(#{1,6})\s+(.*)$/))) {
+    m = line.match(/^(#{1,6})\s+(.*)$/);
+    if (m) {
       out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`);
       i++;
       continue;
@@ -276,7 +285,7 @@ function list(lines, start) {
         i = next;
         continue;
       }
-      items[items.length - 1].text += " " + l.trim();
+      items[items.length - 1].text += ` ${l.trim()}`;
       i++;
       continue;
     }
@@ -302,7 +311,7 @@ function workspacePath(href, dir) {
     if (part === "..") parts.pop();
     else if (part && part !== ".") parts.push(part);
   }
-  return "/" + parts.join("/");
+  return `/${parts.join("/")}`;
 }
 
 export function wire() {
@@ -344,6 +353,7 @@ export function wire() {
     });
     box.style.cssText = "position:fixed;left:-9999px;top:0;width:800px;opacity:0;pointer-events:none";
     document.body.appendChild(box);
+    // biome-ignore lint/performance/useDomNodeTextContent: innerText is the text as it is rendered, line breaks included
     const text = box.innerText;
     box.remove();
     e.clipboardData.setData("text/plain", text);

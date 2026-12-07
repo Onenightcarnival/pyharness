@@ -9,7 +9,6 @@ window.__PyhModules__.load({
         timeout: "命令超时",
         timeoutHint: (max) => `前台命令的默认等待秒数；模型可为单次调用指定，上限 ${max} 秒`,
         seconds: "秒",
-        output: "输出上限",
         outputHint: "一次结果返回的最多字符数；超出时只返回尾部，完整输出存入日志文件",
         chars: "字符",
         promote: "超时后转为后台任务",
@@ -55,7 +54,6 @@ window.__PyhModules__.load({
         timeoutHint: (max) =>
           `Seconds a foreground command is waited for by default; the model may set it per call, up to ${max}`,
         seconds: "s",
-        output: "Output limit",
         outputHint: "Most characters one result returns; beyond it only the tail, with the full output in a log file",
         chars: "chars",
         promote: "Background on timeout",
@@ -182,7 +180,7 @@ window.__PyhModules__.load({
               try {
                 const list = (await json("/terminals")).terminals;
                 const found = list.find((x) => x.id === st.terminalId);
-                if (found && found.alive) return found;
+                if (found?.alive) return found;
               } catch {
                 /* re-create */
               }
@@ -289,7 +287,7 @@ window.__PyhModules__.load({
               {
                 onSubmit: (e) => {
                   e.preventDefault();
-                  send(input.value + "\n");
+                  send(`${input.value}\n`);
                   input.value = "";
                 },
               },
@@ -304,6 +302,7 @@ window.__PyhModules__.load({
               info.id,
               (d) => {
                 out.textContent += (typeof d === "string" ? d : dec.decode(d, { stream: true })).replace(
+                  // biome-ignore lint/suspicious/noControlCharactersInRegex: the pattern is about control characters
                   /\x1b\[[0-9;?]*[A-Za-z]/g,
                   "",
                 );
@@ -329,7 +328,9 @@ window.__PyhModules__.load({
             note(t.fallback);
           }
           async function remount() {
-            root.querySelectorAll(".termNote").forEach((n) => n.remove());
+            root.querySelectorAll(".termNote").forEach((n) => {
+              n.remove();
+            });
             if (ws) {
               try {
                 ws.close();
@@ -377,7 +378,7 @@ window.__PyhModules__.load({
         }
 
         // ------------------------------------------------------------ jobs tab
-        function jobsTab(el, props) {
+        function jobsTab(el) {
           let alive = true;
           let timer = null;
           let selected = null;

@@ -29,7 +29,7 @@ export async function copyText(text, btn) {
   try {
     await writeClipboard(text);
   } catch {
-    toast(T.copy + " ✗");
+    toast(`${T.copy} ✗`);
     return;
   }
   if (btn) {

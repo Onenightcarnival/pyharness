@@ -1,14 +1,14 @@
-import * as tabs from "./tabs.js";
 import { act, provide } from "../base/actions.js";
 import { $, dismiss, esc, icon, menuRow, toast } from "../base/dom.js";
 import { on } from "../base/events.js";
-import { T, localize } from "../base/i18n.js";
+import { localize, T } from "../base/i18n.js";
 import { mobile } from "../base/layout.js";
 import { currentWorkspace } from "../base/session.js";
 import { mountEntry, onSlot, slotGet, slotList, slotRegister } from "../base/slots.js";
 import { state } from "../base/state.js";
 import { rightbarMarkup } from "./markup.js";
 import { revealSpot } from "./preview.js";
+import * as tabs from "./tabs.js";
 
 const rightbar = (() => {
   try {

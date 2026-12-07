@@ -181,7 +181,7 @@ export function updateComposer() {
     input.placeholder = T.placeholderBusy;
   } else {
     const empty = !input.value.trim() && !attachments.length;
-    const cont = !!(state.current && state.failure && state.failure.continuable && empty && !state.pending);
+    const cont = !!(state.current && state.failure?.continuable && empty && !state.pending);
     if (cont) {
       send.dataset.mode = "continue";
       send.innerHTML = icon("play");
@@ -199,7 +199,7 @@ export function updateComposer() {
 }
 export function autosize() {
   input.style.height = "auto";
-  input.style.height = Math.min(input.scrollHeight, 336) + "px";
+  input.style.height = `${Math.min(input.scrollHeight, 336)}px`;
 }
 /* Continue the failed last turn: the run resumes at the step that failed; no message is added. */
 async function continueRun() {

@@ -1,5 +1,5 @@
 export async function api(path, opts = {}) {
-  const res = await fetch("/api" + path, { headers: { "content-type": "application/json" }, ...opts });
+  const res = await fetch(`/api${path}`, { headers: { "content-type": "application/json" }, ...opts });
   if (!res.ok && res.status !== 204) {
     let detail = res.statusText;
     try {

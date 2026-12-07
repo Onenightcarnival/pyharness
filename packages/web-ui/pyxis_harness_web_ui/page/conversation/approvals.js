@@ -40,7 +40,7 @@ export function renderApproval(interrupts, deadline = null) {
   const box = $("approval");
   box.innerHTML = "";
   const questions = (interrupts || []).filter((i) => i.value && i.value.kind === "ask_user");
-  const reqs = (interrupts || []).flatMap((i) => (i.value && i.value.action_requests) || []);
+  const reqs = (interrupts || []).flatMap((i) => i.value?.action_requests || []);
   state.pending = reqs.length > 0 || questions.length > 0;
   state.pendingKind = questions.length ? "ask_user" : reqs.length ? "approval" : null;
   updateComposer();
@@ -79,7 +79,6 @@ function renderQuestions(interrupt) {
   const box = $("approval");
   const qs = interrupt.value.questions || [];
   const picks = {};
-  const custom = {};
   const card = document.createElement("div");
   card.className = "approval";
   card.dataset.kind = "question";
@@ -90,7 +89,8 @@ function renderQuestions(interrupt) {
     if (!b) return;
     const qi = Number(b.closest(".question").dataset.q);
     const label = qs[qi].options[Number(b.dataset.opt)].label;
-    const set = (picks[qi] ||= new Set());
+    picks[qi] ||= new Set();
+    const set = picks[qi];
     if (qs[qi].multi_select) {
       if (set.has(label)) set.delete(label);
       else set.add(label);
@@ -101,7 +101,9 @@ function renderQuestions(interrupt) {
     }
     b.closest(".qopts")
       .querySelectorAll(".qopt")
-      .forEach((x) => x.setAttribute("aria-pressed", set.has(qs[qi].options[Number(x.dataset.opt)].label)));
+      .forEach((x) => {
+        x.setAttribute("aria-pressed", set.has(qs[qi].options[Number(x.dataset.opt)].label));
+      });
   };
   const answers = (skip) =>
     qs.map((q, qi) => ({
