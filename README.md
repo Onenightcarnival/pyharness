@@ -54,6 +54,7 @@ uv run pyh run              # supervisor + worker: http://127.0.0.1:8765
 |---|---|---|
 | 启动器（`pyxis-harness-launcher`） | `pyh`、uv、supervisor；是该项目的依赖 | 项目的 `uv.lock` |
 | profile 的环境（`~/.pyharness/profiles/<name>/envs/`） | harness（`pyxis-harness`）与装进 profile 的包 | profile 的 `uv.lock`；`pyh upgrade` 更换 |
+| bun（`~/.pyharness/bun/`） | JavaScript 的运行时与工具：首次启动时从 npm 源下载并校验 | `pyxis-harness-bun` 固定 |
 
 源码：
 

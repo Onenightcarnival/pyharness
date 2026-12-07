@@ -21,7 +21,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-checkpoint-postgres` | function |  |  | yes | Persistence provider on PostgreSQL: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-checkpoint-sqlite` | function |  |  | yes | Persistence provider on SQLite: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-compaction` | service | compaction | agentLoop, llm | yes | Plugin that provides one service under ``key``. |
-| `pyxis-harness-config-center` | service | configCenter | http, webui, agentLoop | yes | MCP page, skills and the managed runtime. |
+| `pyxis-harness-config-center` | service | configCenter | http, webui, agentLoop | yes | MCP page, skills and the state of bun. |
 | `pyxis-harness-dev-context` | function |  | prompt | yes | Prompt section ``dev-context``: where this harness runs. |
 | `pyxis-harness-gateway` | service | gateway | llm, http, webui | yes | Local LLM API gateway over the routes of ``ctx.llm``. |
 | `pyxis-harness-html` | service | html |  | yes | HTML documents of the workspace: shown as live pages, edited in place, exported as PDF, image or single file. |

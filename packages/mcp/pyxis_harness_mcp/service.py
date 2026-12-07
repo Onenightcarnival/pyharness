@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import os
 import re
-import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
@@ -11,6 +10,7 @@ from typing import Any, ClassVar
 import httpx
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
+import pyxis_harness_bun
 from pyxis_harness import Service
 
 from .config import Config, ServerConfig
@@ -20,20 +20,6 @@ from .templates import expand, has_template, redact, references
 
 def slug(name: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]+", "_", name).strip("_") or "server"
-
-
-def managed_bun(data_dir: str | os.PathLike[str] | None) -> tuple[Path, dict[str, str]] | None:
-    """
-    The bun runtime installed by the configuration center (``<profile data>/toolkit/bun/bin/bun``) and its
-    environment, or ``None`` when it is not installed.
-    """
-    if data_dir is None:
-        return None
-    root = Path(data_dir) / "toolkit" / "bun"
-    exe = root / "bin" / ("bun.exe" if sys.platform == "win32" else "bun")
-    if not exe.exists():
-        return None
-    return exe, {"BUN_INSTALL": str(root), "BUN_INSTALL_CACHE_DIR": str(root / "cache"), "NO_UPDATE_NOTIFIER": "1"}
 
 
 def http_client(
@@ -51,23 +37,22 @@ def http_client(
     )
 
 
-def connection_of(cfg: ServerConfig, data_dir: str | os.PathLike[str] | None = None) -> dict[str, Any]:
+def connection_of(cfg: ServerConfig, home: str | os.PathLike[str] | None = None) -> dict[str, Any]:
     """
-    The ``langchain-mcp-adapters`` connection for a server configuration. A bare ``bun`` / ``bunx`` command runs
-    through the managed bun under ``data_dir`` when that runtime is installed.
+    Connection of one server as ``MultiServerMCPClient`` takes it.
+
+    | server                               | connection                                                         |
+    |--------------------------------------|--------------------------------------------------------------------|
+    | stdio, command a bare `bun` / `bunx` | the pinned bun of the harness home `home` (`pyxis_harness_bun`)     |
+    | stdio, any other command             | the command as written                                             |
+    | `url`                                | `streamable_http` or `sse` through :func:`http_client`             |
     """
     if cfg.command:
-        command, env = cfg.command, dict(cfg.env)
-        bun = managed_bun(data_dir) if command.lower() in ("bun", "bunx", "bun.exe", "bunx.exe") else None
+        command, args, env = cfg.command, list(cfg.args), dict(cfg.env)
+        bun = pyxis_harness_bun.command(command, home)
         if bun is not None:
-            exe, bun_env = bun
-            command = (
-                str(exe.with_name(exe.name.replace("bun", "bunx", 1)))
-                if command.lower().startswith("bunx")
-                else str(exe)
-            )
-            env = {**bun_env, **env}
-        conn: dict[str, Any] = {"transport": "stdio", "command": command, "args": list(cfg.args)}
+            command, args, env = bun[0], [*bun[1:], *args], {**pyxis_harness_bun.environment(home), **env}
+        conn: dict[str, Any] = {"transport": "stdio", "command": command, "args": args}
         if env:
             conn["env"] = env
         if cfg.cwd:
@@ -134,12 +119,13 @@ class MCPService(Service):
 
     async def _load(self, name: str, cfg: ServerConfig) -> list[Any]:
         # The connection is a plain mapping whose keys depend on the transport.
-        client = MultiServerMCPClient({name: connection_of(cfg, self.data_dir())})  # ty: ignore[invalid-argument-type]
+        client = MultiServerMCPClient({name: connection_of(cfg, self.home())})  # ty: ignore[invalid-argument-type]
         return list(await client.get_tools())
 
-    def data_dir(self) -> Path | None:
+    def home(self) -> Path | None:
+        """The harness home of the profile; ``None`` without a profile: the environment's."""
         profile = self.ctx.get("profile", None)
-        return Path(profile.data) if profile is not None and hasattr(profile, "data") else None
+        return Path(profile.home) if profile is not None and hasattr(profile, "home") else None
 
     def _lookup(self) -> Callable[[str], str | None]:
         """Value of a credential reference: the profile credential store; without a profile, the environment."""

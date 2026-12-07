@@ -1,12 +1,11 @@
 """
-Configuration center: skills store and routes, the MCP page routes (test, timeout, credentials), the managed bun
-runtime.
+Configuration center: skills store and routes, the MCP page routes (test, timeout, credentials), the state
+of bun.
 """
 
 from __future__ import annotations
 
 import base64
-import hashlib
 import io
 import os
 import sys
@@ -16,6 +15,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+import pyxis_harness_bun
 from pyxis_harness import Harness, Profile
 from pyxis_harness_config_center import ConfigCenterService
 from pyxis_harness_config_center.environment import BunManager
@@ -117,60 +117,58 @@ def test_skill_store(tmp_path):
             store.install_zip(archive)
 
 
-def test_bun_manager_install_with_mocked_release(tmp_path, monkeypatch):
-    bun = BunManager(tmp_path / "bun", "9.9.9")
-    assert bun.status()["state"] in ("missing", "unsupported")
-    if bun.target is None or sys.platform == "win32":
-        pytest.skip("no bun target on this platform")
-    script = b"#!/bin/sh\necho 9.9.9\n"
-    archive = make_zip({f"bun-{bun.target}/bun": script})
-    sums = f"{hashlib.sha256(archive).hexdigest()}  bun-{bun.target}.zip\n"
-    fetched: list[str] = []
-
-    def fake_fetch(url, on_progress=None):
-        fetched.append(url)
-        if url.endswith("SHASUMS256.txt"):
-            return sums.encode()
-        if on_progress:
-            on_progress(100)
-        return archive
-
-    monkeypatch.setattr(bun, "fetch", fake_fetch)
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in for bun is a shell script")
+def test_the_environment_section_follows_the_pinned_bun(tmp_path, bun_registry, monkeypatch):
+    home = tmp_path / "home"
+    bun = BunManager(home)
+    build = pyxis_harness_bun.target()
+    assert bun.status() == {
+        "state": "missing",
+        "ready": False,
+        "supported": True,
+        "target": build.name if build is not None else None,
+        "recommendedVersion": pyxis_harness_bun.VERSION,
+        "path": None,
+        "dataDirectory": str(home.resolve() / "bun"),
+    }
+    # An installation that fails: the reason stays until the next one.
+    bun_registry("#!/bin/sh\necho 0.0.1\n")
     bun.install()
     bun.wait()
     st = bun.status()
-    assert st["state"] == "ready" and st["version"] == "9.9.9" and st["ready"] is True and "error" not in st, st
-    assert fetched == [
-        f"https://github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-{bun.target}.zip",
-        "https://github.com/oven-sh/bun/releases/download/bun-v9.9.9/SHASUMS256.txt",
-    ]
-    assert (tmp_path / "bun" / "bin" / "bunx").is_symlink() and (tmp_path / "bun" / "installed.json").exists()
-    # The MCP connection rewrites a bare bun / bunx to the managed one.
-    data_dir = tmp_path / "data"
-    (data_dir / "toolkit").mkdir(parents=True)
-    (data_dir / "toolkit" / "bun").symlink_to(tmp_path / "bun")
-    conn = connection_of(ServerConfig(command="bunx", args=["-y", "server"], env={"A": "1"}), data_dir)
-    managed = data_dir / "toolkit" / "bun"
-    assert (
-        conn["command"] == str(managed / "bin" / "bunx")
-        and conn["env"]["A"] == "1"
-        and conn["env"]["BUN_INSTALL"] == str(managed)
-    )
-    assert connection_of(ServerConfig(command="bun", args=[]), data_dir)["command"] == str(managed / "bin" / "bun")
-    assert connection_of(ServerConfig(command="npx", args=[]), data_dir)[
-        "command"
-    ] == "npx" and "env" not in connection_of(ServerConfig(command="npx"), data_dir)
-    assert connection_of(ServerConfig(command="bun"), None)["command"] == "bun"
-    # A checksum mismatch leaves the installed version alone.
-    monkeypatch.setattr(bun, "fetch", lambda url, on_progress=None: b"garbage")
+    assert st["state"] == "error" and st["ready"] is False and "reports 0.0.1" in st["error"], st
+    bun_registry(f"#!/bin/sh\necho {pyxis_harness_bun.VERSION}\n")
     bun.install()
     bun.wait()
-    assert (
-        bun.status()["error"] == "bun checksum verification failed. Try again." and bun.status()["version"] == "9.9.9"
-    )
+    st = bun.status()
+    exe = home.resolve() / "bun" / pyxis_harness_bun.VERSION / "bin" / "bun"
+    assert st["state"] == "ready" and st["ready"] is True and "error" not in st, st
+    assert st["version"] == pyxis_harness_bun.VERSION and st["path"] == str(exe)
+    # The MCP connection runs a bare bun / bunx through it.
+    conn = connection_of(ServerConfig(command="bunx", args=["-y", "server"], env={"A": "1"}), home)
+    state = home.resolve() / "bun" / "install"
+    assert conn["command"] == str(exe) and conn["args"] == ["x", "-y", "server"]
+    assert conn["env"] == {
+        "BUN_INSTALL": str(state),
+        "BUN_INSTALL_CACHE_DIR": str(state / "cache"),
+        "NO_UPDATE_NOTIFIER": "1",
+        "A": "1",
+    }
+    assert connection_of(ServerConfig(command="bun", args=["run", "s.ts"]), home) == {
+        "transport": "stdio",
+        "command": str(exe),
+        "args": ["run", "s.ts"],
+        "env": pyxis_harness_bun.environment(home),
+    }
+    assert connection_of(ServerConfig(command="npx"), home) == {"transport": "stdio", "command": "npx", "args": []}
+    # Without a bun the command stays as written.
+    assert connection_of(ServerConfig(command="bunx"), tmp_path / "empty")["command"] == "bunx"
+    monkeypatch.setattr(pyxis_harness_bun, "target", lambda: None)
+    assert BunManager(tmp_path / "empty").status()["state"] == "unsupported"
+    assert BunManager(tmp_path / "empty").status()["supported"] is False
 
 
-async def test_routes(home, tmp_path):
+async def test_routes(home, tmp_path, bun):
     profile = Profile.init("web", home=str(home))
     mcp_patch = {
         "id": "mcp",
@@ -229,7 +227,8 @@ async def test_routes(home, tmp_path):
             assert (await c.delete("/api/config-center/skills", params={"name": "demo-skill"})).json()["skills"] == []
             # environment
             st = (await c.get("/api/config-center/environment")).json()
-            assert st["state"] in ("missing", "unsupported") and st["recommendedVersion"] == center.config.bun_version
+            assert st["state"] == "ready" and st["recommendedVersion"] == pyxis_harness_bun.VERSION
+            assert st["path"] == str(bun) and st["dataDirectory"] == str(home.resolve() / "bun")
         assert any(cl["entry"] == "config-center" for cl in h.get("webui").clients())
 
 

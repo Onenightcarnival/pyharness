@@ -7,7 +7,7 @@
 | 分发包 | `pyxis-harness-launcher` |
 | 模块 | `pyxis_harness_launcher` |
 | 命令 | `pyh`（`pyxis_harness_launcher.cli:main`） |
-| 依赖 | `uv`（版本锁定） |
+| 依赖 | `uv`、`pyxis-harness-bun`（版本锁定） |
 | 插件 entry point | 无 |
 
 ## 使用
@@ -35,7 +35,7 @@
 
 | 安装 | 内容 | 版本 |
 |---|---|---|
-| 启动器所在的环境：用户的 uv 项目 | 本包与 `uv` | 该项目的 `uv.lock` |
+| 启动器所在的环境：用户的 uv 项目 | 本包、`uv`、`pyxis-harness-bun` | 该项目的 `uv.lock` |
 | profile 的环境（`envs/<键>/`） | harness（`pyxis-harness`）、它的全部依赖、装进 profile 的包 | `uv.lock` 记录的版本 |
 
 环境内的 harness 也依赖本包：`manage` 用同一组函数改声明、锁定、构建。两处的本包版本可以不同，靠 `protocol.py` 互通。
@@ -124,11 +124,13 @@ harness 的声明（`declare_kernel`）：
 | `lock` | `uv lock`；已锁定的版本保持，先用缓存，缺文件时联网；`upgrade=<名称>` 把该包升到需求允许的最新版（联网）；`cached=True`：需求只指一个版本时，升级也先用缓存 |
 | `build` | `uv sync --frozen` 到 `envs/<键>/`；已建成的环境保持 |
 | `prune` | 删除当前文件与 last-known-good 都不指向的环境和 wheel |
+| `bun` | harness home 下没有固定版本的 bun 时安装它（`pyxis_harness_bun.ensure`）；返回不成立的事项 |
 | `prepare` | 一代启动之前：见下表 |
 | `migrate` | 旧版本的 `site/` → 项目、锁、环境 |
 
 | `prepare` 遇到 | 动作 |
 |---|---|
+| harness home 下没有 bun | `bun`：下载、校验、就位；失败记为未解决的问题 |
 | 旧版本的 `site/` | `migrate` |
 | 没有 `pyproject.toml` | `bootstrap=True`：声明 harness，锁定、构建；否则无 |
 | 项目没有声明 harness | 声明，锁定、构建 |
@@ -145,7 +147,7 @@ harness 的声明（`declare_kernel`）：
 | 3 | `site/` 改名为 `site.migrated/`；声明与锁并入 last-known-good |
 | 失败 | 恢复原文件；`site/` 继续使用 |
 
-联网的 uv 调用把输出写到 stderr（`echo`）：首次构建下载 harness 的全部依赖。
+联网的 uv 调用把输出写到 stderr（`echo`）：首次构建下载 harness 的全部依赖。bun 的下载在 stderr 上写一行。
 
 ## Supervisor（`supervisor.py`）
 

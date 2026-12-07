@@ -2023,9 +2023,9 @@ version = "0.1.1.dev12"
 source = { editable = "packages/config-center" }
 dependencies = [
     { name = "fastapi" },
-    { name = "httpx" },
     { name = "pydantic" },
     { name = "pyxis-harness-agent-loop-deepagents" },
+    { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-http" },
     { name = "pyxis-harness-mcp" },
@@ -2036,9 +2036,9 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
-    { name = "httpx", specifier = "==0.28.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
@@ -2191,11 +2191,15 @@ name = "pyxis-harness-launcher"
 version = "0.1.1.dev12"
 source = { editable = "packages/launcher" }
 dependencies = [
+    { name = "pyxis-harness-bun" },
     { name = "uv" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "uv", specifier = "==0.13.6" }]
+requires-dist = [
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
+    { name = "uv", specifier = "==0.13.6" },
+]
 
 [[package]]
 name = "pyxis-harness-llm"
@@ -2259,6 +2263,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langchain-mcp-adapters" },
     { name = "pydantic" },
+    { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-tools" },
 ]
@@ -2270,6 +2275,7 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.7.1" },
     { name = "langchain-mcp-adapters", specifier = "==0.3.2" },
     { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
 ]

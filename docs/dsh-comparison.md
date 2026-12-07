@@ -68,7 +68,7 @@ bundle 中条目的位置（`after` / `before` / `parent`）对应 mount 路径�
 | 记忆（dsh-toolkit memory） | 有：`pyxis-harness-memory`，同样的四层树、工具形状与提示词、版本历史与页面；内置于 `base` bundle |
 | 数据库（dsh-toolkit rdb） | 有：`pyxis-harness-rdb`，同样的四种引擎、工具形状、分页 / 网格改动 / CSV；读语句分类放宽了 `CASE…END`、`SHOW CREATE`、`PRAGMA x(...)`；行上限用游标 fetchmany 而不是整表取回；SQLite 也有语句超时 |
 | S3（dsh-toolkit s3） | 有：`pyxis-harness-s3`，同样的 profile 模型、11 个工具、页面；boto3 而不是 AWS SDK for JS |
-| 配置中心（dsh-toolkit config-center） | 有：`pyxis-harness-config-center`，MCP 页 + 连接测试 + JSON 导入、技能页（SKILL.md 包，挂载为 `/skills/user/`）、环境依赖页（受管 bun 替代 dsh 的受管 uv，覆盖 JS MCP 服务器） |
+| 配置中心（dsh-toolkit config-center） | 有：`pyxis-harness-config-center`，MCP 页 + 连接测试 + JSON 导入、技能页（SKILL.md 包，挂载为 `/skills/user/`）、环境依赖页（固定版本的 bun：`pyxis-harness-bun`，启动时就位；覆盖 JS MCP 服务器） |
 | 可观测（dsh-toolkit otel） | 有：`pyxis-harness-otel`，同样的 trace 结构与属性名、Langfuse 端点处理与测试流程；由本轮记录生成 span 而不是在调用链里实时打点，没有指标导出 |
 | AI 订阅（dsh-toolkit subscriptions） | 有：`pyxis-harness-subscriptions`，ChatGPT 的登录、目录与聊天；未做多账号配额感知的池化路由与出站代理设置，用默认账号 |
 | API 网关（dsh-toolkit gateway） | 有：`pyxis-harness-gateway`，同样的三种协议端点、参数取舍、错误形状、API key、用量账本与页面；模型请求走 LangChain `astream` 而不是 dsh 的流式块协议，图片不经附件存储而是直接以 data URL 传给模型；`reasoning_effort` 只传给 `openai`、`azure_openai`、`subscription` 类型的路由；管理路由没有 dsh 的浏览器会话与回环校验 |

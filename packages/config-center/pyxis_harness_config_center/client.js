@@ -28,7 +28,7 @@ window.__PyhModules__.load({
         headers: "请求头",
         headersAdd: "添加请求头",
         command: "命令",
-        commandHint: "只填可执行文件，参数写在下方；裸 bun / bunx 会使用「设置 → 环境依赖」安装的 bun",
+        commandHint: "只填可执行文件，参数写在下方；裸 bun / bunx 使用「设置 → 环境依赖」里的 bun",
         args: "参数",
         argsHint: "每行一个",
         env: "环境变量",
@@ -105,26 +105,23 @@ window.__PyhModules__.load({
         skillDeleteConfirm: (n) => `删除技能「${n}」及其文件？`,
         selectSkill: "在左侧选择一个技能。",
         envTitle: "环境依赖",
-        envIntro: "管理 JavaScript MCP 服务器使用的独立 bun 运行环境。",
-        envDesc: "bun 专属运行环境：MCP 服务器命令写 bun / bunx 时自动使用它。",
+        envIntro: "PyxisHarness 自带的 bun：版本固定，首次启动时下载到数据目录。",
+        envDesc: "MCP 服务器命令写 bun / bunx 时使用它；同一数据根下的全部 profile 共用。",
         check: "检测",
         version: "已安装版本",
-        available: "提供版本",
+        available: "固定版本",
         platform: "平台",
         path: "可执行文件",
         data: "数据目录",
         installBtn: "安装",
-        repair: "修复",
         working: "正在准备…",
         firstRun: "首次运行时联网下载依赖。",
-        unsupported: "支持 Windows、macOS 和 glibc Linux 的 x64 / ARM64。",
+        unsupported: "支持 Windows、macOS 和 Linux（glibc、musl）的 x64 / ARM64。",
         docs: "使用文档",
         states: {
           missing: "未安装",
           ready: "已就绪",
           downloading: "下载中",
-          verifying: "校验中",
-          installing: "安装中",
           error: "异常",
           unsupported: "暂不支持",
         },
@@ -151,7 +148,7 @@ window.__PyhModules__.load({
         headersAdd: "Add header",
         command: "Command",
         commandHint:
-          "The executable only; arguments go below. A bare bun / bunx uses the bun installed in Settings → Environment",
+          "The executable only; arguments go below. A bare bun / bunx uses the bun of Settings → Environment",
         args: "Arguments",
         argsHint: "One per line",
         env: "Environment variables",
@@ -232,26 +229,24 @@ window.__PyhModules__.load({
         skillDeleteConfirm: (n) => `Delete skill “${n}” and its files?`,
         selectSkill: "Select a skill on the left.",
         envTitle: "Environment dependencies",
-        envIntro: "Manage the isolated bun runtime used by JavaScript MCP servers.",
-        envDesc: "Isolated bun runtime: MCP server commands written as bun / bunx use it automatically.",
+        envIntro:
+          "The bun PyxisHarness comes with: one pinned version, downloaded into the data directory on first start.",
+        envDesc: "MCP server commands written as bun / bunx use it; every profile under the same home shares it.",
         check: "Check",
         version: "Installed version",
-        available: "Provided version",
+        available: "Pinned version",
         platform: "Platform",
         path: "Executable",
         data: "Data directory",
         installBtn: "Install",
-        repair: "Repair",
         working: "Preparing…",
         firstRun: "The first run downloads dependencies.",
-        unsupported: "Supports Windows, macOS and glibc Linux on x64 / ARM64.",
+        unsupported: "Supports Windows, macOS and Linux (glibc, musl) on x64 / ARM64.",
         docs: "Documentation",
         states: {
           missing: "Not installed",
           ready: "Ready",
           downloading: "Downloading",
-          verifying: "Verifying",
-          installing: "Installing",
           error: "Error",
           unsupported: "Unsupported",
         },
@@ -1509,7 +1504,7 @@ window.__PyhModules__.load({
             if (!alive) return;
             render();
             clearTimeout(timer);
-            timer = setTimeout(poll, ["downloading", "verifying", "installing"].includes(status.state) ? 1500 : 10000);
+            timer = setTimeout(poll, status.state === "downloading" ? 1500 : 10000);
           }
           async function install() {
             busy = true;
@@ -1525,7 +1520,7 @@ window.__PyhModules__.load({
           function render() {
             if (!alive) return;
             const s = status;
-            const working = s && ["downloading", "verifying", "installing"].includes(s.state);
+            const working = s?.state === "downloading";
             const pill = h(
               "span",
               {
@@ -1559,7 +1554,7 @@ window.__PyhModules__.load({
                 )
               : null;
             const progress = working
-              ? h("progress", { max: 100, value: s.state === "downloading" && s.progress != null ? s.progress : null })
+              ? h("progress", { max: 100, value: s.progress != null ? s.progress : null })
               : null;
             const button = h(
               "button",
@@ -1569,7 +1564,7 @@ window.__PyhModules__.load({
                 disabled: busy || working || (s && s.supported === false),
                 onClick: install,
               },
-              working ? t.working : s?.ready ? t.repair : t.installBtn,
+              working ? t.working : t.installBtn,
             );
             root.replaceChildren(
               h("p", { class: "sectionIntro" }, t.envIntro),
@@ -1597,7 +1592,7 @@ window.__PyhModules__.load({
                   { class: "row" },
                   h("a", { class: "ccLink", href: "https://bun.sh/docs", target: "_blank", rel: "noopener" }, t.docs),
                   h("span", { class: "spacer" }),
-                  button,
+                  s?.ready ? null : button,
                 ),
                 s?.error ? h("div", { class: "err" }, s.error) : null,
               ),

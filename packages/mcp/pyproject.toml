@@ -16,6 +16,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
+    "pyxis-harness-bun==1.4.4",
     "pyxis-harness-core==0.1.1.dev12",
     "pyxis-harness-tools==0.1.1.dev12",
     "httpx==0.28.1",

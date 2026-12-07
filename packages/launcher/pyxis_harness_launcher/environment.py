@@ -14,6 +14,8 @@ from pathlib import Path
 
 from uv import find_uv_bin
 
+import pyxis_harness_bun
+
 from .layout import ProfileDir
 from .project import Project, normalize, parse_project, read_project, write_project
 from .protocol import BUNDLE_GROUP, ENV_READY, KERNEL
@@ -241,12 +243,28 @@ def checkout(project: Project) -> bool:
     return bool(project.sources.get(KERNEL, {}).get("editable"))
 
 
+def bun(profile: ProfileDir, *, echo: bool = False) -> list[str]:
+    """
+    The pinned bun is under the harness home: installed when it is not there. Returns what does not hold.
+
+    `echo`: a download is announced on stderr.
+    """
+    if echo and pyxis_harness_bun.find(profile.home) is None:
+        sys.stderr.write(f"bun {pyxis_harness_bun.VERSION}: downloading from {pyxis_harness_bun.registry()}\n")
+    try:
+        pyxis_harness_bun.ensure(profile.home)
+    except pyxis_harness_bun.BunError as exc:
+        return [f"bun is not installed: {exc}"]
+    return []
+
+
 def prepare(profile: ProfileDir, *, bootstrap: bool = False, echo: bool = False) -> list[str]:
     """
-    Before a generation starts: the profile's environment exists.
+    Before a generation starts: bun is installed and the profile's environment exists.
 
     | state                                               | action                                        |
     |-----------------------------------------------------|-----------------------------------------------|
+    | no bun under the harness home                       | :func:`bun`                                   |
     | a ``site/`` of earlier versions                     | :func:`migrate`                               |
     | no ``pyproject.toml``                               | `bootstrap`: declare the harness; else none   |
     | a project without the harness                       | declare it, lock, build                       |
@@ -256,8 +274,9 @@ def prepare(profile: ProfileDir, *, bootstrap: bool = False, echo: bool = False)
 
     Returns what does not hold; the generation starts regardless.
     """
+    missing = bun(profile, echo=echo)
     with profile.lock():
-        problems = migrate(profile, echo=echo)
+        problems = [*missing, *migrate(profile, echo=echo)]
         if not profile.project_path.exists() and not bootstrap:
             return problems
         project = read_project(profile)

@@ -14,7 +14,7 @@ MCP 服务器的工具：启动时注册进 `ctx.tools`。
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 导出 |
-| `service.py` | `MCPService`、`managed_bun` |
+| `service.py` | `MCPService`、`connection_of` |
 | `config.py` | `mcp` 条目的配置模型 |
 | `routes.py` | 设置路由：服务器列表的读取与替换 |
 | `templates.py` | MCP 服务器传输字符串中的凭据模板 |
@@ -52,7 +52,7 @@ MCP 服务器的工具：启动时注册进 `ctx.tools`。
 |---|---|
 | 连接失败 | 记入 `MCPService.status`，跳过；harness 照常启动 |
 | 工具执行 | 经 `tools/execute` 管线；权限模式与审批适用 |
-| stdio 服务器，命令为裸 `bun` / `bunx` | 配置中心安装的 bun 运行时（`<profile data>/toolkit/bun/`）存在时经它运行；`managed_bun` 查找 |
+| stdio 服务器，命令为裸 `bun` / `bunx` | 经 harness home 下固定版本的 bun 运行（`pyxis_harness_bun.command`）；`bunx` 即 `bun x`；bun 未安装时命令照原样 |
 
 ## HTTP 客户端
 

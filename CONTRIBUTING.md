@@ -81,8 +81,8 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 项 | 内容 |
 |---|---|
 | 发行包 | `packages/*` 各一个；入口 `pyxis-harness`（`packages/meta`）依赖内核与全部插件：profile 的环境装的是它 |
-| 启动器 | `pyxis-harness-launcher`（`packages/launcher`）：`pyh` 命令，只依赖 `uv`；用户 `uv add` 的是它 |
-| 工具链 | `uv`（启动器）、`ruff` 与 `ty`（内核）是发行包的运行时依赖：profile 的环境里用它们检查要安装的插件源码；版本与开发依赖组一致 |
+| 启动器 | `pyxis-harness-launcher`（`packages/launcher`）：`pyh` 命令，只依赖 `uv` 与 `pyxis-harness-bun`；用户 `uv add` 的是它 |
+| 工具链 | `uv`、bun（启动器；bun 经 `pyxis-harness-bun` 在首次启动时下载）、`ruff` 与 `ty`（内核）是发行包的运行时依赖：`uv`、`ruff`、`ty` 在profile 的环境里用它们检查要安装的插件源码；版本与开发依赖组一致 |
 | 版本 | 发行包同一个版本，互相以 `==` 锁定；`scripts/set_version.py` 一次改完并更新 `uv.lock`；`pyxis-harness-bun` 例外：版本即它固定的 bun 版本，换 bun 时才改（见 `packages/bun/AGENTS.md`），已上传的版本在发布时跳过；桌面壳的 `desktop/package.json` 随之写成语义化版本（`0.1.1.dev11` → `0.1.1-dev.11`） |
 | 兼容 | 同一个次版本号之内（`0.1.x`）对插件的接口保持兼容；插件声明 `pyxis-harness-core>=0.1.0,<0.2.0`。改次版本号时：`examples/` 的声明随之更新（`tests/test_manage.py` 校验） |
 | 元数据 | PyPI 页面取各包的 `AGENTS.md`；`LICENSE` 经源码包进入 wheel |

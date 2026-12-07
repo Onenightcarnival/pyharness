@@ -1,6 +1,6 @@
 # pyxis-harness-config-center
 
-配置中心：MCP 页、用户技能、JavaScript MCP 服务器的受管 bun 运行时。
+配置中心：MCP 页、用户技能、bun 的状态。
 
 | 项 | 值 |
 |---|---|
@@ -17,8 +17,7 @@
 | `__init__.py` | 导出 |
 | `service.py` | `ConfigCenterService`、`Config`、路由 |
 | `skills.py` | `SkillStore`：用户技能 |
-| `environment.py` | `BunManager`：受管 bun |
-| `config.toml` | 受管 bun 的常量；`environment.py` 读取 |
+| `environment.py` | `BunManager`：bun 的状态与安装 |
 | `client.js` | 浏览器模块 |
 
 ## 服务
@@ -26,11 +25,10 @@
 | 成员 | 契约 |
 |---|---|
 | `skills` | `SkillStore`：`toolkit/skills/` 与 `toolkit/disabled-skills/` |
-| `bun` | `BunManager`：`toolkit/bun/` 下固定版本的 bun |
+| `bun` | `BunManager`：harness home 下固定版本的 bun（`pyxis_harness_bun`） |
 
 | 配置 | 含义 | 默认 |
 |---|---|---|
-| `bun_version` | 安装的 bun 版本 | `BUN_VERSION` |
 | `skills_presets` | 能看到用户技能的 agent 预设 | 全部 |
 
 ## 路由
@@ -92,21 +90,27 @@ MCP 服务器列表的保存：`pyxis-harness-mcp` 的 `PUT /api/settings/mcp`�
 | `__MACOSX` | 不解压 |
 | 上限 | 归档 32 MB；解压后 100 MB、4000 个条目 |
 
-## 受管 bun（`environment.py`）
+## bun（`environment.py`）
+
+bun 由 `pyxis-harness-bun` 固定版本、下载、校验，启动器在每一代启动前确保它就位；`BunManager` 给出它的状态，并在未安装时重新安装。
 
 | 项 | 契约 |
 |---|---|
-| 位置 | `<profile data>/toolkit/bun/` |
-| 版本 | 固定：`BUN_VERSION` |
-| 校验 | 发行版的 `SHASUMS256.txt` |
-| 使用方 | 命令为裸 `bun` / `bunx` 的 MCP 服务器：`pyxis_harness_mcp.managed_bun` |
+| 位置 | `<harness home>/bun/`；同一个 home 下的全部 profile 共用 |
+| 版本 | `pyxis_harness_bun.VERSION` |
+| 使用方 | 命令为裸 `bun` / `bunx` 的 MCP 服务器：`pyxis_harness_mcp.connection_of` |
 | `PATH` | 不改动 |
 
-| `config.toml` 的键 | 含义 |
+| `status()` 的键 | 含义 |
 |---|---|
-| `BUN_VERSION` | 固定的 bun 版本 |
-| `RELEASE` | 发行资产的下载 URL 模板（`{version}`、`{asset}`）；`SHASUMS256.txt` 同源 |
-| `TARGETS` | `(system, machine)` → bun 发行目标；未列出的平台不受支持 |
+| `state` | `ready`、`downloading`、`error`、`missing`、`unsupported` |
+| `ready`、`supported` | 已安装；本机有构建或已安装 |
+| `target` | 本机的构建；没有时 `null` |
+| `recommendedVersion` | 固定的版本 |
+| `path`、`dataDirectory` | 可执行文件（未安装时 `null`）；`<harness home>/bun` |
+| `version` | 已安装时：可执行文件报告的版本 |
+| `progress` | 下载中：百分比；源未给出长度时 `null` |
+| `error` | 上一次安装失败的原因 |
 
 ## 浏览器模块（`client.js`）
 
@@ -114,4 +118,4 @@ MCP 服务器列表的保存：`pyxis-harness-mcp` 的 `PUT /api/settings/mcp`�
 |---|---|
 | 左侧栏「MCP」页 | 服务器、编辑器、凭据、连接测试、启动等待 |
 | 左侧栏「技能」页 | 用户技能、ZIP 安装、文件 |
-| 设置 →「环境依赖」 | 受管 bun |
+| 设置 →「环境依赖」 | bun 的状态；未安装时的安装按钮 |

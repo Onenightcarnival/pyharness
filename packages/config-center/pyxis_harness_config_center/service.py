@@ -13,21 +13,20 @@ from pyxis_harness import Service, manage
 from pyxis_harness.credentials import REFERENCE
 from pyxis_harness_mcp import ServerConfig, references
 
-from .environment import BUN_VERSION, BunManager
+from .environment import BunManager
 from .skills import SkillError, SkillStore
 
 ZIP_BODY_LIMIT = (32 * 1024 * 1024 * 4) // 3 + 4096
 
 
 class Config(BaseModel):
-    bun_version: str = Field(BUN_VERSION, description="bun release installed by Settings → Environment.")
     skills_presets: list[str] | None = Field(
         None, description="Agent presets that see the user skills; all when unset."
     )
 
 
 class ConfigCenterService(Service):
-    """MCP page, skills and the managed runtime."""
+    """MCP page, skills and the state of bun."""
 
     key = "configCenter"
     name = "pyxis-harness-config-center"
@@ -48,10 +47,14 @@ class ConfigCenterService(Service):
         )
         return base / "toolkit"
 
+    def _home(self) -> Path | None:
+        profile = self.ctx.get("profile", None)
+        return Path(profile.home) if profile is not None and hasattr(profile, "home") else None
+
     async def start(self) -> None:
         data = self._data()
         self.skills = SkillStore(data)
-        self.bun = BunManager(data / "bun", self.config.bun_version)
+        self.bun = BunManager(self._home())
         self.ctx.agentLoop.add_skills(self.skills.enabled_dir, "user", presets=self.config.skills_presets)
         self.ctx.http.include_router(self._router(), prefix="/api/config-center", tags=["pyxis-harness-config-center"])
         self.ctx.webui.register_client(Path(__file__).with_name("client.js"))
@@ -240,9 +243,6 @@ class ConfigCenterService(Service):
         @router.post("/environment", status_code=202)
         async def environment_install() -> dict[str, Any]:
             assert service.bun is not None
-            try:
-                return service.bun.install()
-            except RuntimeError as exc:
-                raise HTTPException(500, str(exc)) from exc
+            return service.bun.install()
 
         return router
