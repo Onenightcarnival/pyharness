@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-checkpoint-sqlite"
-version = "0.1.1.dev13"
+version = "0.1.1.dev14"
 description = "PyxisHarness plugin: SQLite checkpointer and store"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev13",
+    "pyxis-harness-core==0.1.1.dev14",
     "langgraph-checkpoint-sqlite==3.1.2",
     "aiosqlite==0.22.1",
 ]

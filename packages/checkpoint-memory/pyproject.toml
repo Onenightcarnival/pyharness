@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-checkpoint-memory"
-version = "0.1.1.dev13"
+version = "0.1.1.dev14"
 description = "PyxisHarness plugin: in-memory checkpointer and store for temporary sessions"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev13",
+    "pyxis-harness-core==0.1.1.dev14",
     "langgraph-checkpoint==4.3.1",
 ]
 

@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-api"
-version = "0.1.1.dev13"
+version = "0.1.1.dev14"
 description = "PyxisHarness plugin: REST and SSE API under /api"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,10 +16,10 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev13",
-    "pyxis-harness-agent==0.1.1.dev13",
-    "pyxis-harness-llm==0.1.1.dev13",
-    "pyxis-harness-workspace==0.1.1.dev13",
+    "pyxis-harness-core==0.1.1.dev14",
+    "pyxis-harness-agent==0.1.1.dev14",
+    "pyxis-harness-llm==0.1.1.dev14",
+    "pyxis-harness-workspace==0.1.1.dev14",
     "fastapi==0.162.0",
     "pygments==2.21.0",
 ]

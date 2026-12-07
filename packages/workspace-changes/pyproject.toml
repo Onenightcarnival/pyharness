@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-workspace-changes"
-version = "0.1.1.dev13"
+version = "0.1.1.dev14"
 description = "PyxisHarness plugin: files changed per turn, from git work-tree snapshots"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,9 +16,9 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev13",
-    "pyxis-harness-agent==0.1.1.dev13",
-    "pyxis-harness-workspace==0.1.1.dev13",
+    "pyxis-harness-core==0.1.1.dev14",
+    "pyxis-harness-agent==0.1.1.dev14",
+    "pyxis-harness-workspace==0.1.1.dev14",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
