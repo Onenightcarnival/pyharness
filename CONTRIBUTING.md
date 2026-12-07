@@ -2,7 +2,7 @@
 
 ## 环境
 
-Python 3.12（`.python-version`），uv。
+Python 3.12（`.python-version`）与 uv；JavaScript 与 bun。
 
 ```bash
 uv sync                         # workspace 与 dev 依赖组
@@ -10,6 +10,10 @@ uv run pytest -q                # 全部测试
 uv run ruff format .            # 格式化
 uv run ruff check --fix .       # lint；规则见 pyproject.toml [tool.ruff]
 uv run ty check                 # 类型检查；配置见 pyproject.toml [tool.ty]
+bun install                     # JavaScript 的工具：Biome、TypeScript（package.json，bun.lock）
+bun run fix                     # JavaScript：格式化，并应用安全的修正；规则见 biome.json
+bun run check                   # JavaScript：格式与 lint，只检查
+bun run types                   # JavaScript：类型检查；配置见 jsconfig.json
 uv run python scripts/gen_packages.py   # 新增或改动插件包后：重新生成 skills 的包清单
 uv run python scripts/set_version.py X  # 发布前：全部发行包改为版本 X
 uv run python scripts/format_pyproject.py  # 改动 pyproject.toml 的依赖后：依赖列表写成每行一项
@@ -36,6 +40,17 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `tests/` | 关闭三条判空规则：`not-subscriptable`、`missing-union-attribute`、`unsupported-operator` |
 | 抑制 | 写在该行的 `# ty: ignore[规则]`，仅用于第三方库的签名表达不了的写法；不用 `# type: ignore` |
 
+## JavaScript
+
+| 项 | 内容 |
+|---|---|
+| 范围 | `packages/` 与 `examples/` 下的全部 `.js`（页面模块、各插件的 `client.js`、插件模板）与 `desktop/` 的脚本；`vendor/` 除外 |
+| 格式与 lint | Biome：`recommended` 规则，另加未声明的变量与未使用的导入；行宽 120，双引号 |
+| 抑制 | 写在该行之上：`// biome-ignore lint/<组>/<规则>: <原因>` |
+| 类型 | TypeScript 检查 JavaScript（`checkJs`，`strict` 关闭）；`desktop/` 不在其中 |
+| 类型声明 | `packages/web-ui/types/`：页面脚本对 DOM 的宽松约定；`require("pyxis-harness")` 的模块声明 |
+| 类型注解 | JSDoc：`/** @type {...} */`、`/** @param {...} name */` |
+
 ## 目录
 
 | 路径 | 内容 |
@@ -48,6 +63,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | `packages/meta` | `pyxis-harness`：入口发行包；依赖全部插件包，带 `base` bundle |
 | `packages/plugin-manager/pyxis_harness_plugin_manager/skills` | agent 可读的 skills；`references/packages.md` 由 `scripts/gen_packages.py` 生成 |
 | `scripts/` | 维护脚本 |
+| `package.json`、`bun.lock`、`biome.json`、`jsconfig.json` | JavaScript 的工具及其配置 |
 | `desktop/` | 桌面壳（Electron）与安装包的构建；设计见 `desktop/AGENTS.md`；不属于 workspace |
 | `examples/pyxis-harness-audit` | 第三方 bundle 示例；不属于 workspace |
 | `examples/pyxis-harness-plain-sidebar` | 第三方 bundle 示例：占用页面的侧栏席位；不属于 workspace |
@@ -96,4 +112,4 @@ uvx twine check --strict dist/*
 |---|---|
 | 粒度 | 一个提交一件事 |
 | 说明首行 | 英文祈使句，不超过 72 个字符 |
-| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 通过；CI 检查格式、lint 与类型 |
+| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 通过；改动 JavaScript 时 `bun run check`、`bun run types` 通过；CI 检查格式、lint 与类型 |
