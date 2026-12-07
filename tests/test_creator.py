@@ -93,16 +93,18 @@ def test_templates_render_in_an_installed_package(tmp_path, monkeypatch):
 async def test_starter_files_pass_the_checks_and_findings_are_reported(home, javascript):
     profile = Profile.init("creator", template="creator", home=str(home))
     sources = profile.documents / "plugins"
+    long = "whose name runs on for a good many more words than most do"  # the layout holds whatever the length
     for variant in template_variants():
-        for path, text in render_template(variant, variant).items():
-            (sources / variant / path).parent.mkdir(parents=True, exist_ok=True)
-            (sources / variant / path).write_text(text, encoding="utf-8")
-        assert await check(sources / variant) == {
-            "ok": True,
-            "format": {"ok": True},
-            "lint": {"ok": True},
-            "types": {"ok": True},
-        }
+        for name, directory in ((variant, variant), (f"{variant} {long}", f"{variant}-long")):
+            for path, text in render_template(name, variant).items():
+                (sources / directory / path).parent.mkdir(parents=True, exist_ok=True)
+                (sources / directory / path).write_text(text, encoding="utf-8")
+            assert await check(sources / directory) == {
+                "ok": True,
+                "format": {"ok": True},
+                "lint": {"ok": True},
+                "types": {"ok": True},
+            }, name
     flawed = sources / "basic" / "pyh_basic" / "flawed.py"
     flawed.write_text("import os\n\ndef   size(text:str)->int:\n    return text.missing( )\n", encoding="utf-8")
 

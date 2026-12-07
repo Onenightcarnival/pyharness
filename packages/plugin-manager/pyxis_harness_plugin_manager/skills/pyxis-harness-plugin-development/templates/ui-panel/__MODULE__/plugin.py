@@ -7,14 +7,17 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 name = "__DIST__"
-doc = "__TITLE__: a Web UI panel with a sidebar row, fed by a server-side call."
+doc = "A Web UI panel with a sidebar row, fed by a server-side call."
 inject = ["webui"]
 
 CLIENT = Path(__file__).with_name("client.js")
 
 
 class Config(BaseModel):
-    greeting: str = Field("Hello from __TITLE__", description="Text the panel shows under its title.")
+    greeting: str = Field(
+        "Hello from __TITLE__",
+        description="Text the panel shows under its title.",
+    )
 
 
 def apply(ctx: Any, config: Config) -> None:
@@ -25,7 +28,8 @@ def apply(ctx: Any, config: Config) -> None:
         calls[call.name] += 1
 
     def stats(args: dict[str, Any]) -> dict[str, Any]:
-        # Called by the page: POST /plugins/__DIST__/call/stats with a JSON object; ValueError -> HTTP 422.
+        # Called by the page with a JSON object; ValueError -> HTTP 422:
+        # POST /plugins/__BUNDLE__/call/stats
         return {"greeting": config.greeting, "tool_calls": dict(calls), "locale": args.get("locale")}
 
     # Undone with the plugin: the module and its calls disappear when the entry stops.

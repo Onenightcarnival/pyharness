@@ -7,12 +7,15 @@ from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 name = "__DIST__"
-doc = "__TITLE__: one tool, one tools/result listener, one HTTP route."
+doc = "One tool, one tools/result listener, one HTTP route."
 inject = ["tools", "http"]
 
 
 class Config(BaseModel):
-    prefix: str = Field("/__BUNDLE__", description="Route prefix on ctx.http.")
+    prefix: str = Field(
+        "/__BUNDLE__",
+        description="Route prefix on ctx.http.",
+    )
     max_note_chars: int = Field(2000, description="Longest note the tool accepts.")
 
 
