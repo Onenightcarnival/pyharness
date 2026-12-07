@@ -195,12 +195,13 @@ async function openWorkspaceMenu(anchor) {
 }
 
 export function wire() {
-  for (const [id, fn] of [
-    ["heroWorkspace", openWorkspaceMenu],
-    ["modeChip", openModeMenu],
-    ["heroPreset", openPresetMenu],
-    ["heroTemporary", toggleTemporary],
-  ]) {
+  const MENUS = {
+    heroWorkspace: openWorkspaceMenu,
+    modeChip: openModeMenu,
+    heroPreset: openPresetMenu,
+    heroTemporary: toggleTemporary,
+  };
+  for (const [id, fn] of Object.entries(MENUS)) {
     $(id).onclick = () => fn($(id));
     $(id).onkeydown = (e) => {
       if (e.key === "Enter" || e.key === " ") {

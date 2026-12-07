@@ -993,6 +993,7 @@ window.__PyhModules__.load({
       }
       if (!ok) throw new Error("clipboard unavailable");
     }
+    /** @type {[RegExp, string][]} */
     const EXTENSIONS = [
       [/json/i, "json"],
       [/html/i, "html"],
@@ -1835,7 +1836,17 @@ window.__PyhModules__.load({
         // Name/value rows. A blank row always follows the last one and typing in it adds the row; `view.text` holds the
         // bulk text while bulk editing is on. Typing never replaces the input it happens in. `secret` hides the values
         // typed; `hint(row)` is the placeholder of the row's value field.
-        function kvEditor({ name, rows, onChange, view, toggle, tools, disabled, secret, hint }) {
+        function kvEditor({
+          name,
+          rows,
+          onChange,
+          view,
+          toggle = false,
+          tools = false,
+          disabled = false,
+          secret = false,
+          hint = undefined,
+        }) {
           let list = rows;
           let wipe = null;
           const root = h("div", { class: "hc-kv", "data-toggle": toggle });
@@ -3675,7 +3686,7 @@ window.__PyhModules__.load({
           // -------------------------------------------------------- response pane
           // Event stream view: the events as a list that grows while the stream is read, the text assembled from model
           // output increments, and the raw stream text once it is complete. `append` takes rows already added to `rows`.
-          function sseView({ rows, open, raw, streaming, ended }) {
+          function sseView({ rows, open, raw = undefined, streaming, ended = undefined }) {
             let text = rows.map(rowText).join("");
             let stick = true;
             const tools = h("div", { class: "hc-toolRow" });

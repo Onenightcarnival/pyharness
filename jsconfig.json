@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2023",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
+    "skipLibCheck": true
+  },
+  "include": [
+    "packages/web-ui/types/*.d.ts",
+    "packages/**/*.js",
+    "examples/**/*.js"
+  ],
+  "exclude": [
+    "**/vendor",
+    "**/node_modules"
+  ]
+}

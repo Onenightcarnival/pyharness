@@ -101,7 +101,7 @@ window.__PyhModules__.load({
     function loadXterm() {
       if (xtermLoad) return xtermLoad;
       xtermLoad = new Promise((resolve, reject) => {
-        if (window.Terminal && window.FitAddon) return resolve();
+        if (window.Terminal && window.FitAddon) return resolve(undefined);
         const css = document.createElement("link");
         css.rel = "stylesheet";
         css.href = XTERM_CSS;

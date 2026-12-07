@@ -227,10 +227,7 @@ window.__PyhModules__.load({
           /* no body */
         }
         if (res.status === 401 || res.status === 403) code = "forbidden";
-        const err = new Error(code);
-        err.code = code;
-        err.detail = detail;
-        err.status = res.status;
+        const err = Object.assign(new Error(code), { code, detail, status: res.status });
         throw err;
       }
       return res.json();
@@ -352,7 +349,7 @@ window.__PyhModules__.load({
           (err?.code && t.error[err.code]) ||
           (err?.message && !t.error[err.message] ? t.error.generic : t.error.generic);
 
-        function modal(inner, { wide } = {}) {
+        function modal(inner, { wide = false } = {}) {
           const el = h("div", { class: "modal" });
           el.innerHTML = `<div class="modalCard${wide ? "" : " narrow"}" role="dialog" aria-modal="true">${inner}</div>`;
           document.body.appendChild(el);

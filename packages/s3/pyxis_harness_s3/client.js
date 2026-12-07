@@ -892,7 +892,7 @@ window.__PyhModules__.load({
                       );
                   };
                   xhr.onload = () => {
-                    if (xhr.status >= 200 && xhr.status < 300) resolve();
+                    if (xhr.status >= 200 && xhr.status < 300) resolve(undefined);
                     else {
                       let msg = `HTTP ${xhr.status}`;
                       try {

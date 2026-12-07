@@ -84,7 +84,7 @@ const retryLabel = (p, inherit) =>
       : T.retryOff
     : `${p.mode === "all" ? T.retryAll : T.retryTransient} · ${T.retryTimes(p.max_retries)}`;
 /* Controls of one policy; `policy` null: off (the global one) or inherited (a provider's). */
-function retryControls(policy, { inherit, disabled }) {
+function retryControls(policy, { inherit = false, disabled = false }) {
   const none = inherit ? "inherit" : "off";
   const mode = policy ? policy.mode : none;
   const dis = disabled ? "disabled" : "";

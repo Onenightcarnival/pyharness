@@ -24,6 +24,7 @@ function sessionStats() {
     "decode_tokens",
     "duration_ms",
   ];
+  /** @type {Record<string, any>} */
   const a = Object.fromEntries(keys.map((k) => [k, 0]));
   a.turns = turns.length;
   a.last_input = null;
@@ -83,11 +84,13 @@ function contextPanel(used, win, parts, estimated) {
   const percent = Math.min(100, Math.round((used / win) * 100));
   const total = parts ? CONTEXT_PARTS.reduce((n, [key]) => n + (parts[key] || 0), 0) : 0;
   const segments = total
-    ? CONTEXT_PARTS.map(([key]) => [key, (percent * (parts[key] || 0)) / total]).filter(([, width]) => width > 0)
-    : [["", percent]];
+    ? CONTEXT_PARTS.map(([key]) => ({ key, width: (percent * (parts[key] || 0)) / total })).filter(
+        (part) => part.width > 0,
+      )
+    : [{ key: "", width: percent }];
   return (
     `<div class="ctxHead"><span>${esc(T.ctxBefore)}</span><b>${percent}%</b><span>${esc(T.ctxAfter)}</span><span class="figures">${estimated ? "~" : ""}${fmtTokens(used)} / ${fmtTokens(win)}</span></div>` +
-    `<div class="ctxBar">${segments.map(([key, width]) => `<i class="${key}" style="width:${width}%"></i>`).join("")}</div>` +
+    `<div class="ctxBar">${segments.map((part) => `<i class="${part.key}" style="width:${part.width}%"></i>`).join("")}</div>` +
     (total ? statRows(CONTEXT_PARTS.map(([key, label]) => [T[label], `~${fmtTokens(parts[key] || 0)}`, key])) : "")
   );
 }
