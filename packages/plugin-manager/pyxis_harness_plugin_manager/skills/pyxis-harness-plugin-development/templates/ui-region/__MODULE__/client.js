@@ -3,6 +3,7 @@ window.__PyhModules__.load({
   pageApi: 1,
   factory(require) {
     const { h } = require("pyxis-harness");
+    const TITLE = "__TITLE__";
     return {
       async apply(ctx) {
         const { state } = await import("pyxis-harness/state.js");
@@ -27,7 +28,7 @@ window.__PyhModules__.load({
           );
         // The seat: the user picks this module for it in Settings → Appearance → Interface regions; the page reloads.
         // Other seats: "conversation", "rightbar", "settings", "frame" (the layout; see references/ui-plugin.md).
-        ctx.seats.register({ seat: "sidebar", label: "__TITLE__" }, (el) => {
+        ctx.seats.register({ seat: "sidebar", label: TITLE }, (el) => {
           const root = h("aside", { class: "sidebar", style: { overflowY: "auto" } });
           // Draws from `state`: the page may have read its data before this module was mounted.
           const draw = () =>

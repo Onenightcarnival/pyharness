@@ -74,9 +74,7 @@ def test_templates_render_without_tokens():
                 compile(text, path, "exec")  # a name of several words renders to valid Python
     assert 'id: "my-audit"' in render_template("My Audit", "ui-panel")["pyh_my_audit/client.js"]
     region = render_template("My Audit", "ui-region")["pyh_my_audit/client.js"]
-    assert (
-        'id: "my-audit"' in region and "pageApi: 1" in region and 'seat: "sidebar", label: "My Audit plugin"' in region
-    )
+    assert 'id: "my-audit"' in region and "pageApi: 1" in region and 'const TITLE = "My Audit plugin";' in region
     with pytest.raises(ValueError):
         render_template("x", "nope")
 

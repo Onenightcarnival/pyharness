@@ -2,6 +2,8 @@ window.__PyhModules__.load({
   id: "__BUNDLE__",
   factory(require) {
     const { h, toast } = require("pyxis-harness");
+    const KEY = "__BUNDLE__";
+    const TITLE = "__TITLE__";
     return {
       apply(ctx) {
         async function render(el) {
@@ -20,12 +22,7 @@ window.__PyhModules__.load({
               h(
                 "div",
                 { class: "pageHead" },
-                h(
-                  "div",
-                  {},
-                  h("h1", { class: "pageTitle" }, "__TITLE__"),
-                  h("p", { class: "pageIntro" }, data.greeting),
-                ),
+                h("div", {}, h("h1", { class: "pageTitle" }, TITLE), h("p", { class: "pageIntro" }, data.greeting)),
               ),
               h(
                 "div",
@@ -48,14 +45,14 @@ window.__PyhModules__.load({
           );
         }
         // The panel: mount renders, re-renders when a run finishes, and returns the cleanup.
-        ctx.slots.register({ slot: "main", key: "__BUNDLE__", label: "__TITLE__" }, (el) => {
+        ctx.slots.register({ slot: "main", key: KEY, label: TITLE }, (el) => {
           render(el);
           return ctx.on("run", (ev) => {
             if (ev.type === "done") render(el);
           });
         });
         // The sidebar row that opens it (same key as the main panel).
-        ctx.slots.register({ slot: "sidebar.panellist", id: "__BUNDLE__", label: "__TITLE__", icon: "box", order: 10 });
+        ctx.slots.register({ slot: "sidebar.panellist", id: KEY, label: TITLE, icon: "box", order: 10 });
       },
     };
   },
