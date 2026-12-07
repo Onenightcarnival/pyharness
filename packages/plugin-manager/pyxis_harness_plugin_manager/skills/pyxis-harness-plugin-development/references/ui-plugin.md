@@ -36,6 +36,7 @@ window.__PyhModules__.load({
 | slots, seats | the sections below |
 | public modules | `import("pyxis-harness/<module>.js")`, see Seats |
 | events and actions | `/harness/pyxis_harness_web_ui/AGENTS.md` |
+| types of all of the above | `/harness/pyxis_harness_web_ui/types/page.d.ts`: `PluginContext`, `Slots`, `PageEvents`, `PageActions`, `PageState` |
 
 `require("pyxis-harness")`: `h(tag, attrs, ...children)` builds elements (`class`, `style` object, `onClick`-style handlers; children may be nodes, strings, or arrays of them nested to any depth; `null`, `undefined` and `false` are skipped); `icon(name)` returns the SVG markup of a page icon (`box`, `folder`, `file`, `eye`, `plug`, `gear`, `terminal`, `refresh`, `copy`, `pencil`, `x-circle`, …; the sprite in the page lists them as `id="i-<name>"`); `esc(text)` escapes HTML; `toast(text)`; `api(path, init)` fetches `/api<path>` and resolves to the `Response`, `json(path, init)` to its parsed JSON body; both reject with an `Error` whose `message` is the response's `detail` and whose `status` is the HTTP status; `markdown(text)` renders Markdown to HTML; `modelSelect(attr, current, emptyLabel)` returns the HTML of a select over the model directory (`attr` goes on the `<select>`, the empty option reads `emptyLabel`, its value is `route:model` or empty); `parseAmount(text)` reads a token amount (`128K`, `1M`; `null` when empty, `NaN` when unreadable), `fmtAmount(n)` writes one, `amountAttrs()` gives the attributes of its input; `locale` is `zh` or `en`.
 
@@ -110,6 +111,8 @@ const { state } = await import("pyxis-harness/state.js");
 const { on } = await import("pyxis-harness/events.js");                      // "sessions", "session", "view", "health", "run", …
 const { act } = await import("pyxis-harness/actions.js");                    // act("openSettings", "general"), act("openTab", "files")
 ```
+
+Write each import out with its module name, as above: an import whose name is put together at run time is not type-checked.
 
 `/harness/pyxis_harness_web_ui/AGENTS.md` lists every event and action. `templates/ui-region/` is a starter for a region.
 

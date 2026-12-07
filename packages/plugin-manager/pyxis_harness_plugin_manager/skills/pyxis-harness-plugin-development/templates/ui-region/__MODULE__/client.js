@@ -3,11 +3,13 @@ window.__PyhModules__.load({
   pageApi: 1,
   factory(require) {
     const { h } = require("pyxis-harness");
-    const base = (name) => import(`pyxis-harness/${name}.js`);
     return {
       async apply(ctx) {
-        const [{ state }, { on }, { act }, { onSlot, slotList }, { newSession, openSession, openPanel }] =
-          await Promise.all(["state", "events", "actions", "slots", "session"].map(base));
+        const { state } = await import("pyxis-harness/state.js");
+        const { on } = await import("pyxis-harness/events.js");
+        const { act } = await import("pyxis-harness/actions.js");
+        const { onSlot, slotList } = await import("pyxis-harness/slots.js");
+        const { newSession, openSession, openPanel } = await import("pyxis-harness/session.js");
         const { limit } = await ctx.host.call("options", {});
         const oneLine = { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
         const row = (label, onclick, current) =>
@@ -45,7 +47,9 @@ window.__PyhModules__.load({
           el.replaceChildren(root);
           draw();
           // Follows the state: other regions are reached through events, actions and slots, never their elements.
-          for (const name of ["sessions", "session", "view"]) on(name, draw);
+          on("sessions", draw);
+          on("session", draw);
+          on("view", draw);
           onSlot("sidebar.panellist", draw);
         });
       },

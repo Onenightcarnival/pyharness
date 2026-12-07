@@ -3,7 +3,6 @@ window.__PyhModules__.load({
   pageApi: 1,
   factory(require) {
     const { h, icon } = require("pyxis-harness");
-    const base = (name) => import(`pyxis-harness/${name}.js`);
     const STYLE = `
       .drawerLayout { display: grid; grid-template: "bar bar" auto "main right" minmax(0, 1fr) / minmax(0, 1fr) 0px; height: 100%; }
       .drawerLayout[data-rightbar] { grid-template-columns: minmax(0, 1fr) var(--rb-width, 380px); }
@@ -24,9 +23,11 @@ window.__PyhModules__.load({
     `;
     return {
       async apply(ctx) {
-        const [{ state }, { on }, { provide }, { seatAt }, { mountEntry, showSlot, slotGet }] = await Promise.all(
-          ["state", "events", "actions", "seats", "slots"].map(base),
-        );
+        const { state } = await import("pyxis-harness/state.js");
+        const { on } = await import("pyxis-harness/events.js");
+        const { provide } = await import("pyxis-harness/actions.js");
+        const { seatAt } = await import("pyxis-harness/seats.js");
+        const { mountEntry, showSlot, slotGet } = await import("pyxis-harness/slots.js");
         const { drawerWidth } = await ctx.host.call("options", {});
         const text =
           ctx.locale === "zh"
@@ -110,8 +111,12 @@ window.__PyhModules__.load({
             title.textContent = state.view === "panel" ? entry?.label || state.panel : state.session?.title || "";
           };
           showSlot("topbar", (entry) => spots[entry.place] || spots.trail, {});
-          for (const name of ["view", "session", "title"]) on(name, show);
-          for (const [name, host] of Object.entries(seats)) seatAt(name, host);
+          on("view", show);
+          on("session", show);
+          on("title", show);
+          seatAt("sidebar", seats.sidebar);
+          seatAt("conversation", seats.conversation);
+          seatAt("rightbar", seats.rightbar);
           show();
         });
       },

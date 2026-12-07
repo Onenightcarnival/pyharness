@@ -48,7 +48,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 格式与 lint | Biome：`recommended` 规则，另加未声明的变量与未使用的导入；行宽 120，双引号 |
 | 抑制 | 写在该行之上：`// biome-ignore lint/<组>/<规则>: <原因>` |
 | 类型 | TypeScript 检查 JavaScript（`checkJs`，`strict` 关闭）；`desktop/` 不在其中 |
-| 类型声明 | `packages/web-ui/types/`：页面脚本对 DOM 的宽松约定；`require("pyxis-harness")` 的模块声明 |
+| 类型声明 | `packages/web-ui/pyxis_harness_web_ui/types/`：`page.d.ts` 是页面对插件的接口（`ctx`、帮助函数、插槽、事件、动作、公开模块），`dom.d.ts` 是页面脚本对 DOM 的宽松约定 |
 | 类型注解 | JSDoc：`/** @type {...} */`、`/** @param {...} name */` |
 
 ## 目录

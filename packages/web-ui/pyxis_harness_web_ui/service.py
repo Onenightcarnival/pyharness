@@ -17,6 +17,7 @@ from pyxis_harness import Service, package_prompts
 INDEX = Path(__file__).with_name("index.html")
 PAGE = Path(__file__).with_name("page").resolve()
 PAGE_PREFIX = "/page"
+TYPES = Path(__file__).with_name("types")  # declarations of the page's interface, for the type checker
 PAGE_TYPES: dict[str, str] = {".js": "text/javascript", ".css": "text/css"}  # suffix -> content type
 PANEL: str = package_prompts(__file__)["service"]["PANEL"]
 PROMPT_ORDER = 140

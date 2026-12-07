@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_web_ui import INDEX, PAGE, PAGE_API, PAGE_TYPES, VENDOR, PrefsStore
+from pyxis_harness_web_ui import INDEX, PAGE, PAGE_API, PAGE_TYPES, TYPES, VENDOR, PrefsStore
 from pyxis_harness_workspace import files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
@@ -143,6 +143,30 @@ def test_the_public_modules_offer_what_version_1_of_the_page_interface_names():
     assert offered == PUBLIC
     loader = (PAGE / "base" / "plugins.js").read_text("utf-8")
     assert f"const PAGE_API = {PAGE_API};" in loader and "const PAGE_API_MIN = 1;" in loader and PAGE_API == 1
+
+
+def test_the_declarations_name_what_the_page_offers():
+    """
+    ``types/page.d.ts`` declares the public modules and the helpers of ``require("pyxis-harness")`` by name.
+
+    | declared                                   | equals                                        |
+    |--------------------------------------------|-----------------------------------------------|
+    | `declare module "pyxis-harness/<m>.js"`    | `PUBLIC[m]`                                   |
+    | functions and constants of `pyxis-harness` | the keys `pluginRequire` returns in the page  |
+    """
+    text = (TYPES / "page.d.ts").read_text("utf-8")
+    modules = dict(
+        re.findall(r'^declare module "pyxis-harness(/?[a-z.]*)" \{\n(.*?)^\}', text, re.MULTILINE | re.DOTALL)
+    )
+    names = {
+        name: set(re.findall(r"^  export (?:function|const) (\w+)", body, re.MULTILINE))
+        for name, body in modules.items()
+    }
+    assert {name[1:-3]: found for name, found in names.items() if name} == PUBLIC
+    loader = (PAGE / "base" / "plugins.js").read_text("utf-8")
+    offered = loader.split('if (name === "pyxis-harness")', 1)[1].split("};", 1)[0]
+    assert names[""] == set(re.findall(r"^      (\w+)[,:]", offered, re.MULTILINE))
+    assert f"version {PAGE_API} (`PAGE_API`)" in text
 
 
 def test_a_region_looks_up_its_own_elements():

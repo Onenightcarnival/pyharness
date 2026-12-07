@@ -18,6 +18,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `service.py` | `WebUIService`、`Config`、`SLOTS`、`SEATS`、`PAGE_API`、`ClientModule`、`PrefsStore`、路由 |
 | `index.html` | 图标、框架与设置的席位、提示条，样式表与入口模块的链接 |
 | `page/` | 页面的脚本模块（`.js`）与样式表（`.css`）：入口 `main.js`，公开模块 `api/`，其余每个区域一个目录 |
+| `types/` | 类型声明：`page.d.ts`（页面对插件的接口）、`dom.d.ts`（页面脚本对 DOM 的宽松约定） |
 | `prompts.toml` | 模型可见的文本：`PANEL` |
 | `vendor/` | `VENDOR_FILES` 的脚本 |
 
@@ -149,6 +150,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 事件、动作 | 「页面模块」一节的两张表 |
 | 公开模块 | `page/api/`：只含对 `page/base/` 的再导出；页面的导入映射把 `pyxis-harness/` 指向它 |
 | `state` 的字段 | `sessions`、`workspaces`、`current`、`session`、`view`、`panel`、`phase`、`health`、`streaming`、`directory`、`agent`、`entries` |
+| 类型声明 | `types/page.d.ts`（`TYPES`）：上面各项的类型，随包发布；类型检查器据此检查插件的页面脚本 |
 
 | 公开模块 | 名字 |
 |---|---|
@@ -166,6 +168,22 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 页面接受 | `PAGE_API_MIN` ≤ 模块的版本 ≤ `PAGE_API`；否则不加载，提示条与插件页写明两边的版本 |
 | 公开的内容增加 | `PAGE_API` 加一 |
 | 公开的内容删除或改变含义 | `PAGE_API` 加一，`PAGE_API_MIN` 设为同一个数 |
+
+| `types/page.d.ts` 中的类型 | 内容 |
+|---|---|
+| `PluginContext` | `apply(ctx)` 收到的 `ctx` |
+| `PageModule` | 交给 `window.__PyhModules__.load` 的对象；`factory`、`apply` 的参数由此得到类型 |
+| `Slots`、`SlotSpec<K>`、`SlotMount<K>` | 每个插槽的条目字段与 `mount` 收到的 props |
+| `PageEvents` | 事件名 → 监听者收到的数据；`RunEvent` 按 `type` 区分 |
+| `PageActions` | 动作名 → 函数签名 |
+| `PageState`、`SessionRecord`、`Health`、`ModelDirectory`、`AgentOptions`、`PluginEntries` | `state` 与其中的记录 |
+| `SeatName`、`Command`、`RightbarTab`、`FileProps`、`RendererProps` | 席位名、斜杠命令、右侧栏标签与文件渲染器的 props |
+
+| 声明与实现的对应 | 由谁保证 |
+|---|---|
+| 公开模块与 `require("pyxis-harness")` 的名字 | `tests/test_webui.py`：声明、`page/api/`、`pluginRequire` 三者一致 |
+| `ctx` 与帮助函数的形状 | 类型检查：`pluginContext`、`pluginRequire` 的返回值标注为声明中的类型 |
+| 插件脚本的用法 | 类型检查：各包的 `client.js`、模板、示例 |
 
 ## 布局
 

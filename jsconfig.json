@@ -15,7 +15,7 @@
     "skipLibCheck": true
   },
   "include": [
-    "packages/web-ui/types/*.d.ts",
+    "packages/web-ui/pyxis_harness_web_ui/types/*.d.ts",
     "packages/**/*.js",
     "examples/**/*.js"
   ],

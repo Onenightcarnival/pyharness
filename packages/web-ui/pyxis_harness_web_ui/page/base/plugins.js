@@ -20,6 +20,7 @@ const PAGE_API_MIN = 1;
 const moduleFactories = {};
 export const moduleStatus = {};
 let pendingModules = [];
+/** @returns {typeof import("pyxis-harness")} */
 function pluginRequire(name) {
   if (name === "pyxis-harness")
     return {
@@ -63,6 +64,7 @@ async function hostCall(entry, method, args) {
   }
   return (await res.json()).result;
 }
+/** @returns {import("pyxis-harness").PluginContext} */
 function pluginContext(id) {
   const disposers = [];
   const keep = (d) => {
