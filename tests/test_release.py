@@ -1,4 +1,4 @@
-"""Release invariants: one version for every distribution, pinned exactly between them; complete metadata."""
+"""Release invariants: one shared version, exact pins between the distributions; complete metadata."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 import pyxis_harness
+import pyxis_harness_bun
 from pyxis_harness.plugin import PLUGIN_GROUP, load_bundle
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,17 +89,25 @@ def test_dependency_lists_are_written_one_requirement_per_line():
     )
 
 
-def test_every_distribution_shares_the_kernel_version():
+def test_the_distributions_share_the_kernel_version_except_those_with_their_own():
     root = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
-    assert {project["version"] for project in PROJECTS.values()} == {root["version"]} == {pyxis_harness.__version__}
+    own = set_version().OWN
+    assert own == {"pyxis-harness-bun": "bun"} and all(PROJECTS[d]["name"] == name for name, d in own.items())
+    shared = {project["version"] for directory, project in PROJECTS.items() if directory not in own.values()}
+    assert shared == {root["version"]} == {pyxis_harness.__version__}
+    assert PROJECTS["bun"]["version"] == pyxis_harness_bun.VERSION
+    assert set_version().pyprojects() == [
+        ROOT / "pyproject.toml",
+        *(ROOT / "packages" / directory / "pyproject.toml" for directory in PROJECTS if directory not in own.values()),
+    ]
 
 
 def test_distributions_pin_each_other_exactly():
-    version = pyxis_harness.__version__
     for directory, project in PROJECTS.items():
         for requirement in project["dependencies"]:
             name = requirement.split("==")[0].split("[")[0]
             if name in NAMES:
+                version = PROJECTS[DIRECTORY[name]]["version"]
                 assert requirement == f"{name}=={version}", f"{directory}: {requirement}"
 
 
@@ -127,6 +136,12 @@ def test_set_version_rewrites_the_version_and_the_pins():
     out = set_version().versioned(text, "0.2.0rc1")
     project = tomllib.loads(out)["project"]
     assert project["version"] == "0.2.0rc1" and "pyxis-harness-core==0.2.0rc1" in project["dependencies"]
+    # A distribution with a version of its own: the pins on it stay.
+    entry = (ROOT / "packages" / "meta" / "pyproject.toml").read_text()
+    pinned = tomllib.loads(set_version().versioned(entry, "0.2.0rc1"))["project"]
+    assert (
+        pinned["version"] == "0.2.0rc1" and f"pyxis-harness-bun=={pyxis_harness_bun.VERSION}" in pinned["dependencies"]
+    )
     assert [d for d in project["dependencies"] if not d.startswith("pyxis-harness")] == [
         d for d in tomllib.loads(text)["project"]["dependencies"] if not d.startswith("pyxis-harness")
     ]

@@ -1,6 +1,7 @@
 """
-Set the one version every distribution shares: `version`, the `==` pins between the distributions, the kernel's
-`__version__`, the desktop shell's version, then the lock file.
+Set the one version the distributions share: `version`, the `==` pins between the distributions, the kernel's
+`__version__`, the desktop shell's version, then the lock file. A distribution of `OWN` keeps its version, and
+the pins on it stay.
 
 uv run python scripts/set_version.py 0.1.0rc1
 """
@@ -16,6 +17,7 @@ from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "pyxis-harness"
+OWN = {"pyxis-harness-bun": "bun"}  # distribution -> directory: its version is the version of what it ships
 VERSION = re.compile(r'^version = "[^"]+"$', re.MULTILINE)
 PIN = re.compile(rf'("{PREFIX}(?:-[a-z0-9-]+)?==)[^"]+(")')
 DUNDER = re.compile(r'^__version__ = "[^"]+"$', re.MULTILINE)
@@ -25,7 +27,10 @@ PRE = {"a": "alpha", "b": "beta", "rc": "rc"}
 
 
 def pyprojects() -> list[Path]:
-    return [ROOT / "pyproject.toml", *sorted((ROOT / "packages").glob("*/pyproject.toml"))]
+    packages = sorted(
+        path for path in (ROOT / "packages").glob("*/pyproject.toml") if path.parent.name not in OWN.values()
+    )
+    return [ROOT / "pyproject.toml", *packages]
 
 
 def versioned(text: str, version: str) -> str:
@@ -33,7 +38,7 @@ def versioned(text: str, version: str) -> str:
     text, count = VERSION.subn(f'version = "{version}"', text, count=1)
     if count != 1:
         raise SystemExit("a pyproject.toml without a `version = ...` line")
-    return PIN.sub(rf"\g<1>{version}\g<2>", text)
+    return PIN.sub(lambda pin: pin[0] if pin[1][1:-2] in OWN else f"{pin[1]}{version}{pin[2]}", text)
 
 
 def semver(version: str) -> str:

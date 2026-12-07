@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -14,6 +14,7 @@ members = [
     "pyxis-harness-api",
     "pyxis-harness-ask-user",
     "pyxis-harness-auto-review",
+    "pyxis-harness-bun",
     "pyxis-harness-checkpoint-memory",
     "pyxis-harness-checkpoint-postgres",
     "pyxis-harness-checkpoint-sqlite",
@@ -1751,6 +1752,7 @@ dependencies = [
     { name = "pyxis-harness-api" },
     { name = "pyxis-harness-ask-user" },
     { name = "pyxis-harness-auto-review" },
+    { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-checkpoint-memory" },
     { name = "pyxis-harness-checkpoint-postgres" },
     { name = "pyxis-harness-checkpoint-sqlite" },
@@ -1788,6 +1790,7 @@ requires-dist = [
     { name = "pyxis-harness-api", editable = "packages/api" },
     { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
     { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-checkpoint-memory", editable = "packages/checkpoint-memory" },
     { name = "pyxis-harness-checkpoint-postgres", editable = "packages/checkpoint-postgres" },
     { name = "pyxis-harness-checkpoint-sqlite", editable = "packages/checkpoint-sqlite" },
@@ -1930,6 +1933,11 @@ requires-dist = [
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
 ]
+
+[[package]]
+name = "pyxis-harness-bun"
+version = "1.4.4"
+source = { editable = "packages/bun" }
 
 [[package]]
 name = "pyxis-harness-checkpoint-memory"
@@ -2304,6 +2312,7 @@ dependencies = [
     { name = "pyxis-harness-api" },
     { name = "pyxis-harness-ask-user" },
     { name = "pyxis-harness-auto-review" },
+    { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-checkpoint-memory" },
     { name = "pyxis-harness-checkpoint-postgres" },
     { name = "pyxis-harness-checkpoint-sqlite" },
@@ -2352,6 +2361,7 @@ requires-dist = [
     { name = "pyxis-harness-api", editable = "packages/api" },
     { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
     { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-checkpoint-memory", editable = "packages/checkpoint-memory" },
     { name = "pyxis-harness-checkpoint-postgres", editable = "packages/checkpoint-postgres" },
     { name = "pyxis-harness-checkpoint-sqlite", editable = "packages/checkpoint-sqlite" },

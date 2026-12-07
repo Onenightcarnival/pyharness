@@ -11,6 +11,7 @@ dependencies = [
     "pyxis-harness-api",
     "pyxis-harness-ask-user",
     "pyxis-harness-auto-review",
+    "pyxis-harness-bun",
     "pyxis-harness-checkpoint-memory",
     "pyxis-harness-checkpoint-postgres",
     "pyxis-harness-checkpoint-sqlite",
@@ -62,6 +63,7 @@ pyxis-harness = { workspace = true }
 pyxis-harness-agent = { workspace = true }
 pyxis-harness-agent-loop-deepagents = { workspace = true }
 pyxis-harness-api = { workspace = true }
+pyxis-harness-bun = { workspace = true }
 pyxis-harness-checkpoint-memory = { workspace = true }
 pyxis-harness-checkpoint-postgres = { workspace = true }
 pyxis-harness-checkpoint-sqlite = { workspace = true }
@@ -163,6 +165,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
+"packages/bun/pyxis_harness_bun/__main__.py" = ["T201"]
 "packages/core/pyxis_harness/cli.py" = ["T201"]
 "packages/core/pyxis_harness/preflight.py" = ["T201"]
 "packages/launcher/pyxis_harness_launcher/cli.py" = ["T201"]

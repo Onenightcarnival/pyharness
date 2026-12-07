@@ -28,6 +28,7 @@ dependencies = [
     "pyxis-harness-agent-loop-deepagents==0.1.1.dev12",
     "pyxis-harness-compaction==0.1.1.dev12",
     "pyxis-harness-checkpoint-sqlite==0.1.1.dev12",
+    "pyxis-harness-bun==1.4.4",
     "pyxis-harness-checkpoint-memory==0.1.1.dev12",
     "pyxis-harness-checkpoint-postgres==0.1.1.dev12",
     "pyxis-harness-workspace==0.1.1.dev12",

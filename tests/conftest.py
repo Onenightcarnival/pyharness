@@ -1,11 +1,18 @@
 from __future__ import annotations
 
+import base64
+import hashlib
+import io
 import os
+import platform
 import sys
-from collections.abc import Iterator
+import tarfile
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
+
+from pyxis_harness_bun import runtime as bun_runtime
 
 try:
     from pip._internal.locations import USER_CACHE_DIR as PIP_CACHE
@@ -16,6 +23,57 @@ TESTS = Path(__file__).parent
 ROOT = TESTS.parent
 UV_CACHE = os.environ.get("UV_CACHE_DIR") or str(Path.home() / ".cache" / "uv")
 sys.path.insert(0, str(TESTS))
+
+
+def bun_archive(script: str) -> bytes:
+    """An npm package of bun whose executable is ``script``."""
+    out = io.BytesIO()
+    with tarfile.open(fileobj=out, mode="w:gz") as tar:
+        for name, body in (("package/package.json", b"{}"), ("package/bin/bun", script.encode())):
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    return out.getvalue()
+
+
+def integrity(data: bytes) -> str:
+    return "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode()
+
+
+@pytest.fixture(scope="session")
+def bun_stand_in(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    exe = tmp_path_factory.mktemp("bun") / "bun"
+    exe.write_text(f"#!/bin/sh\necho {bun_runtime.VERSION}\n")
+    exe.chmod(0o755)
+    return exe
+
+
+@pytest.fixture(autouse=True)
+def bun(bun_stand_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Every test has a bun: a stand-in named by the environment, so that none is downloaded."""
+    monkeypatch.setenv(bun_runtime.OVERRIDE, str(bun_stand_in))
+    return bun_stand_in
+
+
+@pytest.fixture
+def bun_registry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Path]:
+    """
+    No bun, and a registry in a directory: ``publish(script, pinned=None)`` puts a bun there whose executable is
+    ``script`` and pins its checksum (or ``pinned``); returns the archive's path.
+    """
+    monkeypatch.delenv(bun_runtime.OVERRIDE, raising=False)
+    monkeypatch.setenv(bun_runtime.REGISTRY_VARIABLE, (tmp_path / "registry").as_uri())
+
+    def publish(script: str, pinned: str | None = None) -> Path:
+        data = bun_archive(script)
+        build = bun_runtime.Target(sys.platform, (platform.machine().lower(),), "", "test", pinned or integrity(data))
+        monkeypatch.setattr(bun_runtime, "target", lambda: build)
+        path = tmp_path / "registry" / "@oven" / "bun-test" / "-" / f"bun-test-{bun_runtime.VERSION}.tgz"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return path
+
+    return publish
 
 
 @pytest.fixture
