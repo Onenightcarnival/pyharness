@@ -2053,6 +2053,7 @@ source = { editable = "packages/core" }
 dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
+    { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-launcher" },
     { name = "pyyaml" },
     { name = "ruff" },
@@ -2063,6 +2064,7 @@ dependencies = [
 requires-dist = [
     { name = "packaging", specifier = "==26.3" },
     { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyyaml", specifier = "==6.0.3" },
     { name = "ruff", specifier = "==0.17.3" },

@@ -150,7 +150,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 事件、动作 | 「页面模块」一节的两张表 |
 | 公开模块 | `page/api/`：只含对 `page/base/` 的再导出；页面的导入映射把 `pyxis-harness/` 指向它 |
 | `state` 的字段 | `sessions`、`workspaces`、`current`、`session`、`view`、`panel`、`phase`、`health`、`streaming`、`directory`、`agent`、`entries` |
-| 类型声明 | `types/page.d.ts`（`TYPES`）：上面各项的类型，随包发布；类型检查器据此检查插件的页面脚本 |
+| 类型声明 | `types/page.d.ts`（`TYPES`）：上面各项的类型，随包发布；经入口点 `pyxis_harness.types` 的 `page` 交给插件安装时的类型检查 |
 
 | 公开模块 | 名字 |
 |---|---|

@@ -48,7 +48,8 @@ action                                              effect
 list                                                entries with state; installed bundles
 market [target=<words>]                             plugins of the market sources: version, installed, update
 template target=<name> [variant=basic|tool-and-route|ui-panel|ui-region] starter bundle files; variant default basic
-check target=<dir> [fix=true]                       format, lint and type findings of a plugin's sources (ruff, ty);
+check target=<dir> [fix=true]                       format, lint and type findings of a plugin's sources: Python
+                                                    (ruff, ty) and its scripts (Biome, TypeScript);
                                                     fix: format them and apply the safe lint fixes first
 install_bundle target=<dir | package>               install a bundle from a directory (/plugins/<name>; its sources
                                                     pass `check` first), a market source that lists the package,

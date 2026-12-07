@@ -26,6 +26,7 @@ PyxisHarness 的 bun：固定一个版本，首次使用时从 npm 源下载、�
 |---|---|
 | `<harness home>/bun/<版本>/bin/bun` | 安装的 bun；Windows 上是 `bun.exe` |
 | `<harness home>/bun/install/` | bun 自己的状态：包缓存（`cache/`）、全局安装 |
+| `<harness home>/bun/tools/` | 内核按锁文件安装的 JavaScript 工具：见 `pyxis-harness-core` 的「JavaScript 工具」 |
 
 harness home：`$PYH_HOME`，默认 `~/.pyharness`。同一个 home 下的全部 profile 共用。
 

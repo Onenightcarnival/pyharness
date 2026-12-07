@@ -90,7 +90,7 @@ def test_templates_render_in_an_installed_package(tmp_path, monkeypatch):
         assert files and not [name for name in files if "__pycache__" in name]
 
 
-async def test_starter_files_pass_the_checks_and_findings_are_reported(home):
+async def test_starter_files_pass_the_checks_and_findings_are_reported(home, javascript):
     profile = Profile.init("creator", template="creator", home=str(home))
     sources = profile.documents / "plugins"
     for variant in template_variants():

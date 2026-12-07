@@ -5,6 +5,7 @@ import hashlib
 import io
 import os
 import platform
+import shutil
 import sys
 import tarfile
 from collections.abc import Callable, Iterator
@@ -53,6 +54,20 @@ def bun(bun_stand_in: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Every test has a bun: a stand-in named by the environment, so that none is downloaded."""
     monkeypatch.setenv(bun_runtime.OVERRIDE, str(bun_stand_in))
     return bun_stand_in
+
+
+@pytest.fixture
+def javascript(monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    The JavaScript tools of this checkout (``bun install``) on the bun of ``PATH``, for a test that checks
+    scripts; the test is skipped without them. Returns the directory holding ``node_modules``.
+    """
+    real = shutil.which("bun")
+    if real is None or not (ROOT / "node_modules" / "@biomejs" / "biome").is_dir():
+        pytest.skip("checking scripts takes bun on PATH and `bun install` in the checkout")
+    monkeypatch.setenv(bun_runtime.OVERRIDE, real)
+    monkeypatch.setenv("PYH_JS_TOOLS", str(ROOT))
+    return ROOT
 
 
 @pytest.fixture

@@ -239,7 +239,7 @@ def apply(ctx: Any, config: Config) -> None:
             path = await resolve_path(target, session_id)
             if not Path(str(path)).is_dir():
                 return json.dumps({"error": f"check: {target} is not a directory"})
-            result = await check(Path(str(path)), fix=bool(fix))
+            result = await check(Path(str(path)), fix=bool(fix), home=profile.home)
             result["then"] = PROMPTS["plugin_manager"]["checked" if result["ok"] else "findings"]
         elif action == "install_bundle":
             if not target:

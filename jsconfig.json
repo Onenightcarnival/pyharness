@@ -1,19 +1,5 @@
 {
-  "compilerOptions": {
-    "allowJs": true,
-    "checkJs": true,
-    "noEmit": true,
-    "strict": false,
-    "target": "es2023",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "lib": [
-      "es2023",
-      "dom",
-      "dom.iterable"
-    ],
-    "skipLibCheck": true
-  },
+  "extends": "./packages/core/pyxis_harness/tsconfig.defaults.json",
   "include": [
     "packages/web-ui/pyxis_harness_web_ui/types/*.d.ts",
     "packages/**/*.js",

@@ -27,8 +27,11 @@
 | `credentials.py` | 按名称引用的凭据库 |
 | `resources.py` | 模块旁的 TOML 数据与提示词文件 |
 | `manage.py` | 事务式 profile 变更 |
-| `checks.py` | 插件源码的格式、lint、类型检查（ruff、ty） |
+| `checks.py` | 插件源码的格式、lint、类型检查：Python（ruff、ty）与 JavaScript（Biome、TypeScript） |
 | `ty.toml` | 不带 ty 配置的插件所用的配置：Python 3.12，其余为默认值 |
+| `javascript.py` | 插件脚本的检查：哪些文件是脚本、工具的安装、各项检查的命令 |
+| `tools/` | `package.json` 与 `bun.lock`：JavaScript 工具及其确切版本 |
+| `biome.defaults.json`、`tsconfig.defaults.json` | 不带 Biome、TypeScript 配置的插件所用的配置 |
 | `preflight.py` | 预检：独立进程中试启动 |
 | `worker.py` | 一代 harness 的进程 |
 | `cli.py` | harness 的命令行 |
@@ -325,29 +328,54 @@ CLI 与 `plugin_manager` 工具共用。每次变更是一个事务：
 
 ## 源码检查（`checks.py`）
 
-`check(directory, fix=False)`：在插件目录里依次运行三项检查；`ruff` 与 `ty` 是本包的依赖，随 harness 装进 profile 的环境。
+`check(directory, fix=False, home=None)`：在插件目录里依次运行三项检查；每项先查 Python，插件带脚本时再查 JavaScript，两者的发现合在该项之下。
 
-| 检查 | 命令 | 配置 |
-|---|---|---|
-| `format` | `ruff format --check` | 插件 `pyproject.toml` 的 `[tool.ruff]`，或目录里的 `ruff.toml` |
-| `lint` | `ruff check` | `[tool.ruff.lint]`，同上 |
-| `types` | `ty check --python <harness 环境>` | `[tool.ty]`，或目录里的 `ty.toml` |
+| 检查 | Python | 配置 | JavaScript | 配置 |
+|---|---|---|---|---|
+| `format` | `ruff format --check` | 插件 `pyproject.toml` 的 `[tool.ruff]`，或目录里的 `ruff.toml` | `biome format` | 目录里的 `biome.json` / `biome.jsonc` |
+| `lint` | `ruff check` | `[tool.ruff.lint]`，同上 | `biome check --formatter-enabled=false`：lint 与导入顺序 | 同上 |
+| `types` | `ty check --python <harness 环境>` | `[tool.ty]`，或目录里的 `ty.toml` | `tsc`，带页面接口的类型声明 | 目录里的 `tsconfig.json` / `jsconfig.json` |
+
+| 工具 | 来源 |
+|---|---|
+| `ruff`、`ty` | 本包的依赖，随 harness 装进 profile 的环境 |
+| bun | `pyxis-harness-bun`：harness home 下固定的版本 |
+| Biome、TypeScript | 见「JavaScript 工具」；只在插件带脚本时取用 |
 
 | 范围 | 契约 |
 |---|---|
 | 被检查的源码 | 插件目录之内；目录位于另一个项目里时也一样 |
 | 插件自带某工具的配置 | 用它 |
-| 插件不带 | ruff 的默认值（`--isolated`）；ty 用本包的 `ty.toml`（`--config-file`）；上级目录的配置不参与 |
+| 插件不带 | ruff 的默认值（`--isolated`）；ty 用本包的 `ty.toml`（`--config-file`）；Biome 用 `biome.defaults.json`（`--config-path`）；TypeScript 用 `tsconfig.defaults.json`；上级目录的配置不参与 |
 | 输出 | 纯文本：进程环境里的 `FORCE_COLOR`、`CLICOLOR_FORCE` 不传给工具 |
 
 | 项 | 契约 |
 |---|---|
 | 结果 | `{"ok", "format": {"ok", "findings"?}, "lint": …, "types": …}` |
-| `fix=True` | 先 `ruff check --fix` 与 `ruff format`，再检查 |
-| `findings` | 该项的输出，至多 `FINDINGS_CHARS` 个字符 |
+| `fix=True` | 先 `ruff check --fix`、`ruff format`，带脚本时再 `biome check --write`，然后检查 |
+| `findings` | 该项未通过的工具的输出（Biome 的运行摘要不计），至多 `FINDINGS_CHARS` 个字符 |
 | 时限 | 每项 `TIMEOUT` 秒；超时记为未通过 |
 | `failures(report)` | 未通过的各项：`{"stage", "error"}` |
 | 从目录安装 | `install_bundle` 先检查；有未通过的项即拒绝，不进入事务。CLI（另把发现按原样打印到 stderr）、`POST /api/plugins/install`、`plugin_manager` 工具都经过它 |
+
+### JavaScript 工具（`javascript.py`）
+
+| 项 | 契约 |
+|---|---|
+| 脚本 | 插件目录里的 `*.js`、`*.mjs`、`*.cjs`；`node_modules`、`vendor`、`dist`、`build` 目录与以点开头的文件、目录不计（`scripts`） |
+| 没有脚本 | 不取用 bun 与工具，只查 Python |
+| 工具与版本 | `tools/package.json` 与 `tools/bun.lock`：Biome、TypeScript；与仓库根 `package.json` 的开发依赖一致 |
+| 位置 | `<harness home>/bun/tools/<键>/`，键由这两个文件的内容算出；同一个 home 下的全部 profile 共用 |
+| 安装 | 第一次检查带脚本的插件时：`bun install --frozen-lockfile --ignore-scripts`，在同目录下的临时目录里完成后改名；至多 `INSTALL_TIMEOUT` 秒 |
+| `PYH_JS_TOOLS` | 一个 `node_modules` 里已有这些工具的目录；存在时直接用它，不安装 |
+| 运行 | `<bun> <工具目录>/node_modules/…/bin/<工具>`；机器上不需要 Node |
+| 取不到工具 | bun 未安装、安装失败或超时：带脚本的插件三项检查都记为未通过，`findings` 写明原因 |
+
+| 类型检查的输入 | 来源 |
+|---|---|
+| 类型声明 | 已安装的分发包经入口点组 `pyxis_harness.types` 给出的目录里的 `*.d.ts`（`declarations`）；`pyxis-harness-web-ui` 给出页面接口的声明 |
+| 项目文件 | 每次检查在临时目录里生成（`project`）：`extends` 默认配置，`files` 为类型声明与插件的脚本 |
+| 插件自带 `tsconfig.json` / `jsconfig.json` | 生成的项目文件 `extends` 它：选项与文件范围取它的，类型声明照样加入 |
 | 不检查的安装 | 源码包、wheel；按包名安装（市场、PyPI） |
 
 `upgrade(profile, version=None)`：把 profile 移到 harness 的另一个版本。在独立进程里运行启动器的 `pyh upgrade`（声明、锁定、构建新环境、预检、通知 supervisor）。

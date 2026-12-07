@@ -23,6 +23,9 @@ dependencies = [
 [project.entry-points."pyxis_harness.plugins"]
 pyxis-harness-web-ui = "pyxis_harness_web_ui:WebUIService"
 
+[project.entry-points."pyxis_harness.types"]
+page = "pyxis_harness_web_ui:TYPES"
+
 [project.urls]
 Homepage = "https://github.com/Onenightcarnival/pyharness"
 Repository = "https://github.com/Onenightcarnival/pyharness"

@@ -14,7 +14,7 @@ agent 编写插件、安装进自己的 profile，在下一代中使用。
 ```
 agent ──harness_inspect──────────────▶ 服务方法、事件模式、配置 schema、工具、路由
       ──plugin_manager template───────▶ bundle 模板 → /plugins/<name>/（profile 的插件源码目录）
-      ──plugin_manager check──────────▶ ruff（格式、lint）与 ty（类型）的发现；修到通过
+      ──plugin_manager check──────────▶ 格式、lint、类型的发现（Python：ruff、ty；脚本：Biome、TypeScript）；修到通过
       ──plugin_manager install_bundle─▶ [人工批准] → 检查未通过：拒绝（stage: checks）
                                          → 构建 wheel、锁定、构建 profile 环境
                                          → 预检（独立进程）
@@ -84,7 +84,7 @@ supervisor ──▶ 第 N+1 代 ──▶ 续跑消息 ──▶ agent 验证�
 |---|---|---|---|
 | `list` | — | 否 | 条目与状态；已安装 bundle |
 | `template` | `target=<name>`、`variant=basic\|tool-and-route\|ui-panel\|ui-region` | 否 | bundle 模板文件；来自 skill 的 `templates/`；`ui-panel` 含浏览器模块 `client.js`，注册主区面板与侧边栏行 |
-| `check` | `target=<dir>`、`fix=<bool>` | 否 | 插件源码的格式、lint、类型检查（ruff、ty，内核的依赖）；`fix=true` 先格式化并应用安全的 lint 修复 |
+| `check` | `target=<dir>`、`fix=<bool>` | 否 | 插件源码的格式、lint、类型检查：Python 用 ruff、ty（内核的依赖），脚本用 Biome、TypeScript（跑在固定版本的 bun 上，首次使用时按内核带的锁文件安装）；`fix=true` 先格式化并应用安全的 lint 修复 |
 | `install_bundle` | `target=<dir 或 包需求>` | 是 | 从目录安装 bundle（`/plugins/<name>`，或会话工作区内的目录；内核先运行 `check` 的三项检查，未通过即拒绝），或从 PyPI 按包名安装（如 `pyh-example==0.1.0`） |
 | `uninstall_bundle` | `target=<bundle>` | 是 | 移除已安装的 bundle |
 | `set_bundle_enabled` | `target=<bundle> enabled=<bool>` | 是 | 启用 / 停用 bundle |

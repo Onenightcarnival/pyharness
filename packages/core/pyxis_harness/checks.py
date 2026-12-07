@@ -3,10 +3,12 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 from typing import Any
 
+from . import javascript
 from .resources import package_toml
 
 LIMITS: dict[str, Any] = package_toml(__file__)["checks"]["LIMITS"]
@@ -65,37 +67,62 @@ async def _run(command: tuple[str, ...], directory: Path) -> tuple[bool, str]:
     return process.returncode == 0, output.decode("utf-8", "replace").strip()
 
 
-async def check(directory: Path, *, fix: bool = False) -> dict[str, Any]:
+async def check(directory: Path, *, fix: bool = False, home: str | os.PathLike[str] | None = None) -> dict[str, Any]:
     """
-    Format, lint and type findings on a plugin's sources.
+    Format, lint and type findings on a plugin's sources: Python, and JavaScript when the plugin has scripts.
 
     | key                       | value                                                              |
     |---------------------------|--------------------------------------------------------------------|
     | `ok`                      | every check passed                                                 |
     | `format`, `lint`, `types` | `{"ok"}`; with `findings` (up to ``FINDINGS_CHARS``) when it failed |
 
+    | check    | Python            | JavaScript (:mod:`pyxis_harness.javascript`)       |
+    |----------|-------------------|----------------------------------------------------|
+    | `format` | ``ruff format``   | ``biome format``                                   |
+    | `lint`   | ``ruff check``    | ``biome check`` without the formatter              |
+    | `types`  | ``ty check``      | ``tsc`` with the declarations of the page's interface |
+
     ``fix``: the sources are formatted and the lint findings with a safe fix are fixed first.
 
     | settings of a tool                                              | used                    |
     |-----------------------------------------------------------------|-------------------------|
     | in the directory: its table in ``pyproject.toml``, or its file  | those                   |
-    | none in the directory                                           | the tool's defaults     |
+    | none in the directory                                           | the harness's defaults  |
 
-    The sources checked are those of the directory, whatever project it lies in.
+    The sources checked are those of the directory, whatever project it lies in. The JavaScript tools run on
+    the bun of the harness home ``home``; a plugin with scripts fails every check while they cannot be had.
     """
     own = _own(directory)
-    if fix:
-        for command in FIXES:
-            await _run(_command(command, own), directory)
-    report: dict[str, Any] = {}
-    for name, command in CHECKS.items():
-        passed, output = await _run(_command(command, own), directory)
-        report[name] = {"ok": passed}
-        if not passed:
-            more = len(output) - LIMITS["FINDINGS_CHARS"]
-            report[name]["findings"] = output[: LIMITS["FINDINGS_CHARS"]] + (
-                f"\n… ({more} more characters)" if more > 0 else ""
-            )
+    found = javascript.scripts(directory)
+    with tempfile.TemporaryDirectory(prefix="pyh-check-") as scratch:
+        scripted: dict[str, tuple[str, ...]] = {}
+        repairs: tuple[tuple[str, ...], ...] = ()
+        missing: str | None = None
+        if found:
+            try:
+                chain = await javascript.tools(home)
+                scripted = javascript.checks(chain, directory, found, Path(scratch))
+                repairs = javascript.fixes(chain, directory)
+            except javascript.ToolsError as exc:
+                missing = f"the JavaScript tools are not available: {exc}"
+        if fix:
+            for command in (*(_command(command, own) for command in FIXES), *repairs):
+                await _run(command, directory)
+        report: dict[str, Any] = {}
+        for name, command in CHECKS.items():
+            results = [await _run(_command(command, own), directory)]
+            if name in scripted:
+                passed, said = await _run(scripted[name], directory)
+                results.append((passed, javascript.findings(said)))
+            if missing is not None:
+                results.append((False, missing))
+            output = "\n".join(said for passed, said in results if not passed)
+            report[name] = {"ok": all(passed for passed, _ in results)}
+            if not report[name]["ok"]:
+                more = len(output) - LIMITS["FINDINGS_CHARS"]
+                report[name]["findings"] = output[: LIMITS["FINDINGS_CHARS"]] + (
+                    f"\n… ({more} more characters)" if more > 0 else ""
+                )
     return {"ok": all(part["ok"] for part in report.values()), **report}
 
 

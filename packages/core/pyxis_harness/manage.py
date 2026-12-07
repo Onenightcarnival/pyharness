@@ -128,7 +128,9 @@ async def install_bundle(
         return {**REJECTED_INSTALL, "error": f"{source} does not exist"}
     if source.is_dir() and not (source / "pyproject.toml").exists() and not (source / "setup.py").exists():
         return {**REJECTED_INSTALL, "error": f"{source} has no pyproject.toml"}
-    if source.is_dir() and (found := failures(await check(source))):  # sources with findings are not installed
+    if source.is_dir() and (
+        found := failures(await check(source, home=profile.home))
+    ):  # sources with findings are not installed
         return {"application": "rejected", "stage": "checks", "errors": found}
     async with _locked(profile):
         problems = await asyncio.to_thread(environment.migrate, profile)

@@ -30,3 +30,8 @@ bundles = []
 [checks.LIMITS]
 TIMEOUT = 120.0        # seconds one check may take
 FINDINGS_CHARS = 6000  # characters of one check's findings in a report
+
+# javascript.LIMITS
+[javascript.LIMITS]
+INSTALL_TIMEOUT = 600.0  # seconds `bun install` of the tools may take: the first one downloads them
+OUTPUT_CHARS = 2000      # characters of a failed install's output in the error

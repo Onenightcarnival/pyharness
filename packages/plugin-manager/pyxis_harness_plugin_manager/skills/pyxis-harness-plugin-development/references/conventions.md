@@ -104,19 +104,25 @@ Placeholders in prompt text are `string.Template` fields (`${limit}`; `$$` is a 
 
 ## Checks
 
-`plugin_manager action=check target=/plugins/<name>` runs three checks in the plugin's directory. `ruff` and `ty` come with the harness.
+`plugin_manager action=check target=/plugins/<name>` runs three checks in the plugin's directory: each on the Python sources and, when the plugin has scripts (`*.js`, `*.mjs`, `*.cjs`), on those too. The tools come with the harness.
 
-| check | command | settings in the plugin's `pyproject.toml` |
-|---|---|---|
-| `format` | `ruff format --check` | `[tool.ruff]` |
-| `lint` | `ruff check` | `[tool.ruff.lint]` |
-| `types` | `ty check`, imports resolved in the harness environment | `[tool.ty]` |
+| check | Python | settings in the plugin's `pyproject.toml` | scripts | settings file in the plugin's directory |
+|---|---|---|---|---|
+| `format` | `ruff format --check` | `[tool.ruff]` | `biome format` | `biome.json` |
+| `lint` | `ruff check` | `[tool.ruff.lint]` | `biome check`: lint rules, import order | `biome.json` |
+| `types` | `ty check`, imports resolved in the harness environment | `[tool.ty]` | `tsc`, with the declarations of the page's interface (`pyxis-harness`, `pyxis-harness/<module>.js`) | `tsconfig.json` or `jsconfig.json` |
+
+| scripts | rule |
+|---|---|
+| checked | every script in the directory except under `node_modules`, `vendor`, `dist`, `build` and names starting with a dot: code of other origin goes into `vendor/` |
+| settings without a file | two spaces, lines of 120, double quotes; Biome's recommended rules, undeclared names and unused imports as errors; `checkJs` without `strict` |
+| the first check of a plugin with scripts | installs Biome and TypeScript (a download, about a minute); while they cannot be had every check fails and says why |
 
 | subject | rule |
 |---|---|
 | an install of a directory | runs the three checks first; rejected (`stage: checks`) while one of them fails |
-| `fix=true` | formats the sources and applies the lint fixes ruff marks safe, then reports what remains |
-| a suppression | on the line it covers, with its rule: `# noqa: <rule>`, `# ty: ignore[<rule>]` |
+| `fix=true` | formats the sources and applies the lint fixes ruff and Biome mark safe, then reports what remains |
+| a suppression | on the line it covers, with its rule: `# noqa: <rule>`, `# ty: ignore[<rule>]`; in a script on the line before: `// biome-ignore lint/<group>/<rule>: <reason>`, `// @ts-expect-error <reason>` |
 | the settings | those in the plugin's directory (the templates bring ruff's); a tool without settings there runs with its defaults, never with those of a project the directory lies in |
 
 ## Text
