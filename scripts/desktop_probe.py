@@ -23,7 +23,8 @@ def main(executable: Path) -> None:
 
     | the probe's report                      | result            |
     |-----------------------------------------|-------------------|
-    | `ok`, and `/api/health` answered `ok`   | a summary; exit 0 |
+    | `ok`, `/api/health` answered `ok`, and  | a summary; exit 0 |
+    | bun is the one the app ships            |                   |
     | anything else, no report, a timeout     | why, and the end of the harness's log; exit 1 |
     """
     with tempfile.TemporaryDirectory(prefix="pyh-desktop-probe-", ignore_cleanup_errors=True) as directory:
@@ -37,13 +38,16 @@ def main(executable: Path) -> None:
         report_file, log_file = out / "probe.json", out / "user-data" / "logs" / "backend.log"
         report = json.loads(report_file.read_text(encoding="utf-8")) if report_file.exists() else {}
         page = report.get("page") or {}
-        if report.get("ok") and (page.get("health") or {}).get("ok"):
+        bun = page.get("bun") or {}
+        shipped = bun.get("ready") and Path(bun.get("path") or "").parents[2].name == "runtime"
+        if report.get("ok") and (page.get("health") or {}).get("ok") and shipped:
             harness = (page.get("harness") or {}).get("current")
             print(
-                f"started: harness {harness}, {page.get('modules')} client modules, Electron {report.get('electron')}"
+                f"started: harness {harness}, {page.get('modules')} client modules, bun {bun.get('version')}, "
+                f"Electron {report.get('electron')}"
             )
             return
-        print(f"the app did not start: {report.get('error') or 'no report'}")
+        print(f"the app did not start: {report.get('error') or ('no report' if not report else f'bun: {bun}')}")
         if log_file.exists():
             print(log_file.read_text(encoding="utf-8", errors="replace")[-LOG_TAIL_CHARS:])
         raise SystemExit(1)

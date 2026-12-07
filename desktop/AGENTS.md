@@ -55,8 +55,9 @@
 | 部分 | 内容 | 大小（macOS arm64） |
 |---|---|---|
 | `python/` | Python 3.12（uv 的可搬迁构建），其中装有 `pyxis-harness-launcher` 与 `uv` | 123 MB |
-| `wheels/` | harness 的全部发行包与锁定的第三方包：`scripts/desktop_wheelhouse.py` | 90 MB，146 个 |
-| `STAMP` | 这份运行时的标识：启动器版本、Python 版本、全部 wheel 内容的哈希 | |
+| `wheels/` | harness 的全部发行包与锁定的第三方包：`scripts/desktop_wheelhouse.py` | 91 MB，147 个 |
+| `bun/bin/` | 固定版本的 bun（`pyxis-harness-bun`）：构建时下载并校验 | 85 MB |
+| `STAMP` | 这份运行时的标识：启动器版本、Python 版本、bun 版本、全部 wheel 内容的哈希 | |
 
 | 安装 | 契约 |
 |---|---|
@@ -67,6 +68,7 @@
 
 | 给启动器的环境变量 | 作用 |
 |---|---|
+| `PYH_BUN=<运行时>/bun/bin/bun` | harness 用运行时带的 bun，不下载 |
 | `UV_FIND_LINKS=<运行时>/wheels` | uv 先离线解析与安装，wheel 目录里有的不问索引；没有的（之后装的插件）才联网 |
 | `UV_PYTHON_DOWNLOADS=never` | uv 不下载 Python |
 
@@ -118,7 +120,7 @@ bun run --bun dist                                            # desktop/
 | macOS arm64 | `PyxisHarness-<版本>-mac-arm64.dmg` | `dist/mac-arm64/PyxisHarness.app` |
 | Windows x64 | `PyxisHarness-Setup-<版本>-win-x64.exe`：NSIS，可选安装目录，建桌面快捷方式；安装页显示步骤列表，每个阶段一行说明（`resources/installer.nsh`） | `dist/win-unpacked/PyxisHarness.exe` |
 
-`scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动且界面加载则通过，否则打印原因与日志末尾并以 1 退出。
+`scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动、界面加载、bun 是应用所带的那份则通过，否则打印原因与日志末尾并以 1 退出。
 
 打标签发布时由 `.github/workflows/release.yml` 的 `desktop` 任务在两个平台上各执行这三步，用 `desktop_probe.py` 启动打好的应用，再把安装包附到该标签的 GitHub Release。
 
@@ -182,6 +184,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 |---|---|
 | `probe.json` | 页面标题、`/api/health`、客户端模块数、PDF 查看器是否可用、两个预览 frame 是否加载、导出一份 PDF 的状态与耗时 |
 | `probe.json` 的 `harness`、`update` | `/api/market/harness` 的应答；`update.js` 查到的新版本（`{version, page}` 或 `null`） |
+| `probe.json` 的 `bun` | `/api/config-center/environment` 的应答：bun 的状态、版本、路径 |
 | `probe.json` 的 `window` | 页面上的宿主窗口标记；标志行、标志、名称、折叠按钮的位置，名称是否放得下，拖动区域；侧边栏收起后标志行、标志与中间栏的位置 |
 | `probe.json` 的 `pick` | `POST /api/workspaces/pick` 的应答：经应用的端点选到的目录 |
 | `ui.png` | 加载后的窗口；屏幕未点亮（锁屏、无显示器）时没有，原因记在 `probe.json` 的 `pictures`，不影响检查结果 |

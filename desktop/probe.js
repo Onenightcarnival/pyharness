@@ -7,7 +7,7 @@ const FRAME_TIMEOUT_MS = 20_000;
 const SETTLE_MS = 2500;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** In the page: the harness answers, and the two previews of the Web UI load as it embeds them. */
+/** In the page: the harness answers, the two previews of the Web UI load as it embeds them, the state of bun. */
 const IN_PAGE = `(async () => { try {
   const out = { title: document.title, pdfViewerEnabled: navigator.pdfViewerEnabled, userAgent: navigator.userAgent };
   out.health = await (await fetch('/api/health')).json();
@@ -38,6 +38,7 @@ const IN_PAGE = `(async () => { try {
     out.export = { status: res.status, type: res.headers.get('content-type'), bytes: body.byteLength, ms: Math.round(performance.now() - started) };
   }
   out.harness = await (await fetch('/api/market/harness')).json();
+  out.bun = await (await fetch('/api/config-center/environment')).json();
   const rect = (selector) => { const r = document.querySelector(selector).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; };
   const name = document.querySelector('.brandName');
   out.window = {

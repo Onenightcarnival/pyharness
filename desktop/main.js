@@ -70,7 +70,8 @@ async function installRuntime() {
 
 /**
  * How the launcher is started: `PYH_DESKTOP_PYH`, else the installed runtime, else `pyh` on PATH.
- * With the runtime, uv takes packages from the wheels beside it before it asks an index.
+ * With the runtime, uv takes packages from the wheels beside it before it asks an index, and bun is the one
+ * the runtime ships.
  */
 function launcher(runtime) {
   if (process.env.PYH_DESKTOP_PYH) return { command: process.env.PYH_DESKTOP_PYH, args: [], env: {} };
@@ -79,7 +80,11 @@ function launcher(runtime) {
   return {
     command: python,
     args: ["-m", "pyxis_harness_launcher.cli"],
-    env: { UV_FIND_LINKS: path.join(runtime, "wheels"), UV_PYTHON_DOWNLOADS: "never" },
+    env: {
+      UV_FIND_LINKS: path.join(runtime, "wheels"),
+      UV_PYTHON_DOWNLOADS: "never",
+      PYH_BUN: path.join(runtime, "bun", "bin", process.platform === "win32" ? "bun.exe" : "bun"),
+    },
   };
 }
 
