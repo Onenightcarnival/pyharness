@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-ask-user"
-version = "0.1.1.dev12"
+version = "0.1.1.dev13"
 description = "PyxisHarness plugin: ask_user_question tool — the agent pauses for the user's answer"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,8 +16,8 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev12",
-    "pyxis-harness-tools==0.1.1.dev12",
+    "pyxis-harness-core==0.1.1.dev13",
+    "pyxis-harness-tools==0.1.1.dev13",
     "langchain-core==1.7.1",
     "langgraph==1.2.18",
 ]

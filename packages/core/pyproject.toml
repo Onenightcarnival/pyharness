@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-core"
-version = "0.1.1.dev12"
+version = "0.1.1.dev13"
 description = "PyxisHarness kernel: service container, typed events, layered composition, generation lifecycle"
 license = "MIT"
 requires-python = ">=3.12"
@@ -17,7 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "pyxis-harness-bun==1.4.4",
-    "pyxis-harness-launcher==0.1.1.dev12",
+    "pyxis-harness-launcher==0.1.1.dev13",
     "pydantic==2.14.1",
     "pyyaml==6.0.3",
     "packaging==26.3",
