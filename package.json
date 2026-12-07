@@ -1,0 +1,14 @@
+{
+  "name": "pyxis-harness",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "biome check",
+    "fix": "biome check --write",
+    "types": "tsc --project jsconfig.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "typescript": "7.0.2"
+  }
+}

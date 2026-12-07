@@ -1,7 +1,7 @@
-'use strict';
+"use strict";
 
-const fs = require('node:fs');
-const path = require('node:path');
+const fs = require("node:fs");
+const path = require("node:path");
 
 const FRAME_TIMEOUT_MS = 20_000;
 const SETTLE_MS = 2500;
@@ -76,22 +76,24 @@ async function run(win, origin, dir) {
   const report = { ok: false, origin, electron: process.versions.electron, chrome: process.versions.chrome };
   try {
     await sleep(SETTLE_MS); // client modules load after the page
-    report.pictures = { ui: await picture(win, path.join(dir, 'ui.png')) };
+    report.pictures = { ui: await picture(win, path.join(dir, "ui.png")) };
     report.page = await win.webContents.executeJavaScript(IN_PAGE);
     if (report.page.failed) throw new Error(`the checks in the page failed: ${report.page.failed}`);
     await sleep(SETTLE_MS); // the PDF viewer paints after its frame loads
-    report.pictures.previews = await picture(win, path.join(dir, 'previews.png'));
-    report.update = await require('./update').latest().catch((error) => ({ error: String(error.message || error) }));
+    report.pictures.previews = await picture(win, path.join(dir, "previews.png"));
+    report.update = await require("./update")
+      .latest()
+      .catch((error) => ({ error: String(error.message || error) }));
     report.ok = true;
   } catch (error) {
     report.error = String(error && error.stack ? error.stack : error);
   }
-  fs.writeFileSync(path.join(dir, 'probe.json'), JSON.stringify(report, null, 2));
+  fs.writeFileSync(path.join(dir, "probe.json"), JSON.stringify(report, null, 2));
 }
 
 /** The harness did not start: write why. */
 async function fail(dir, error, log) {
-  fs.writeFileSync(path.join(dir, 'probe.json'), JSON.stringify({ ok: false, error: error.message, log }, null, 2));
+  fs.writeFileSync(path.join(dir, "probe.json"), JSON.stringify({ ok: false, error: error.message, log }, null, 2));
 }
 
 module.exports = { run, fail };

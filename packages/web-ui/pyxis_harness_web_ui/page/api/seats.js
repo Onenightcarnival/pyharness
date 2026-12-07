@@ -1,1 +1,1 @@
-export { seatAt } from '../base/seats.js';
+export { seatAt } from "../base/seats.js";

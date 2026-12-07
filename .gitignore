@@ -30,3 +30,4 @@ htmlcov/
 desktop/build/
 desktop/dist/
 desktop/node_modules/
+node_modules/

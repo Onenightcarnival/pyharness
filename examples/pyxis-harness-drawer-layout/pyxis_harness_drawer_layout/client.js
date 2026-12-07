@@ -24,37 +24,88 @@ window.__PyhModules__.load({
     `;
     return {
       async apply(ctx) {
-        const [{ state }, { on }, { provide }, { seatAt }, { mountEntry, showSlot, slotGet }] = await Promise.all(["state", "events", "actions", "seats", "slots"].map(base));
+        const [{ state }, { on }, { provide }, { seatAt }, { mountEntry, showSlot, slotGet }] = await Promise.all(
+          ["state", "events", "actions", "seats", "slots"].map(base),
+        );
         const { drawerWidth } = await ctx.host.call("options", {});
-        const text = ctx.locale === "zh" ? { name: "抽屉布局", menu: "打开侧栏" } : { name: "Drawer layout", menu: "Open the sidebar" };
+        const text =
+          ctx.locale === "zh"
+            ? { name: "抽屉布局", menu: "打开侧栏" }
+            : { name: "Drawer layout", menu: "Open the sidebar" };
         ctx.seats.register({ seat: "frame", label: text.name }, (el) => {
-          const spots = Object.fromEntries(["lead", "title", "trail", "below"].map((place) => [place, h("span", { class: "seat" })]));
-          const seats = Object.fromEntries(["sidebar", "conversation", "rightbar"].map((name) => [name, h("div", { class: "seat" })]));
+          const spots = Object.fromEntries(
+            ["lead", "title", "trail", "below"].map((place) => [place, h("span", { class: "seat" })]),
+          );
+          const seats = Object.fromEntries(
+            ["sidebar", "conversation", "rightbar"].map((name) => [name, h("div", { class: "seat" })]),
+          );
           const title = h("span", { class: "dlTitle" });
           const panel = h("section", { class: "dlPanel", hidden: true });
-          const menu = h("button", { type: "button", class: "iconButton", id: "drawerMenu", title: text.menu, "aria-label": text.menu, onclick: () => { el.dataset.drawer = ""; } });
+          const menu = h("button", {
+            type: "button",
+            class: "iconButton",
+            id: "drawerMenu",
+            title: text.menu,
+            "aria-label": text.menu,
+            onclick: () => {
+              el.dataset.drawer = "";
+            },
+          });
           menu.innerHTML = icon("panel");
           el.className = "drawerLayout";
           el.replaceChildren(
             h("style", {}, STYLE),
-            h("header", { class: "dlBar" }, h("div", { class: "dlRow" }, menu, spots.lead, title, spots.title, h("span", { class: "dlGrow" }), spots.trail), spots.below),
+            h(
+              "header",
+              { class: "dlBar" },
+              h(
+                "div",
+                { class: "dlRow" },
+                menu,
+                spots.lead,
+                title,
+                spots.title,
+                h("span", { class: "dlGrow" }),
+                spots.trail,
+              ),
+              spots.below,
+            ),
             h("main", { class: "dlMain" }, panel, seats.conversation),
-            h("div", { class: "dlScrim", onclick: () => { delete el.dataset.drawer; } }),
+            h("div", {
+              class: "dlScrim",
+              onclick: () => {
+                delete el.dataset.drawer;
+              },
+            }),
             h("div", { class: "dlDrawer", style: { width: `${drawerWidth}px` } }, seats.sidebar),
             seats.rightbar,
           );
           // The regions ask the layout for these; it answers before it seats them.
           provide({
-            showSidebar: () => { el.dataset.drawer = ""; },
-            hideSidebar: () => { delete el.dataset.drawer; },
-            collapseSidebar: () => { delete el.dataset.drawer; },
-            dockRightbar: ({ shown, width }) => { el.toggleAttribute("data-rightbar", shown); el.style.setProperty("--rb-width", `${width}px`); },
+            showSidebar: () => {
+              el.dataset.drawer = "";
+            },
+            hideSidebar: () => {
+              delete el.dataset.drawer;
+            },
+            collapseSidebar: () => {
+              delete el.dataset.drawer;
+            },
+            dockRightbar: ({ shown, width }) => {
+              el.toggleAttribute("data-rightbar", shown);
+              el.style.setProperty("--rb-width", `${width}px`);
+            },
           });
           let leave = null;
           const show = () => {
-            if (leave) { leave(); leave = null; }
+            if (leave) {
+              leave();
+              leave = null;
+            }
             const entry = state.view === "panel" ? slotGet("main", state.panel) : null;
-            panel.hidden = state.view !== "panel"; panel.className = "dlPanel"; panel.removeAttribute("style");
+            panel.hidden = state.view !== "panel";
+            panel.className = "dlPanel";
+            panel.removeAttribute("style");
             if (entry) leave = mountEntry(entry, panel, { session: state.session });
             title.textContent = state.view === "panel" ? entry?.label || state.panel : state.session?.title || "";
           };

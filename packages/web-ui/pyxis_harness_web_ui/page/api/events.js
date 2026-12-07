@@ -1,1 +1,1 @@
-export { emit, on } from '../base/events.js';
+export { emit, on } from "../base/events.js";

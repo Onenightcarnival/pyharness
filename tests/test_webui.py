@@ -99,7 +99,7 @@ def page_files(page: str) -> list[str]:
     """Paths under ``/page/`` of the files the page links, the modules those import, and the public modules."""
     names = set(re.findall(r'"/page/([^"]+\.(?:js|css))"', page))
     for file in PAGE.rglob("*.js"):
-        for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
+        for target in re.findall(r'from "([^"]+)"', file.read_text("utf-8")):
             names.add((file.parent / target).resolve().relative_to(PAGE).as_posix())
     return sorted(names | {f.relative_to(PAGE).as_posix() for f in (PAGE / "api").glob("*.js")})
 
@@ -133,7 +133,7 @@ def test_the_public_modules_offer_what_version_1_of_the_page_interface_names():
     offered = {}
     for file in (PAGE / "api").glob("*.js"):
         text = file.read_text("utf-8")
-        lines = re.findall(r"^export \{ ([^}]+) \} from '\.\./base/([a-z-]+)\.js';$", text, re.MULTILINE)
+        lines = re.findall(r'^export \{ ([^}]+) \} from "\.\./base/([a-z-]+)\.js";$', text, re.MULTILINE)
         assert len(lines) == text.count("\n"), f"{file.name} holds more than re-exports"
         for names, module in lines:
             source = (PAGE / "base" / f"{module}.js").read_text("utf-8")
@@ -154,11 +154,11 @@ def test_a_region_looks_up_its_own_elements():
     made = {directory.name: set() for directory in PAGE.iterdir() if directory.is_dir()}
     for file in PAGE.rglob("*.js"):
         if file.parent != PAGE:
-            made[file.parent.name] |= set(re.findall(r"""\bid(?:="| = ')([A-Za-z]+)""", file.read_text("utf-8")))
+            made[file.parent.name] |= set(re.findall(r"""\bid(?:=\\?"| = ")([A-Za-z]+)""", file.read_text("utf-8")))
     made["base"] |= set(re.findall(r'\bid="([A-Za-z]+)"', INDEX.read_text("utf-8")))
     for file in PAGE.rglob("*.js"):
         own = made["base"] if file.parent == PAGE else made[file.parent.name]
-        used = set(re.findall(r"\$\('([A-Za-z]+)'\)", file.read_text("utf-8")))
+        used = set(re.findall(r'\$\("([A-Za-z]+)"\)', file.read_text("utf-8")))
         assert used <= own, f"{file.relative_to(PAGE)} looks up {sorted(used - own)}"
 
 
@@ -174,7 +174,7 @@ def test_page_regions_meet_only_in_the_base():
     """
     for file in PAGE.rglob("*.js"):
         region = file.parent.relative_to(PAGE).as_posix()
-        for target in re.findall(r"from '([^']+)'", file.read_text("utf-8")):
+        for target in re.findall(r'from "([^"]+)"', file.read_text("utf-8")):
             home = (file.parent / target).resolve().parent.relative_to(PAGE).as_posix()
             assert region == "." or home in {region, "base"}, f"{file.name} imports {target}"
 
