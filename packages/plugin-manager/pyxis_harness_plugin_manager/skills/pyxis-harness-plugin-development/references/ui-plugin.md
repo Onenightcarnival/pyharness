@@ -120,6 +120,10 @@ Write each import out with its module name, as above: an import whose name is pu
 
 Reuse the page's styles instead of shipping CSS where possible: `page`, `pageHead`, `pageTitle`, `pageIntro`, `group`, `groupHead`, `groupTitle`, `groupMeta`, `cards`, `pcard`, `kvTable`, `btn` (`primary`, `outline`, `sm`), `iconButton`, `tag` (`data-tone` of `info`, `success`, `danger`, `outline`), `tip`. Colors are CSS variables (`--label-primary`, `--label-secondary`, `--label-tertiary`, `--bg-base`, `--bg-layer-1` … `--bg-layer-3`, `--hover`, `--border-l2`, `--info`, `--error`, `--mono`) and follow the theme.
 
+The page's stylesheet is global. A class of your own that the page also defines inherits the page's rules for it:
+`headline`, `hint`, `sub`, `chev`, `name`, `spacer` and `path` are taken. Name your own classes after the bundle
+(`diceRow`, `diceTitle`), or nest plain names under one root class of the bundle and check them against the page's CSS.
+
 ## Verify after the restart
 
 `harness_inspect topic=ui` lists the module under `clients`. Request `http://127.0.0.1:<port>/plugins/<entry>/client.js` through the shell when available. The Plugins page shows the module under "Client modules" with its load state; a module that failed to load shows the error there and in a toast. Ask the user to reload the page and open the panel; the page cannot be driven from here.
