@@ -209,6 +209,25 @@ async def test_status_settings_and_a_ticket(home):
         assert bad.status_code == 422 and bad.json()["detail"].startswith("model: ")
         assert (await c.get("/api/livechat/settings")).json()["model"] == "gemini-4-live"
 
+        # The settings section stores a key under the first reference, and removes it again.
+        assert status["credential"] == {"reference": "GOOGLE_API_KEY", "configured": False, "source": None}
+        resolved = (await c.get("/api/livechat/status")).json()["credential"]
+        assert resolved == {"reference": "GEMINI_API_KEY", "configured": True, "source": "store"}
+        typed = await c.put("/api/livechat/settings", json={"api_key": " typed-key ", "voice": "Kore"})
+        assert typed.status_code == 200 and "typed-key" not in typed.text and typed.json()["voice"] == "Kore"
+        assert profile.credentials.get("GOOGLE_API_KEY") == "typed-key"
+        seen = (await c.get("/api/livechat/status")).json()
+        assert seen["credential"] == {"reference": "GOOGLE_API_KEY", "configured": True, "source": "store"}
+        assert "typed-key" not in json.dumps(seen)
+        await c.post("/api/livechat/token")
+        assert gemini.requests[-1].headers["x-goog-api-key"] == "typed-key"
+        spaced = await c.put("/api/livechat/settings", json={"api_key": "two words", "voice": "Puck"})
+        assert spaced.status_code == 422 and spaced.json()["detail"].startswith("api_key: ")
+        assert (await c.get("/api/livechat/settings")).json()["voice"] == "Kore"  # nothing of a refused save is kept
+        await c.put("/api/livechat/settings", json={"api_key": "", "voice": "Puck"})
+        assert profile.credentials.get("GOOGLE_API_KEY") is None
+        assert (await c.get("/api/livechat/status")).json()["credential"]["reference"] == "GEMINI_API_KEY"
+
         gemini.answer = httpx.Response(429, json={"error": {"message": "Quota exceeded."}})
         limited = await c.post("/api/livechat/token")
         assert (limited.status_code, limited.json()["detail"]) == (502, "HTTP 429: Quota exceeded.")

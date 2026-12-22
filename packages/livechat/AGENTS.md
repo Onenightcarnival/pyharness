@@ -54,7 +54,7 @@
 |---|---|
 | 麦克风音频 | 通话期间持续：浏览器 → 语音服务 |
 | 工作的状态与结果、之前的语音记录 | 以文本发给语音服务 |
-| 密钥 | profile 的凭据库或环境变量；只在 harness 进程内使用。浏览器拿到的是一次性的短期令牌 |
+| 密钥 | profile 的凭据库或环境变量；只在 harness 进程内使用。浏览器拿到的是一次性的短期令牌；设置分区里填的密钥只发到本机的 harness，写入凭据库，不再读回页面 |
 | 语音记录 | 两侧的转写、交办与通知、通话的起止：存于本机，按会话一个文件；会话删除时一并删除 |
 
 音频不落盘。
@@ -189,7 +189,7 @@
 
 | 字段 | 默认 | 含义 |
 |---|---|---|
-| `credentials` | `GOOGLE_API_KEY`、`GEMINI_API_KEY` | Gemini 密钥的凭据引用，按顺序取第一个有值的 |
+| `credentials` | `GOOGLE_API_KEY`、`GEMINI_API_KEY` | Gemini 密钥的凭据引用，按顺序取第一个有值的；设置分区填的密钥存到第一个引用下 |
 | `base_url` | `https://generativelanguage.googleapis.com` | Gemini API 的根地址 |
 | `model` | `gemini-4-live` | Gemini Live 模型代码；`models/` 前缀会去掉 |
 | `voice` | `Kore` | 预置音色名称 |
@@ -204,9 +204,9 @@
 
 | 路由 | 请求 | 响应 |
 |---|---|---|
-| `GET /status` | | `{configured, credentials, tasks, settings, texts}` |
+| `GET /status` | | `{configured, credentials, credential, tasks, settings, texts}`；`credential`：密钥取自的引用（都没有值时为第一个）、`configured`、`source`（`env`、`store`） |
 | `GET /settings` | | 四项设置 |
-| `PUT /settings` | 设置字段的子集 | 保存后的设置；省略的字段不变 |
+| `PUT /settings` | 设置字段的子集；`api_key`？ | 保存后的设置；省略的字段不变。`api_key`：非空则存到第一个凭据引用下，空字符串则删除那里存的；任一字段不成立时什么都不改 |
 | `POST /token` | | `{url, setup, expires_at}`：一次通话的 WebSocket 地址、setup 消息、令牌到期的 Unix 毫秒 |
 | `GET /transcript?session=` | | `{entries}` |
 | `POST /transcript` | `{session, entries}` | `{written}` |
@@ -215,7 +215,7 @@
 | 失败 | 状态码 |
 |---|---|
 | 不是本机上 harness 自己的页面发来的 | 403 |
-| 字段、会话 id 或条目不成立 | 422 |
+| 字段、密钥、会话 id 或条目不成立 | 422 |
 | 密钥未配置 | 503 |
 | 语音服务拒绝，或连不上 | 502 |
 
@@ -225,7 +225,15 @@
 |---|---|
 | `rightbar.tabs` 的「语音助手」 | 语音记录；通话中显示工作及「停止任务」；状态、静音、清空记录、开始通话 / 挂断 |
 | `conversation.composer.dock` | 通话期间显示「通话中」；点击打开「语音助手」页 |
-| `settings.sections` 的「语音助手」 | 密钥状态（只读）、模型、音色、附加指令、是否带上之前的记录；点「保存」写入 |
+| `settings.sections` 的「语音助手」 | 服务密钥（状态、输入框、清除）、模型、音色、附加指令、是否带上之前的记录；点「保存」写入 |
+
+| 服务密钥 | 行为 |
+|---|---|
+| 状态 | 已配置（来自环境变量或凭据文件，及其引用名），或未配置 |
+| 输入框 | 留空保存：密钥不变；填了再保存：写入凭据库，输入框清空 |
+| 清除 | 凭据库里存有密钥时出现；删除它 |
+| 环境变量里有密钥 | 它优先于凭据库里的 |
+| 密钥的格式 | 可打印的 ASCII，不含空白 |
 
 | 状态 | 含义 |
 |---|---|

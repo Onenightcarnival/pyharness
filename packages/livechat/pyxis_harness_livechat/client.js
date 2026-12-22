@@ -66,8 +66,12 @@ window.__PyhModules__.load({
         saved: "已保存，下次通话生效",
         saveFailed: (d) => `保存失败：${d}`,
         key: "服务密钥",
-        keyReady: "已配置",
-        keyMissing: (refs) => `未配置（${refs}）：在凭据里添加 Gemini API 的密钥后可用`,
+        keyReady: (ref, source) => `已配置（${source === "env" ? "环境变量" : "凭据文件"} ${ref}）`,
+        keyMissing: (refs) => `未配置（${refs}）`,
+        keyHint: (ref) => `Gemini API 的密钥。保存到本机的凭据文件 ${ref}，留空沿用当前密钥。`,
+        keyEnvHint: "环境变量里的密钥优先于这里保存的。",
+        keyClear: "清除",
+        keyCleared: "已清除保存的密钥",
         model: "模型",
         modelHint: "Gemini Live 模型代码",
         voice: "音色",
@@ -141,8 +145,13 @@ window.__PyhModules__.load({
         saved: "Saved; applies from the next call",
         saveFailed: (d) => `Saving failed: ${d}`,
         key: "Service key",
-        keyReady: "Set",
-        keyMissing: (refs) => `Not set (${refs}): add a Gemini API key to the credentials`,
+        keyReady: (ref, source) => `Set (${source === "env" ? "environment variable" : "credential file"} ${ref})`,
+        keyMissing: (refs) => `Not set (${refs})`,
+        keyHint: (ref) =>
+          `A Gemini API key. Saved to this machine's credential file as ${ref}; leave empty to keep the current one.`,
+        keyEnvHint: "A key in the environment takes precedence over the one saved here.",
+        keyClear: "Clear",
+        keyCleared: "The saved key was removed",
         model: "Model",
         modelHint: "Gemini Live model code",
         voice: "Voice",
@@ -409,6 +418,7 @@ window.__PyhModules__.load({
           let status = null;
           let note = null; // {text, error}
           const draft = {};
+          let typedKey = ""; // a new key, until it is saved
           const field = (key, title, hint) =>
             `<div class="srow"><div class="main"><div class="title">${esc(title)}</div><div class="desc">${esc(hint)}</div></div><div class="ctl"><input type="text" class="input mono" data-field="${key}" value="${esc(draft[key])}" maxlength="200" spellcheck="false" style="width:240px"></div></div>`;
           function render() {
@@ -419,7 +429,7 @@ window.__PyhModules__.load({
             }
             el.innerHTML =
               `<p class="sectionIntro">${esc(t.settingsIntro)}</p>` +
-              `<div class="srow"><div class="main"><div class="title">${esc(t.key)}</div></div><div class="ctl"><span class="pyhLiveKey" role="status"><span class="lamp" ${status.configured ? "data-ready" : ""}></span>${esc(status.configured ? t.keyReady : t.keyMissing(status.credentials.join(" / ")))}</span></div></div>` +
+              `<div class="srow"><div class="main"><div class="title">${esc(t.key)}</div><div class="desc"><span class="pyhLiveKey" role="status"><span class="lamp" ${status.configured ? "data-ready" : ""}></span>${esc(status.configured ? t.keyReady(status.credential.reference, status.credential.source) : t.keyMissing(status.credentials.join(" / ")))}</span></div><div class="desc">${esc(t.keyHint(status.credentials[0]) + (status.credential.source === "env" ? ` ${t.keyEnvHint}` : ""))}</div></div><div class="ctl" style="display:flex;align-items:center;gap:8px"><input type="password" class="input mono" data-key value="${esc(typedKey)}" placeholder="${status.credential.source === "store" ? "••••••••" : ""}" maxlength="400" autocomplete="off" spellcheck="false" aria-label="${esc(t.key)}" style="width:200px">${status.credential.source === "store" ? `<button type="button" class="btn sm outline" data-clear>${esc(t.keyClear)}</button>` : ""}</div></div>` +
               field("model", t.model, t.modelHint) +
               field("voice", t.voice, t.voiceHint) +
               `<div class="pyhLiveField"><div class="srow" style="padding:0;border:0"><div class="main"><div class="title">${esc(t.instructions)}</div><div class="desc">${esc(t.instructionsHint)}</div></div></div><textarea data-field="instructions" maxlength="8000">${esc(draft.instructions)}</textarea></div>` +
@@ -433,16 +443,25 @@ window.__PyhModules__.load({
               draft.restore_memory = !draft.restore_memory;
               render();
             };
-            el.querySelector("[data-save]").onclick = async () => {
+            el.querySelector("[data-key]").oninput = (event) => {
+              typedKey = event.target.value;
+            };
+            const store = async (fields, done) => {
               try {
-                status.settings = await json("/livechat/settings", { method: "PUT", body: JSON.stringify(draft) });
+                await json("/livechat/settings", { method: "PUT", body: JSON.stringify(fields) });
+                status = await json("/livechat/status");
                 Object.assign(draft, status.settings);
-                note = { text: t.saved, error: false };
+                typedKey = "";
+                note = { text: done, error: false };
               } catch (err) {
                 note = { text: t.saveFailed(err.message), error: true };
               }
               render();
             };
+            el.querySelector("[data-save]").onclick = () =>
+              store({ ...draft, ...(typedKey.trim() ? { api_key: typedKey.trim() } : {}) }, t.saved);
+            const clear = el.querySelector("[data-clear]");
+            if (clear) clear.onclick = () => store({ api_key: "" }, t.keyCleared);
           }
           render();
           json("/livechat/status").then(

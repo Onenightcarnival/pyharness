@@ -30,6 +30,7 @@ class Settings(BaseModel):
     voice: str | None = None
     instructions: str | None = None
     restore_memory: bool | None = None
+    api_key: str | None = None  # a new key for the first credential reference; empty: remove the stored one
 
 
 class Appended(BaseModel):
@@ -45,6 +46,7 @@ class LivechatService(Service):
     |----------------|-----------------------------------------------------------------------|
     | `status()`     | whether a key resolves, its references, the settings                  |
     | `save(fields)` | validate and persist settings in the profile patch; effective at once |
+    | `set_key(key)` | store or remove the key in the profile's credential file              |
     | `ticket()`     | a token, the socket address and the setup message of one call         |
     | `transcripts`  | the sessions' voice records (:class:`TranscriptStore`)                |
     """
@@ -95,6 +97,34 @@ class LivechatService(Service):
         """The key from the first credential reference that resolves."""
         return next((key for key in map(self._resolve, self.config.credentials) if key), None)
 
+    def credential(self) -> dict[str, Any]:
+        """The reference the key is read from, or the first one, and where it resolves; never its value."""
+        references = self.config.credentials
+        reference = next((ref for ref in references if self._resolve(ref)), references[0])
+        profile = self.ctx.get("profile", None)
+        if profile is not None and hasattr(profile, "credentials"):
+            return profile.credentials.describe(reference)
+        found = bool(os.environ.get(reference))
+        return {"reference": reference, "configured": found, "source": "env" if found else None}
+
+    def set_key(self, key: str) -> None:
+        """
+        Store ``key`` under the first credential reference; an empty one removes what is stored there.
+
+        ``ValueError`` without a profile, or for a key that is not printable ASCII without spaces.
+        """
+        profile = self.ctx.get("profile", None)
+        if profile is None or not hasattr(profile, "credentials"):
+            raise ValueError("api_key: no profile, the key is read from the environment")
+        reference = self.config.credentials[0]
+        if key.strip():
+            try:
+                profile.credentials.set(reference, key)
+            except ValueError as exc:
+                raise ValueError(f"api_key: {exc}") from None
+        else:
+            profile.credentials.delete(reference)
+
     def status(self) -> dict[str, Any]:
         """
         What the page needs before a call.
@@ -103,6 +133,7 @@ class LivechatService(Service):
         |---------------|--------------------------------------------------------------------|
         | `configured`  | a key resolves                                                     |
         | `credentials` | the references the key is read from, in lookup order               |
+        | `credential`  | :meth:`credential`: `reference`, `configured`, `source` (`env`, `store`) |
         | `tasks`       | sessions take tasks in this composition                            |
         | `settings`    | the four settings                                                  |
         | `texts`       | ``[notes]`` of ``prompts.toml``: what the page tells the live model |
@@ -110,13 +141,18 @@ class LivechatService(Service):
         return {
             "configured": self.api_key() is not None,
             "credentials": list(self.config.credentials),
+            "credential": self.credential(),
             "tasks": self.ctx.get("agents", None) is not None,
             "settings": self.settings(),
             "texts": dict(NOTES),
         }
 
     async def save(self, fields: dict[str, Any]) -> dict[str, Any]:
-        """Change settings; ``ValueError`` names the first field that does not hold."""
+        """
+        Change settings, and the key when ``api_key`` is given; ``ValueError`` names the first field that does
+        not hold, and nothing is changed then.
+        """
+        key = fields.pop("api_key", None)
         try:
             config = Config.model_validate(
                 {**self.config.model_dump(), **{k: v for k, v in fields.items() if v is not None}}
@@ -127,6 +163,8 @@ class LivechatService(Service):
         changed = {
             name: getattr(config, name) for name in SETTINGS if getattr(config, name) != getattr(self.config, name)
         }
+        if key is not None:
+            self.set_key(key)
         profile = self.ctx.get("profile", None)
         if changed and profile is not None:
             await manage.set_entry_config(profile, ENTRY, changed, merge=True, preflight=False)
@@ -161,7 +199,7 @@ class LivechatService(Service):
         |--------------------------------|-------------------------|--------------------------------|
         | `GET /status`                  |                         | :meth:`status`                 |
         | `GET /settings`                |                         | the settings                   |
-        | `PUT /settings`                | settings fields         | the stored settings            |
+        | `PUT /settings`                | settings fields, `api_key`? | the stored settings        |
         | `POST /token`                  |                         | :meth:`ticket`                 |
         | `GET /transcript?session=`     |                         | `{"entries"}`                  |
         | `POST /transcript`             | `{"session", "entries"}` | `{"written"}`                 |
