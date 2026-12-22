@@ -45,3 +45,4 @@ FastAPI 应用及其 uvicorn 服务器。
 |---|---|
 | `pyxis-harness-voice` | `/api/voice` |
 | `pyxis-harness-evolve` | `/api/evolve` |
+| `pyxis-harness-livechat` | `/api/livechat` |

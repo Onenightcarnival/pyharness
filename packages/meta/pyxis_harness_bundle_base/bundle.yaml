@@ -108,6 +108,9 @@ patch:
   # Voice mode of the conversation input: speech becomes the next message, the reply is read aloud: ctx.voice.
   - id: voice
     name: pyxis-harness-voice
+  # A voice call beside a session: a realtime voice model that hands tasks to the session's agent: ctx.livechat.
+  - id: livechat
+    name: pyxis-harness-livechat
   # Skills and plugins the agent maintains: versions behind a gate, rollback, signals: ctx.evolve, evolve_*.
   - id: evolve
     name: pyxis-harness-evolve

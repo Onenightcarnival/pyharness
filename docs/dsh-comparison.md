@@ -74,6 +74,7 @@ bundle 中条目的位置（`after` / `before` / `parent`）对应 mount 路径�
 | API 网关（dsh-toolkit gateway） | 有：`pyxis-harness-gateway`，同样的三种协议端点、参数取舍、错误形状、API key、用量账本与页面；模型请求走 LangChain `astream` 而不是 dsh 的流式块协议，图片不经附件存储而是直接以 data URL 传给模型；`reasoning_effort` 只传给 `openai`、`azure_openai`、`subscription` 类型的路由；管理路由没有 dsh 的浏览器会话与回环校验 |
 | HTTP 请求工具（dsh-toolkit http） | 有：`pyxis-harness-http-client`，同样的目标、保存的请求、历史、host 与内网策略、重定向规则、遮罩、事件流读取、密钥变量、提取变量与自动刷新、配置导入导出和三个 agent 工具；导出文件的格式标记是 `pyxis-harness-http`，导入时也接受 `dsh-http` 的文件；语法高亮由宿主页的服务端高亮（`/api/highlight`）完成，正文编辑框不高亮；包名与路由前缀换成 `http-client`（`pyxis-harness-http` 已是 FastAPI 服务）；管理路由没有 dsh 的浏览器会话与回环校验；出站请求走 httpx，遵循环境变量里的代理设置 |
 | 语音模式（dsh-toolkit voice） | 有：`pyxis-harness-voice`，同样的语音检测、断句、朗读队列与打断规则，同样的 OpenRouter 转写与合成接口；设置存在 profile patch 而不是单独的 `settings.json`；回合按页面的 `run` 事件跟踪，没有回合编号 |
+| 语音助手（dsh-toolkit livechat） | 有：`pyxis-harness-livechat`，接 Gemini Live 一家，同样的令牌直连、任务函数、便签与记忆；工作由页面在通话期间跟踪，追加的要求排在当前轮次之后而不是并入它；没有 Qwen-Omni-Realtime 与 OpenAI Realtime，对话里的消息不带语音助手标记 |
 | 自演进（dsh-toolkit evolve） | 有：`pyxis-harness-evolve`，同样的账本、git 版本库、门禁、回滚、信号与六个工具；插件改动装进 profile 后重启生效，没有热替换；没有用例检查、定时复盘、提议卡片、「有问题的回答」信号与个性化页面的托管 |
 | MCP 客户端 | 有：`pyxis-harness-mcp`，stdio / HTTP / SSE，左侧栏 MCP 页配置，`${credential:REF}` 凭据模板（连接时解析、缺值时「等待凭据」、错误文本遮罩）；未做 MCP resources 与 prompts |
 | 左侧栏入口固定 / 取消固定（服务端保存） | 有：`GET` / `PUT /api/webui/prefs`，取消固定的入口进「更多」菜单 |

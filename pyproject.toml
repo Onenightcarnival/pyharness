@@ -37,6 +37,7 @@ dependencies = [
     "pyxis-harness-subscriptions",
     "pyxis-harness-tools",
     "pyxis-harness-evolve",
+    "pyxis-harness-livechat",
     "pyxis-harness-voice",
     "pyxis-harness-web-tools",
     "pyxis-harness-web-ui",
@@ -87,6 +88,7 @@ pyxis-harness-ask-user = { workspace = true }
 pyxis-harness-auto-review = { workspace = true }
 pyxis-harness-terminal = { workspace = true }
 pyxis-harness-evolve = { workspace = true }
+pyxis-harness-livechat = { workspace = true }
 pyxis-harness-voice = { workspace = true }
 pyxis-harness-web-tools = { workspace = true }
 pyxis-harness-plugin-manager = { workspace = true }

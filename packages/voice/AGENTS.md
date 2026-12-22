@@ -21,7 +21,7 @@
 | `speech.py` | 语音服务的三个请求：转写、合成、模型列表 |
 | `service.py` | `VoiceService`：设置、密钥、路由 |
 | `client.js` | 浏览器模块的入口：输入框的语音按钮、设置分区「语音」 |
-| `audio.js` | ES 模块：语音检测（`Vad`、`Framer`）、WAV 编解码、麦克风（`MicCapture`）、PCM 播放（`PcmPlayer`） |
+| `audio.js` | ES 模块：语音检测（`Vad`、`Framer`）、WAV 编解码、麦克风（`MicCapture`）、PCM 播放（`PcmPlayer`）；`pyxis-harness-livechat` 也取用它 |
 | `mode.js` | ES 模块：断句（`SentenceChunker`）、朗读队列（`SpeechQueue`）、语音模式（`VoiceController`） |
 
 ## 使用

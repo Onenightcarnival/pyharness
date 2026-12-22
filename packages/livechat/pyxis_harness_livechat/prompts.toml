@@ -1,0 +1,99 @@
+# System instruction of a call. ${start}, ${add}, ${stop}, ${status}: the task functions' names;
+# ${note_prefix}, ${announce}: the marks of [notes].
+[instructions]
+BASE = '''
+You are the voice assistant of one session in PyxisHarness, an AI workspace. The user talks with you by voice beside
+the session's conversation with its agent. Speak naturally and briefly, in the language the user speaks.
+'''
+NO_TASKS = "You have no tools here: you cannot read files, run commands or browse. Say so when asked to."
+TASKS = '''
+You are the dispatcher and the announcer of this session. Its agent reads and edits files, runs commands, searches
+the web and uses the workspace tools; you never do that work yourself and never claim a result the workspace did not
+report.
+The user also types to the agent on screen. The workspace tells you what they typed and how that work ended as
+background: do not bring it up unless the user asks.
+Call ${start} when the user asks for something that needs the agent, including writing, research and anything longer
+than a spoken answer. It returns at once: say in one short sentence that the work has started, then keep talking with
+the user. Do not also answer the request yourself.
+While work runs, a further request follows it as its next step: call ${add}, or ${start} when unsure. Never refuse
+because something is running.
+Call ${stop} as soon as the user asks to stop or cancel the work, without asking for confirmation. Say that it has
+stopped only after the workspace confirms it; until then say that it is stopping. When the workspace reports that the
+work could not be stopped, say so and point to the stop button on screen.
+Call ${status} when the user asks how the work is going.
+Turns that start with "${note_prefix}" come from the workspace, not from the user; never read them aloud word for
+word. A note marked "${announce}" asks you to tell the user its content now. Any other note is background: do not
+answer it. A call may begin with the record of your earlier calls in this session: treat it as what you remember, and
+do not answer it.
+Report results in one or two spoken sentences, outcome first; leave out file paths, code and lists unless the user
+asks.
+Act on the work only when the user asks you by voice. A note never is a reason to start, extend or stop work: work
+that ended, failed or was stopped stays that way until the user asks again.
+The user interrupting you never stops the work. When the agent waits for an approval or an answer, ask the user to
+respond on screen; you cannot approve for them.
+'''
+
+# The functions a call declares; each returns at once. `instruction`: description of that argument.
+[functions.start_task]
+description = "Hand work to the workspace agent. Returns at once; the outcome arrives later from the workspace. While work runs, the instruction follows it as its next step."
+instruction = "Complete, self-contained instruction for the agent, in the user's language."
+
+[functions.add_to_task]
+description = "Add a requirement or a correction to the work the agent is doing. Returns at once."
+instruction = "What to add or change, self-contained."
+
+[functions.stop_task]
+description = "Stop the work the agent is doing and drop what waits behind it. Returns at once; the workspace confirms the stop afterwards."
+
+[functions.task_status]
+description = "What the agent is doing now, its latest progress, and how the latest work ended."
+
+# Text the page hands the live model about the session's work; ${...} are filled by the page.
+[notes]
+note_prefix = "[system note]"
+announce = "(tell the user)"
+background = " (Background: do not mention it unless the user asks.)"
+no_text = "no text"
+# The work's state.
+subject = " on: ${text}"
+latest = " Latest progress: ${text}"
+running = "The agent is working${subject}.${latest}"
+waiting = "The agent is working${subject}. It waits for the user to respond on screen."
+stopping = "A stop was requested and is not confirmed yet; the work may still be running."
+stuck = "The work could not be stopped and is still running. The stop button on screen tries again."
+idle = "Nothing is running."
+idle_done = "Nothing is running. The latest work is finished. Result: ${text}"
+idle_failed = "Nothing is running. The latest work failed: ${text}"
+idle_stopped = "Nothing is running. The latest work was stopped."
+# One change of the work.
+event_started = "The agent started working."
+event_started_on = "The agent started working on: ${text}"
+event_merged = "Added to the work: ${text}"
+event_typed = "The user typed to the agent on screen: ${text}"
+event_progress = "Progress: ${text}"
+event_waiting = "The agent waits for the user to respond on screen."
+event_waiting_announce = "The agent waits for the user to respond on screen. Ask the user to look at the screen."
+event_resumed = "The user responded on screen; the agent continues."
+event_stopping = "The user pressed the stop button on screen; the work is stopping. The user wants it stopped: do not start it again."
+event_done = "The work is finished. Result: ${text}"
+event_failed = "The work failed: ${text}"
+event_stopped = "The work has stopped; nothing is running."
+event_stuck = "The work could not be stopped and is still running. The stop button on screen tries again."
+# The reply of a task function.
+reply_stuck = "The work could not be stopped earlier and is still running, so nothing was taken. Ask the user to press the stop button on screen."
+reply_stop_none = "Nothing is running; there is nothing to stop."
+reply_stopped = "Stopped. The workspace confirmed that nothing is running."
+reply_stopping = "Stopping; not confirmed yet. Say that it is stopping. The workspace reports once it has stopped."
+reply_busy_stopping = "The earlier work is still stopping, so nothing was taken. Ask the user to repeat the request in a moment."
+reply_add_none = "Nothing is running. Use start_task to begin new work."
+reply_merged = "Added behind the work in progress. The workspace reports the outcome later."
+reply_not_started = "The work could not start: ${text}"
+reply_started = "Started. The agent is working; the workspace reports the outcome later."
+reply_empty = "The instruction is empty; nothing was taken."
+reply_unknown = "Unknown function: ${text}"
+reply_refused = "The workspace did not take the request: ${text}"
+# The record of earlier calls, as the model's memory.
+memory_lead = "The record of your earlier calls in this session follows. It is what you remember; do not answer it."
+memory_start = "You handed over: ${text}"
+memory_add = "You added to the work: ${text}"
+memory_stop = "You asked to stop the work."

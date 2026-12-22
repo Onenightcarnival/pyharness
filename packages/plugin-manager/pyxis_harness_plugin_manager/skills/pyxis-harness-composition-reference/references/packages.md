@@ -29,6 +29,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-http` | service | http |  | yes | FastAPI root application and uvicorn server. |
 | `pyxis-harness-http-client` | service | httpClient | tools, prompt, http, webui | yes | HTTP API request tool: targets, saved requests, history, the ``http_*`` tools and the HTTP page. |
 | `pyxis-harness-inspect` | function |  | tools | yes | ``harness_inspect`` tool: read-only view of the running harness. |
+| `pyxis-harness-livechat` | service | livechat | http | yes | The voice assistant's host side: the provider key stays here; the page opens each call with a short-lived token. |
 | `pyxis-harness-llm` | service | llm |  | yes | Chat-model routes; resolves ``route:model`` specs. |
 | `pyxis-harness-market` | service | market |  | yes | Plugin markets: package indexes whose plugins are listed, compared with the profile and installed from. |
 | `pyxis-harness-mcp` | service | mcp | tools | yes | MCP servers as tools. |
@@ -51,4 +52,4 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `evolve` |
+| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `livechat`, `evolve` |

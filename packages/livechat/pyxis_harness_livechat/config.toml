@@ -1,0 +1,10 @@
+[LIMITS]
+TOKEN_LIFETIME = 1800      # seconds a token carries its connection
+TOKEN_START_WINDOW = 120   # seconds a token may open its connection
+REQUEST_TIMEOUT = 20       # seconds for the token request
+TOKEN_CHARS = 200          # a model code or voice name
+INSTRUCTIONS_CHARS = 8000  # the extra system instruction
+ERROR_CHARS = 300          # a provider failure text
+TRANSCRIPT_BATCH = 200     # entries one append accepts
+TRANSCRIPT_READ = 1000     # entries one read returns
+TRANSCRIPT_TEXT = 20000    # characters of one entry

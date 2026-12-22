@@ -28,6 +28,7 @@ members = [
     "pyxis-harness-http-client",
     "pyxis-harness-inspect",
     "pyxis-harness-launcher",
+    "pyxis-harness-livechat",
     "pyxis-harness-llm",
     "pyxis-harness-market",
     "pyxis-harness-mcp",
@@ -1828,6 +1829,7 @@ dependencies = [
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
+    { name = "pyxis-harness-livechat" },
     { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
@@ -1868,6 +1870,7 @@ requires-dist = [
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
+    { name = "pyxis-harness-livechat", editable = "packages/livechat" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
@@ -2301,6 +2304,29 @@ requires-dist = [
 ]
 
 [[package]]
+name = "pyxis-harness-livechat"
+version = "0.1.1.dev14"
+source = { editable = "packages/livechat" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-http" },
+    { name = "pyxis-harness-voice" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-http", editable = "packages/http" },
+    { name = "pyxis-harness-voice", editable = "packages/voice" },
+]
+
+[[package]]
 name = "pyxis-harness-llm"
 version = "0.1.1.dev14"
 source = { editable = "packages/llm" }
@@ -2431,6 +2457,7 @@ dependencies = [
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
+    { name = "pyxis-harness-livechat" },
     { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
@@ -2482,6 +2509,7 @@ requires-dist = [
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
+    { name = "pyxis-harness-livechat", editable = "packages/livechat" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
