@@ -2612,6 +2612,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-http" },
 ]
 
 [package.metadata]
@@ -2620,6 +2621,7 @@ requires-dist = [
     { name = "httpx", specifier = "==0.28.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-http", editable = "packages/http" },
 ]
 
 [[package]]

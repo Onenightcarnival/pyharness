@@ -19,7 +19,7 @@
 | `config.py` | 条目配置及其校验；`LIMITS` |
 | `config.toml` | 上限与时限 |
 | `speech.py` | 语音服务的三个请求：转写、合成、模型列表 |
-| `service.py` | `VoiceService`：设置、密钥、路由；`same_origin_loopback` |
+| `service.py` | `VoiceService`：设置、密钥、路由 |
 | `client.js` | 浏览器模块的入口：输入框的语音按钮、设置分区「语音」 |
 | `audio.js` | ES 模块：语音检测（`Vad`、`Framer`）、WAV 编解码、麦克风（`MicCapture`）、PCM 播放（`PcmPlayer`） |
 | `mode.js` | ES 模块：断句（`SentenceChunker`）、朗读队列（`SpeechQueue`）、语音模式（`VoiceController`） |
@@ -95,14 +95,7 @@
 | 密钥未配置 | 503 |
 | 语音服务拒绝，或连不上 | 502 |
 
-`same_origin_loopback`（每个路由先过它）：
-
-| 检查 | 拒绝的情形 |
-|---|---|
-| 对端地址是回环地址 | 其他机器 |
-| `Host` 头是回环主机名 | 解析到本机的外部域名 |
-| `Sec-Fetch-Site` 不是 `cross-site` | 其他站点的页面 |
-| 带 `Origin` 时，它与 `Host` 同主机同端口 | 其他来源的脚本 |
+每个路由先过 `pyxis_harness_http.same_origin_loopback`。
 
 ## 浏览器模块
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import ipaddress
 import os
 from pathlib import Path
 from typing import Any, ClassVar
@@ -11,6 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ValidationError
 
 from pyxis_harness import Service, manage
+from pyxis_harness_http import same_origin_loopback
 
 from .config import LIMITS, SETTINGS, Config
 from .speech import Catalog, SpeechError, synthesize, transcribe
@@ -37,45 +37,6 @@ class Speak(BaseModel):
     text: str
     speech_model: str | None = None
     voice: str | None = None
-
-
-def _loopback(host: str | None) -> bool:
-    if not host:
-        return False
-    name = host.strip("[]").lower()
-    if name == "localhost":
-        return True
-    try:
-        address = ipaddress.ip_address(name)
-    except ValueError:
-        return False
-    return (getattr(address, "ipv4_mapped", None) or address).is_loopback
-
-
-def same_origin_loopback(request: Request) -> None:
-    """
-    The request comes from this machine and from the harness's own page.
-
-    | check                                                    | refuses                                  |
-    |----------------------------------------------------------|------------------------------------------|
-    | the peer's address is a loopback one                     | other machines                           |
-    | the ``Host`` header names a loopback host                | a foreign name resolving to this machine |
-    | ``Sec-Fetch-Site`` is not ``cross-site``                 | another site's page                      |
-    | ``Origin``, when sent, has the host of the ``Host`` header | another origin's script                |
-    """
-    host = request.headers.get("host") or ""
-    url = httpx.URL(f"http://{host}") if host else None
-    origin = request.headers.get("origin")
-    allowed = (
-        request.client is not None
-        and _loopback(request.client.host)
-        and url is not None
-        and _loopback(url.host)
-        and request.headers.get("sec-fetch-site") != "cross-site"
-        and (origin is None or httpx.URL(origin).netloc == url.netloc)
-    )
-    if not allowed:
-        raise HTTPException(403, "voice: requests come from the harness's own page on this machine")
 
 
 class VoiceService(Service):
