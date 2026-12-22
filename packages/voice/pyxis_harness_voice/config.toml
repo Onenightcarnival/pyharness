@@ -1,0 +1,13 @@
+[LIMITS]
+SPEAK_CHARS = 2000        # longest text of one speak request, in characters
+AUDIO_BYTES = 4194304     # largest recording the transcribe route accepts
+TRANSCRIBE_TIMEOUT = 90.0 # seconds for one transcription
+SPEAK_TIMEOUT = 60.0      # seconds without a byte from the speech service while it synthesizes
+CATALOG_TIMEOUT = 20.0    # seconds for one listing of the service's models
+CATALOG_TTL = 600.0       # seconds a fetched model list is served from memory
+CATALOG_MODELS = 500      # models kept from one listing
+CATALOG_VOICES = 2000     # voices kept of one speech model
+ERROR_CHARS = 300         # characters of a refusal's body in the error text
+SAMPLE_RATE = 24000       # Hz, when the service does not state the rate of its PCM
+END_SILENCE_MS = [300, 2000]  # bounds of the pause that ends an utterance
+TOKEN_CHARS = 200         # longest model id or voice name

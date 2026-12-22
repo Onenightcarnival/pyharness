@@ -40,6 +40,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-subscriptions` | service | subscriptions | llm, http, webui | yes | Subscriptions: providers, model routes, the AI subscriptions page. |
 | `pyxis-harness-terminal` | service | terminal | tools, http | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-tools` | service | tools |  | no | Tool registry and the ``tools/execute`` → ``tools/result`` pipeline. |
+| `pyxis-harness-voice` | service | voice | http | yes | Voice mode's host side: the speech service's key stays here, the page sends recordings and sentences. |
 | `pyxis-harness-web-tools` | service | web | tools | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-web-ui` | service | webui | http | yes | The Web UI page and the client-module registry. |
 | `pyxis-harness-workspace` | function |  | tools | yes | Workspace provider: ``ctx.workspace`` (workspace registry), ``ctx.backend`` (default deepagents backend) and the HTTP routes of workspaces and their files. |
@@ -49,4 +50,4 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html` |
+| `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice` |

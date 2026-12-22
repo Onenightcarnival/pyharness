@@ -36,6 +36,7 @@ dependencies = [
     "pyxis-harness-s3",
     "pyxis-harness-subscriptions",
     "pyxis-harness-tools",
+    "pyxis-harness-voice",
     "pyxis-harness-web-tools",
     "pyxis-harness-web-ui",
     "pyxis-harness-workspace",
@@ -84,6 +85,7 @@ pyxis-harness-config-center = { workspace = true }
 pyxis-harness-ask-user = { workspace = true }
 pyxis-harness-auto-review = { workspace = true }
 pyxis-harness-terminal = { workspace = true }
+pyxis-harness-voice = { workspace = true }
 pyxis-harness-web-tools = { workspace = true }
 pyxis-harness-plugin-manager = { workspace = true }
 pyxis-harness-prompt = { workspace = true }

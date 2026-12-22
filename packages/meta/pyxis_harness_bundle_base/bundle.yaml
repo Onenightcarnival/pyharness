@@ -105,3 +105,6 @@ patch:
   # image or single file: ctx.html, html_export.
   - id: html
     name: pyxis-harness-html
+  # Voice mode of the conversation input: speech becomes the next message, the reply is read aloud: ctx.voice.
+  - id: voice
+    name: pyxis-harness-voice

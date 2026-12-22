@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
@@ -40,6 +40,7 @@ members = [
     "pyxis-harness-subscriptions",
     "pyxis-harness-terminal",
     "pyxis-harness-tools",
+    "pyxis-harness-voice",
     "pyxis-harness-web-tools",
     "pyxis-harness-web-ui",
     "pyxis-harness-workspace",
@@ -1777,6 +1778,7 @@ dependencies = [
     { name = "pyxis-harness-subscriptions" },
     { name = "pyxis-harness-terminal" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web-tools" },
     { name = "pyxis-harness-web-ui" },
     { name = "pyxis-harness-workspace" },
@@ -1815,6 +1817,7 @@ requires-dist = [
     { name = "pyxis-harness-subscriptions", editable = "packages/subscriptions" },
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
     { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
     { name = "pyxis-harness-workspace", editable = "packages/workspace" },
@@ -2345,6 +2348,7 @@ dependencies = [
     { name = "pyxis-harness-subscriptions" },
     { name = "pyxis-harness-terminal" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web-tools" },
     { name = "pyxis-harness-web-ui" },
     { name = "pyxis-harness-workspace" },
@@ -2394,6 +2398,7 @@ requires-dist = [
     { name = "pyxis-harness-subscriptions", editable = "packages/subscriptions" },
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
     { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
     { name = "pyxis-harness-workspace", editable = "packages/workspace" },
@@ -2595,6 +2600,25 @@ dependencies = [
 requires-dist = [
     { name = "langchain", specifier = "==1.4.7" },
     { name = "langchain-core", specifier = "==1.7.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+]
+
+[[package]]
+name = "pyxis-harness-voice"
+version = "0.1.1.dev14"
+source = { editable = "packages/voice" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
 ]
 

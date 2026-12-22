@@ -14,6 +14,7 @@ bun install                     # JavaScript 的工具：Biome、TypeScript（pa
 bun run fix                     # JavaScript：格式化，并应用安全的修正；规则见 biome.json
 bun run check                   # JavaScript：格式与 lint，只检查
 bun run types                   # JavaScript：类型检查；配置见 jsconfig.json
+bun run test                    # JavaScript：单元测试（tests/js）
 uv run python scripts/gen_packages.py   # 新增或改动插件包后：重新生成 skills 的包清单
 uv run python scripts/set_version.py X  # 发布前：全部发行包改为版本 X
 uv run python scripts/format_pyproject.py  # 改动 pyproject.toml 的依赖后：依赖列表写成每行一项
@@ -113,4 +114,4 @@ uvx twine check --strict dist/*
 |---|---|
 | 粒度 | 一个提交一件事 |
 | 说明首行 | 英文祈使句，不超过 72 个字符 |
-| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 通过；改动 JavaScript 时 `bun run check`、`bun run types` 通过；CI 检查格式、lint 与类型 |
+| 提交前 | `uv run ruff format .`、`uv run ruff check .`、`uv run ty check`、`uv run pytest -q` 通过；改动 JavaScript 时 `bun run check`、`bun run types`、`bun run test` 通过；CI 检查格式、lint 与类型 |

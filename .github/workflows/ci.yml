@@ -33,6 +33,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run types
+      - run: bun run test
 
   windows:
     runs-on: windows-latest
