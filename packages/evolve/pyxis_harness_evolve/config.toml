@@ -1,0 +1,18 @@
+[LIMITS]
+ID_CHARS = 63
+FILES = 400              # files of one content
+FILE_BYTES = 1048576     # one file
+TOTAL_BYTES = 8388608    # one content
+TEXT_BYTES = 65536       # a file whose text a difference carries
+DESCRIPTION_CHARS = 1024 # a skill's description
+REASON_CHARS = 2000
+DETAIL_CHARS = 300       # a signal's detail
+FINDINGS_CHARS = 4000    # a failed check's detail
+HISTORY = [10, 50]       # evolve_history: records by default, and at most
+SIGNALS_LISTED = 20
+SYNC_SECONDS = 5         # hand edits and outside removals are read at most this often
+
+[SIGNALS]
+RECENT_USES = 10         # uses that count as recent
+THRESHOLD = 3            # strong signals within them that mark an object
+OBSERVATION_USES = 5     # first uses of a version compared with the last ones of the version before

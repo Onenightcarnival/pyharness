@@ -189,9 +189,11 @@ async def test_creator_profile_mounts_skills_read_only(home):
             "owner": "plugin-manager",
             "presets": ["creator"],
         } in mounts
-        assert [m["label"] for m in mounts] == ["pyxis-harness", "user"] and mounts[1][
-            "owner"
-        ] == "config-center"  # user skills: every preset
+        # The user's skills and the managed ones: every preset.
+        assert [(m["label"], m["owner"], m["presets"]) for m in mounts[1:]] == [
+            ("user", "config-center", None),
+            ("evolve", "evolve", None),
+        ]
         assert h.get("agentLoop").config.default_preset == "creator"
         prompt = h.get("prompt").render("creator")
         assert "Extending this harness" not in prompt  # the skill catalog carries it in the creator preset

@@ -49,6 +49,7 @@ dependencies = [
     "pyxis-harness-subscriptions==0.1.1.dev14",
     "pyxis-harness-gateway==0.1.1.dev14",
     "pyxis-harness-http-client==0.1.1.dev14",
+    "pyxis-harness-evolve==0.1.1.dev14",
     "pyxis-harness-voice==0.1.1.dev14",
     "pyxis-harness-web-tools==0.1.1.dev14",
 ]

@@ -44,3 +44,4 @@ FastAPI 应用及其 uvicorn 服务器。
 | 使用方 | 路由 |
 |---|---|
 | `pyxis-harness-voice` | `/api/voice` |
+| `pyxis-harness-evolve` | `/api/evolve` |

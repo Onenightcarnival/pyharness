@@ -1,0 +1,98 @@
+[evolve]
+# System-prompt section `evolve`.
+GUIDANCE = '''
+## Managed skills and plugins
+Managed skills and plugins are yours to improve. Each change is recorded as a version, passes a gate the user
+configures, and can be rolled back by the user.
+When a managed skill or plugin was wrong or incomplete for the task at hand, or the user corrected how it works,
+change it yourself: `evolve_checkout` a working copy into a new directory of the workspace, edit it with the file
+tools, then `evolve_submit` with the reason.
+A skill change takes effect at once; the managed skills are the ones under `/skills/evolve/`. A plugin change is
+installed into the profile and runs after the restart that follows the turn; by default it waits for the user's
+approval first: tell the user it is waiting instead of resubmitting.
+Raise `project.version` in a plugin's `pyproject.toml` with every change. Never edit the live copy of a managed
+object, and never install or uninstall a managed plugin with `plugin_manager`.
+Change only what the evidence supports, one concern per change. A wish about the current answer alone, such as a
+shorter reply this time, is no reason to change a managed object; change it when the object was wrong or the user
+says the correction holds from now on.
+An object `evolve_list` marks as needing improvement has gathered strong signals: read `evolve_signals` and its
+history before deciding what to change.
+Do not create a managed object unless the user asks for it.
+'''
+# Starting content of a new skill; ${id}, ${title}, ${description}.
+SKILL_TEMPLATE = '''
+---
+name: ${id}
+description: ${description}
+---
+
+# ${title}
+
+## Steps
+
+1.
+'''
+
+[tools]
+evolve_list = '''
+List the managed skills and plugins: effective version, number of versions, pending changes, pause state, a
+plugin's distribution name, and signals (uses, runs the user stopped, strong signals, whether the object needs
+improvement). `restart`: the profile holds the effective version and the harness runs it after its next restart.
+`host`: why the harness does not run an effective plugin. `gate`: which kinds wait for the user's approval.
+'''
+evolve_checkout = '''
+Write a working copy of a managed object into `directory`. An existing object yields its effective version; an unknown id
+yields a starting template for a new object. Edit the files with the file tools, then call evolve_submit.
+
+kind       skill: instructions the agent reads. plugin: a package loaded into the harness.
+id         lowercase letters and digits, groups joined by single hyphens; a skill's id is its name
+directory  an empty or new directory of the workspace
+title      display name of a new object
+variant    template of a new plugin: basic (default), tool-and-route, ui-panel, ui-region
+'''
+evolve_submit = '''
+Record the directory as one change to a managed object and run it through the gate. The whole directory becomes the
+new content; it is deleted once the change is in effect.
+
+A skill: `SKILL.md` whose frontmatter has `name` equal to the id and a `description`.
+A plugin: `pyproject.toml` with `project.name` "pyh-<id>" (an adopted plugin keeps its name), a static
+`project.version` greater than every recorded one, a bundle entry point, and a `pyxis-harness-core` requirement;
+its sources pass the same format, lint and type checks as `plugin_manager action=check`.
+
+reason   why this change is made, in one or two sentences; quote the user when it follows a correction
+title    display name, used when the object is created; by default the one given at checkout
+'''
+evolve_history = '''
+Read the change records of one managed object, newest first: status, version, who made it, the reason, the gate
+results and the error of a failed one. limit: records to return, default ${default}, at most ${most}.
+'''
+evolve_signals = '''
+Read the signals of one managed object under its effective version: uses, runs the user stopped, and the latest
+strong signals with their details (failed tool calls, problems the user noted).
+'''
+evolve_rollback = '''
+Propose making a historical version of a managed object the effective one again; it goes through the approval rule
+of the gate. version: a version number from evolve_history. reason: why the rollback is needed.
+'''
+
+# `error.message` of a refused call, by code.
+[messages]
+invalid = "Invalid arguments. kind is \"skill\" or \"plugin\"; id is lowercase letters and digits in groups joined by single hyphens; reason is required."
+missing = "Not found. Call evolve_list for the managed objects and their versions."
+paused = "Changes to this object are paused by the user."
+unchanged = "The content equals the effective version; nothing was recorded."
+content = "The directory cannot be recorded: it is empty, too large, or contains a symbolic link."
+directory = "directory must be inside the session's workspace, not the workspace root."
+occupied = "The directory already holds files. Choose an empty or new directory."
+state = "The record is not in a state that allows this action."
+storage = "The change store is unavailable."
+
+# `next` of a submitted record, by status; a plugin in effect reads `installed` or `installed_unsupervised`.
+[outcomes]
+effective = "The change is in effect."
+installed = "The change is installed. The harness restarts after this turn and runs it; this session continues in the new generation. Turn end: one-line status."
+installed_unsupervised = "The change is installed. Unsupervised harness: it runs from the next start (`pyh run` supervises restarts)."
+pending = "The change waits for the user's approval on the Evolve page of the right sidebar. Do not resubmit it."
+rejected = "A gate check failed and nothing changed. Fix the cause in the working copy and submit again; give up after two attempts."
+failed = "Applying the change failed; the version in effect before it is still in use."
+rolled-back = "The version is no longer in effect."
