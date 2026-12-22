@@ -26,8 +26,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 成员 | 契约 |
 |---|---|
-| `register_client(path, calls=, inject=)` | 为调用方提供 `path`；`calls` 应答 `ctx.host.call` |
-| `clients()` | 已注册的客户端模块：条目 id、修订号、calls |
+| `register_client(path, calls=, inject=, modules=)` | 为调用方提供 `path`；`calls` 应答 `ctx.host.call`；`modules`：与 `path` 同目录的 ES 模块文件名（`[a-z0-9-]+.js`），脚本用 `ctx.module(名)` 导入 |
+| `clients()` | 已注册的客户端模块：条目 id、修订号、calls、modules |
 | `slots()` | 页面的扩展槽及其种类与 props（`SLOTS`） |
 | `seats()` | 页面的席位及其区域（`SEATS`） |
 | `page_api` | 页面接口的版本（`PAGE_API`） |
@@ -47,6 +47,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `GET /page/{path}` | `page/` 之下的 `.js`、`.css`；`ETag` 相同时 304；其余 404 |
 | `GET /plugins/boot.json` | 同一份清单；供未内嵌清单的页面获取 |
 | `GET /plugins/{entry}/client.js` | 插件的浏览器模块（`?rev=`：文件的 mtime 与大小） |
+| `GET /plugins/{entry}/{name}` | 该插件登记的另一个模块文件；未登记的名称 404 |
 | `POST /plugins/{entry}/call/{m}` | JSON body → `calls[m](args)` → `{"result": ...}` |
 | `GET /vendor/{name}` | `VENDOR_FILES` 中的脚本，可缓存一年；其余 404 |
 | `GET /api/webui/prefs` | `{"unpinnedPanels": [ids]}` |
@@ -256,7 +257,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | 项 | 契约 |
 |---|---|
 | 检查 | 页面等到的每一次重启之后（`waitForRestart`）：取 `GET /plugins/boot.json`，与页面加载时的那份比较 |
-| 比较的内容 | 各浏览器模块的条目 id 与带修订号的地址；各席位的归属 |
+| 比较的内容 | 各浏览器模块的条目 id、脚本与各模块文件带修订号的地址；各席位的归属 |
 | 不同 | 页面顶部出现提示「插件有变更，刷新页面后生效」，带「刷新页面」与关闭两个按钮；不自动消失 |
 | 相同 | 无提示：重启没有改动页面运行的东西 |
 | 「刷新页面」 | 提示里的按钮；侧边栏「更多」菜单里的同名一项，随时可用 |
@@ -348,6 +349,15 @@ window.__PyhModules__.load({
 |---|---|
 | 值 | patch 条目的 id |
 | 只注册一个模块的文件 | 按其条目 id 接受 |
+
+脚本较大时拆成多个文件：
+
+| 文件 | 形态 | 加载 |
+|---|---|---|
+| `client.js` | 普通脚本，调用 `window.__PyhModules__.load` | 页面加载 |
+| 同目录的其余模块（`register_client` 的 `modules`） | ES 模块，`export` 自己的名称，彼此用相对路径 `import` | `await ctx.module("<文件名>")` |
+
+模块文件的地址带各自的修订号，列在清单该插件的 `modules` 里。
 
 `main` 槽位的页面：
 

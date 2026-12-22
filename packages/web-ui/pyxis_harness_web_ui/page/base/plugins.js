@@ -84,6 +84,10 @@ function pluginContext(id) {
     },
     api: json,
     host: { call: (method, args) => hostCall(id, method, args) },
+    module: (name) => {
+      const url = window.__PYH_BOOT__?.plugins?.find((p) => p.id === id)?.modules?.[name];
+      return url ? import(url) : Promise.reject(new Error(`plugin ${id} registered no module ${name}`));
+    },
     rightbar: {
       openTab: (kind, opts) => act("openTab", kind, opts),
       openFile: (path, params) => act("openFile", path, params),

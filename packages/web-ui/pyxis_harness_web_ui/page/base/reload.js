@@ -6,9 +6,9 @@ import { state } from "./state.js";
 
 const PLACE = "pyh.place.v1"; // sessionStorage: where the page was when it reloaded itself
 
-/** What a boot manifest says the page runs of the plugins: their modules by revision, and who holds each seat. */
+/** What a boot manifest says the page runs of the plugins: their scripts and modules by revision, and who holds each seat. */
 function composition(boot) {
-  return JSON.stringify([(boot?.plugins || []).map((p) => [p.id, p.url]).sort(), boot?.seats || {}]);
+  return JSON.stringify([(boot?.plugins || []).map((p) => [p.id, p.url, p.modules || {}]).sort(), boot?.seats || {}]);
 }
 
 /** Reload the page; it comes back at the session or panel it shows now. */

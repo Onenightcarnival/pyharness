@@ -3,7 +3,8 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from textwrap import dedent
 from typing import Any, ClassVar
@@ -181,20 +182,49 @@ class Config(BaseModel):
     plugins_prefix: str = "/plugins"
 
 
+MODULE_NAME = re.compile(r"[a-z0-9][a-z0-9-]*\.js")  # a file beside the entry's `client.js`
+
+
 class ClientModule:
-    def __init__(self, entry: str, path: Path, calls: dict[str, Callable[..., Any]], inject: list[str]) -> None:
+    """
+    The browser module of one entry: ``client.js`` and the modules it imports.
+
+    | field     | content                                                         |
+    |-----------|-----------------------------------------------------------------|
+    | `path`    | the script the page loads                                       |
+    | `modules` | name -> file beside it: ES modules the script imports by name   |
+    | `calls`   | method -> function answering ``ctx.host.call``                  |
+    """
+
+    def __init__(
+        self,
+        entry: str,
+        path: Path,
+        calls: dict[str, Callable[..., Any]],
+        inject: list[str],
+        modules: dict[str, Path] | None = None,
+    ) -> None:
         self.entry = entry
         self.path = path
         self.calls = calls
         self.inject = inject
+        self.modules = modules or {}
 
-    @property
-    def rev(self) -> str:
+    @staticmethod
+    def _rev(path: Path) -> str:
         try:
-            stat = self.path.stat()
+            stat = path.stat()
         except OSError:
             return "0"
         return f"{int(stat.st_mtime)}-{stat.st_size}"
+
+    @property
+    def rev(self) -> str:
+        return self._rev(self.path)
+
+    def urls(self, prefix: str) -> dict[str, str]:
+        """Name -> address of each further module, with its revision."""
+        return {name: f"{prefix}/{self.entry}/{name}?rev={self._rev(file)}" for name, file in self.modules.items()}
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -203,6 +233,7 @@ class ClientModule:
             "rev": self.rev,
             "calls": sorted(self.calls),
             "inject": list(self.inject),
+            "modules": sorted(self.modules),
         }
 
 
@@ -320,20 +351,33 @@ class WebUIService(Service):
 
     # ------------------------------------------------------------------ registry
     def register_client(
-        self, path: str | Path, *, calls: dict[str, Callable[..., Any]] | None = None, inject: list[str] | None = None
+        self,
+        path: str | Path,
+        *,
+        calls: dict[str, Callable[..., Any]] | None = None,
+        inject: list[str] | None = None,
+        modules: Sequence[str] = (),
     ) -> Callable[[], Any]:
         """
         Serve ``path`` as the calling plugin's browser module; ``calls`` answer ``ctx.host.call``.
 
-        Returns the disposer.
+        ``modules``: names of ES modules in the directory of ``path`` (``[a-z0-9-]+.js``); the script imports
+        one with ``ctx.module(name)``. Returns the disposer.
         """
         entry = self.caller.entry_id
         file = Path(path).expanduser().resolve()
         if not file.is_file():
             raise ValueError(f"client module {file} does not exist")
+        further: dict[str, Path] = {}
+        for name in modules:
+            if not MODULE_NAME.fullmatch(name) or name == file.name:
+                raise ValueError(f"module name {name!r} is not a `.js` file name beside {file.name}")
+            if not (file.parent / name).is_file():
+                raise ValueError(f"module {file.parent / name} does not exist")
+            further[name] = file.parent / name
         if entry in self._clients:
             raise ValueError(f"entry {entry!r} already registered a client module")
-        self._clients[entry] = ClientModule(entry, file, dict(calls or {}), list(inject or []))
+        self._clients[entry] = ClientModule(entry, file, dict(calls or {}), list(inject or []), further)
         return self.caller.on_dispose(lambda: self._clients.pop(entry, None))
 
     def clients(self) -> list[dict[str, Any]]:
@@ -352,6 +396,7 @@ class WebUIService(Service):
                 {
                     "id": c.entry,
                     "url": f"{prefix}/{c.entry}/client.js?rev={c.rev}",
+                    "modules": c.urls(prefix),
                     "inject": c.inject,
                     "calls": sorted(c.calls),
                 }
@@ -399,6 +444,18 @@ class WebUIService(Service):
             except OSError as exc:
                 raise HTTPException(404, str(exc)) from None
             return Response(body, media_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+        @router.get(prefix + "/{entry}/{name}")
+        async def client_module(entry: str, name: str) -> Response:
+            client = self._clients.get(entry)
+            file = client.modules.get(name) if client is not None else None
+            if file is None:
+                raise HTTPException(404, f"entry {entry!r} has no client module {name!r}")
+            try:
+                body = file.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise HTTPException(404, str(exc)) from None
+            return Response(body, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
         @router.post(prefix + "/{entry}/call/{method}")
         async def call(entry: str, method: str, request: Request) -> dict[str, Any]:

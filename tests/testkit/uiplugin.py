@@ -26,4 +26,4 @@ def apply(ctx: Any, config: Config) -> None:
     async def slow(args: dict[str, Any]) -> str:
         return "async ok"
 
-    ctx.webui.register_client(CLIENT, calls={"stats": stats, "slow": slow})
+    ctx.webui.register_client(CLIENT, calls={"stats": stats, "slow": slow}, modules=["uiplugin-lib.js"])

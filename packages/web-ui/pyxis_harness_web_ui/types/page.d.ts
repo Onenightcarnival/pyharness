@@ -218,6 +218,8 @@ declare module "pyxis-harness" {
     };
     api(path: string, init?: RequestInit): Promise<any>;
     host: { call(method: string, args?: Record<string, unknown>): Promise<any> };
+    /** An ES module the plugin registered beside its script (`register_client(..., modules=[name])`). */
+    module(name: string): Promise<any>;
     rightbar: {
       openTab(kind: string, options?: TabOptions): string | null;
       openFile(path: string, params?: Record<string, unknown>): string | null;

@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import httpx
+import pytest
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_web_ui import INDEX, PAGE, PAGE_API, PAGE_TYPES, TYPES, VENDOR, PrefsStore
@@ -53,12 +54,22 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
                 and "__PyhModules__" in js.text
             )
             assert (await c.get("/plugins/nope/client.js")).status_code == 404
+            # A further module of the entry: listed with its revision, served by its name alone.
+            assert list(plugin["modules"]) == ["uiplugin-lib.js"]
+            assert plugin["modules"]["uiplugin-lib.js"].startswith("/plugins/uiplugin/uiplugin-lib.js?rev=")
+            module = await c.get(plugin["modules"]["uiplugin-lib.js"])
+            assert module.headers["content-type"].startswith("text/javascript") and "export const" in module.text
+            for missing in ("uiplugin.py", "uiplugin_client.js", "nope.js"):
+                assert (await c.get(f"/plugins/uiplugin/{missing}")).status_code == 404
             r = await c.post("/plugins/uiplugin/call/stats", json={"echo": 1})
             assert r.json() == {"result": {"greeting": "hello", "echo": 1}}
             assert (await c.post("/plugins/uiplugin/call/slow", json={})).json() == {"result": "async ok"}
             assert (await c.post("/plugins/uiplugin/call/stats", json={"fail": True})).status_code == 422
             assert (await c.post("/plugins/uiplugin/call/stats", json=[1])).status_code == 422
             assert (await c.post("/plugins/uiplugin/call/missing", json={})).status_code == 404
+        for bad in ("../uiplugin.py", "uiplugin_client.js", "nope.js", "Upper.js"):
+            with pytest.raises(ValueError, match=r"^module "):
+                webui.register_client(Path(__file__).with_name("testkit") / "uiplugin_client.js", modules=[bad])
         # The inspect topic lists slots and clients.
         tool = next(t for t in h.get("tools").list() if t.name == "harness_inspect")
         ui = json.loads(tool.invoke({"topic": "ui"}))
