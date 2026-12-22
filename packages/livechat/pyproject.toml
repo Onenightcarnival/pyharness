@@ -1,6 +1,6 @@
 [project]
 name = "pyxis-harness-livechat"
-version = "0.1.1.dev14"
+version = "0.1.1.dev15"
 description = "PyxisHarness plugin: a voice call beside a session, with a realtime voice model that hands tasks to the session's agent"
 license = "MIT"
 requires-python = ">=3.12"
@@ -16,9 +16,9 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
 dependencies = [
-    "pyxis-harness-core==0.1.1.dev14",
-    "pyxis-harness-http==0.1.1.dev14",
-    "pyxis-harness-voice==0.1.1.dev14",
+    "pyxis-harness-core==0.1.1.dev15",
+    "pyxis-harness-http==0.1.1.dev15",
+    "pyxis-harness-voice==0.1.1.dev15",
     "fastapi==0.162.0",
     "httpx==0.28.1",
     "pydantic==2.14.1",
