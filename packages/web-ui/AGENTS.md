@@ -26,7 +26,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 | 成员 | 契约 |
 |---|---|
-| `register_client(path, calls=, inject=, modules=)` | 为调用方提供 `path`；`calls` 应答 `ctx.host.call`；`modules`：与 `path` 同目录的 ES 模块文件名（`[a-z0-9-]+.js`），脚本用 `ctx.module(名)` 导入 |
+| `register_client(path, calls=, inject=, modules=)` | 为调用方提供 `path`；`calls` 应答 `ctx.host.call`；`modules`：脚本用 `ctx.module(名)` 导入的 ES 模块，各自名为 `[a-z0-9-]+.js`；字符串是与 `path` 同目录的文件名，`Path` 是任意位置的文件，以其文件名提供 |
 | `clients()` | 已注册的客户端模块：条目 id、修订号、calls、modules |
 | `slots()` | 页面的扩展槽及其种类与 props（`SLOTS`） |
 | `seats()` | 页面的席位及其区域（`SEATS`） |

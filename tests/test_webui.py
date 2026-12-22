@@ -67,9 +67,12 @@ async def test_page_carries_the_boot_manifest_and_serves_client_modules(home):
             assert (await c.post("/plugins/uiplugin/call/stats", json={"fail": True})).status_code == 422
             assert (await c.post("/plugins/uiplugin/call/stats", json=[1])).status_code == 422
             assert (await c.post("/plugins/uiplugin/call/missing", json={})).status_code == 404
-        for bad in ("../uiplugin.py", "uiplugin_client.js", "nope.js", "Upper.js"):
+        elsewhere = Path(__file__).with_name("js")  # a module of another directory comes as a path
+        twice = ["uiplugin-lib.js", Path(__file__).with_name("testkit") / "uiplugin-lib.js"]
+        for bad in ("../uiplugin.py", "uiplugin_client.js", "nope.js", "Upper.js", elsewhere / "absent.js", twice):
             with pytest.raises(ValueError, match=r"^module "):
-                webui.register_client(Path(__file__).with_name("testkit") / "uiplugin_client.js", modules=[bad])
+                script = Path(__file__).with_name("testkit") / "uiplugin_client.js"
+                webui.register_client(script, modules=bad if isinstance(bad, list) else [bad])
         # The inspect topic lists slots and clients.
         tool = next(t for t in h.get("tools").list() if t.name == "harness_inspect")
         ui = json.loads(tool.invoke({"topic": "ui"}))

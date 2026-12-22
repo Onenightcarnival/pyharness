@@ -356,25 +356,28 @@ class WebUIService(Service):
         *,
         calls: dict[str, Callable[..., Any]] | None = None,
         inject: list[str] | None = None,
-        modules: Sequence[str] = (),
+        modules: Sequence[str | Path] = (),
     ) -> Callable[[], Any]:
         """
         Serve ``path`` as the calling plugin's browser module; ``calls`` answer ``ctx.host.call``.
 
-        ``modules``: names of ES modules in the directory of ``path`` (``[a-z0-9-]+.js``); the script imports
-        one with ``ctx.module(name)``. Returns the disposer.
+        ``modules``: ES modules the script imports with ``ctx.module(name)``, each named ``[a-z0-9-]+.js``:
+        a ``str`` is a file name in the directory of ``path``, a ``Path`` is a file anywhere, served under
+        its own name. Returns the disposer.
         """
         entry = self.caller.entry_id
         file = Path(path).expanduser().resolve()
         if not file.is_file():
             raise ValueError(f"client module {file} does not exist")
         further: dict[str, Path] = {}
-        for name in modules:
-            if not MODULE_NAME.fullmatch(name) or name == file.name:
-                raise ValueError(f"module name {name!r} is not a `.js` file name beside {file.name}")
-            if not (file.parent / name).is_file():
-                raise ValueError(f"module {file.parent / name} does not exist")
-            further[name] = file.parent / name
+        for item in modules:
+            source = item.expanduser().resolve() if isinstance(item, Path) else file.parent / item
+            name = source.name if isinstance(item, Path) else item
+            if not MODULE_NAME.fullmatch(name) or name == file.name or name in further:
+                raise ValueError(f"module name {name!r} is not a `.js` file name of its own beside {file.name}")
+            if not source.is_file():
+                raise ValueError(f"module {source} does not exist")
+            further[name] = source
         if entry in self._clients:
             raise ValueError(f"entry {entry!r} already registered a client module")
         self._clients[entry] = ClientModule(entry, file, dict(calls or {}), list(inject or []), further)
