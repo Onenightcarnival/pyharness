@@ -134,6 +134,7 @@ bun run --bun dist                                            # desktop/
 | 工具 | bun 运行 `electron-builder`；Electron 取自 `electron-builder` 的缓存，缺少时下载 |
 | 图标 | `resources/icon.png`；`electron-builder` 由它生成各尺寸 |
 | 签名 | ad-hoc（`mac.identity: "-"`）；`codesign --verify --deep --strict` 通过 |
+| 权限（macOS） | `resources/entitlements.mac.plist`：JIT、未签名的可执行内存、关闭库校验、音频输入；`Info.plist` 的 `NSMicrophoneUsageDescription`：语音模式首次开启时系统据此询问麦克风权限 |
 | Gatekeeper | 未公证：下载得到的副本首次打开被拦截，需在「系统设置 → 隐私与安全性」里放行 |
 | 应用内的源码 | `main.js`、`preload.js`、`update.js`、`probe.js`、`splash.html`，打成 asar |
 

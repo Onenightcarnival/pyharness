@@ -57,6 +57,11 @@
       ],
       "category": "public.app-category.developer-tools",
       "identity": "-",
+      "entitlements": "resources/entitlements.mac.plist",
+      "entitlementsInherit": "resources/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "PyxisHarness uses the microphone for voice mode: what you say becomes the next message of the session."
+      },
       "artifactName": "PyxisHarness-${version}-mac-${arch}.${ext}",
       "icon": "resources/icon.png"
     },
