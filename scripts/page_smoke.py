@@ -318,7 +318,22 @@ async def actions(page: Page) -> str:
     known = await page.run(f"(async () => {act}('hasFile', 'no such file'))()")
     if after == before or known is not False:
         raise Failure(f"the right sidebar answers open {before} then {after}, and hasFile {known}")
-    return "the right sidebar answers its actions"
+    # A plugin sends a message as the user does; the draft in the input stays.
+    replies = "document.querySelectorAll('#log .aiBlock').length"
+    count = await page.run(replies)
+    await page.run("document.getElementById('input').value = 'a draft'")
+    send = f"await {act}('sendMessage', {json.dumps(REPLY)})"
+    sent = f"(async () => {{ try {{ {send}; return 'sent'; }} catch (e) {{ return e.message; }} }})()"
+    if (answer := await page.run(sent)) != "sent":
+        raise Failure(f"sendMessage: {answer}")
+    busy = await page.run(sent)
+    await page.wait(f"{replies} > {count} && {IDLE}", TURN, "the reply to a sent message")
+    draft = await page.run("document.getElementById('input').value")
+    await page.run("document.getElementById('input').value = ''")
+    if busy == "sent" or draft != "a draft":
+        raise Failure(f"a second send while the turn ran answered {busy!r}; the draft is {draft!r}")
+    await page.run(f"(async () => {{ await {act}('cancelRun'); }})()")
+    return "the right sidebar answers its actions; a message sent through the page gets its reply"
 
 
 async def seats(page: Page) -> str:

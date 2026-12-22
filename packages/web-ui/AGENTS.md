@@ -137,6 +137,8 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `rightbarOpen()`、`toggleRightbar()` | `rightbar/` | 是否展开；展开或收起 |
 | `addSelection(spot)` | `conversation/` | 把选取的位置加入输入区 |
 | `noteHandEdit(path, change)` | `conversation/` | 记下用户就地改过的文件 |
+| `sendMessage(text)` | `conversation/` | 把 `text` 作为当前会话的下一条用户消息发出，与在输入框里发送相同；输入框里的草稿不动。harness 收下后兑现；有回合在运行、有审批或提问在等、请求失败时拒绝 |
+| `cancelRun()` | `conversation/` | 取消当前会话正在运行的回合 |
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 

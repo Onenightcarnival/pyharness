@@ -214,6 +214,62 @@ async function continueRun() {
     updateComposer();
   }
 }
+/** The current session, created from the hero's choices when there is none; false when it could not be. */
+async function ensureSession(title) {
+  if (state.current) return true;
+  try {
+    enterSession(
+      await json("/sessions", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title.slice(0, 60),
+          model: state.sessionModel,
+          workspace: state.sessionWorkspace,
+          mode: state.sessionMode,
+          preset: state.sessionPreset,
+          temporary: !!state.sessionTemporary,
+        }),
+      }),
+    );
+  } catch (err) {
+    toast(err.message);
+    return false;
+  }
+  return true;
+}
+/**
+ * Send `text` as the user's next message of the current session, as typing it and sending does; the draft in
+ * the input stays. Resolves once the harness took the message; rejects when it did not: a turn runs, an
+ * approval or question waits, or the request failed.
+ */
+async function sendMessage(text) {
+  const content = String(text ?? "").trim();
+  if (!content) throw new Error("empty message");
+  if (state.streaming) throw new Error(T.busy);
+  if (state.pending) throw new Error(state.pendingKind === "ask_user" ? T.questionPending : T.approvalPending);
+  if (!(await ensureSession(content))) throw new Error("no session");
+  addUser(content, []);
+  scrollToEnd(true);
+  let res;
+  try {
+    res = await api(`/sessions/${state.current}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ content, images: [], selections: [], edits: [] }),
+    });
+  } catch (err) {
+    addLine(err.status === 409 ? T.busy : err.message, "error");
+    throw err;
+  }
+  consume(res).catch((err) => {
+    addLine(err.message, "error");
+    state.streaming = false;
+    updateComposer();
+  });
+}
+/** Cancel the running turn of the current session; resolves when the harness answered. */
+async function cancelRun() {
+  if (state.current) await api(`/sessions/${state.current}/cancel`, { method: "POST" }).catch(() => {});
+}
 let dockDisposers = [];
 export function renderDock() {
   for (const d of dockDisposers) d();
@@ -317,26 +373,7 @@ export function wire() {
       toast(state.pendingKind === "ask_user" ? T.questionPending : T.approvalPending);
       return;
     }
-    if (!state.current) {
-      let s;
-      try {
-        s = await json("/sessions", {
-          method: "POST",
-          body: JSON.stringify({
-            title: (text || attachments[0].name).slice(0, 60),
-            model: state.sessionModel,
-            workspace: state.sessionWorkspace,
-            mode: state.sessionMode,
-            preset: state.sessionPreset,
-            temporary: !!state.sessionTemporary,
-          }),
-        });
-      } catch (err) {
-        toast(err.message);
-        return;
-      }
-      enterSession(s);
-    }
+    if (!(await ensureSession(text || attachments[0].name))) return;
     input.value = "";
     autosize();
     attachments.length = 0;
@@ -369,5 +406,5 @@ export function wire() {
   });
   onSlot("conversation.composer.dock", renderDock);
   on("ready", renderDock);
-  provide({ addSelection, noteHandEdit });
+  provide({ addSelection, noteHandEdit, sendMessage, cancelRun });
 }

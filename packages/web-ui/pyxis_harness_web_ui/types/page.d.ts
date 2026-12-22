@@ -127,6 +127,10 @@ declare module "pyxis-harness" {
     toggleRightbar(): void;
     addSelection(spot: { path: string; element?: string; lines?: [number, number] | null; excerpt: string; text?: string }): void;
     noteHandEdit(path: string, change: { old: string; new: string } | null): void;
+    /** Send `text` as the user's next message of the current session; rejects when the harness did not take it. */
+    sendMessage(text: string): Promise<void>;
+    /** Cancel the running turn of the current session. */
+    cancelRun(): Promise<void>;
   }
 
   export interface RightbarTab {
