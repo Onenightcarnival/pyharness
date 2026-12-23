@@ -17,7 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "pyxis-harness-core==0.1.1.dev15",
-    "pyxis-harness-http==0.1.1.dev15",
+    "pyxis-harness-web==0.1.1.dev15",
     "pyxis-harness-plugin-manager==0.1.1.dev15",
     "dulwich==1.2.22",
     "fastapi==0.162.0",

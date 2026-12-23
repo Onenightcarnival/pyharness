@@ -1,0 +1,15 @@
+# pyxis-harness-web
+
+HTTP 服务、接口、页面：一个发行包，三个插件。
+
+| 模块 | 条目 | 插件 | 文档 |
+|---|---|---|---|
+| `pyxis_harness_http` | `http` | `pyxis-harness-http` | [AGENTS.md](pyxis_harness_http/AGENTS.md) |
+| `pyxis_harness_api` | `api` | `pyxis-harness-api` | [AGENTS.md](pyxis_harness_api/AGENTS.md) |
+| `pyxis_harness_web_ui` | `web-ui` | `pyxis-harness-web-ui` | [AGENTS.md](pyxis_harness_web_ui/AGENTS.md) |
+
+| 项 | 契约 |
+|---|---|
+| 合并的范围 | 发行包；模块名、插件名、条目各自不变 |
+| 模块的文档 | 模块目录里的 `AGENTS.md`，随 wheel 安装 |
+| 类型声明 | entry point 组 `pyxis_harness.types`：`page`（`pyxis_harness_web_ui`） |

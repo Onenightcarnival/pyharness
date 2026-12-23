@@ -250,7 +250,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `rightbar.expand` | `rightbar/` | `trail`：行尾 |
 | `conversation.views` | `conversation/` | `below`：标题行之下 |
 
-示例：[`examples/pyxis-harness-plain-sidebar`](../../examples/pyxis-harness-plain-sidebar)（侧栏）、[`examples/pyxis-harness-drawer-layout`](../../examples/pyxis-harness-drawer-layout)（整体布局）。
+示例：[`examples/pyxis-harness-plain-sidebar`](../../../examples/pyxis-harness-plain-sidebar)（侧栏）、[`examples/pyxis-harness-drawer-layout`](../../../examples/pyxis-harness-drawer-layout)（整体布局）。
 
 ## 刷新页面
 

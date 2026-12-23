@@ -67,7 +67,7 @@ def test_the_tools_shipped_are_the_tools_of_the_checkout():
 def test_the_declarations_come_from_the_installed_distributions():
     names = [path.name for path in javascript.declarations()]
     assert names == ["dom.d.ts", "page.d.ts"]
-    web_ui = tomllib.loads((ROOT / "packages" / "web-ui" / "pyproject.toml").read_text())["project"]
+    web_ui = tomllib.loads((ROOT / "packages" / "web" / "pyproject.toml").read_text())["project"]
     assert web_ui["entry-points"][javascript.TYPES_GROUP] == {"page": "pyxis_harness_web_ui:TYPES"}
 
 

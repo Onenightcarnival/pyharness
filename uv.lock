@@ -12,7 +12,6 @@ members = [
     "pyxis-harness-agent",
     "pyxis-harness-agent-acp",
     "pyxis-harness-agent-loop-deepagents",
-    "pyxis-harness-api",
     "pyxis-harness-ask-user",
     "pyxis-harness-auto-review",
     "pyxis-harness-bun",
@@ -26,7 +25,6 @@ members = [
     "pyxis-harness-evolve",
     "pyxis-harness-gateway",
     "pyxis-harness-html",
-    "pyxis-harness-http",
     "pyxis-harness-http-client",
     "pyxis-harness-inspect",
     "pyxis-harness-launcher",
@@ -45,8 +43,8 @@ members = [
     "pyxis-harness-terminal",
     "pyxis-harness-tools",
     "pyxis-harness-voice",
+    "pyxis-harness-web",
     "pyxis-harness-web-tools",
-    "pyxis-harness-web-ui",
     "pyxis-harness-workspace",
     "pyxis-harness-workspace-changes",
 ]
@@ -1850,7 +1848,6 @@ dependencies = [
     { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-agent-acp" },
     { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-api" },
     { name = "pyxis-harness-ask-user" },
     { name = "pyxis-harness-auto-review" },
     { name = "pyxis-harness-bun" },
@@ -1864,7 +1861,6 @@ dependencies = [
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
     { name = "pyxis-harness-html" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
@@ -1882,8 +1878,8 @@ dependencies = [
     { name = "pyxis-harness-terminal" },
     { name = "pyxis-harness-tools" },
     { name = "pyxis-harness-voice" },
+    { name = "pyxis-harness-web" },
     { name = "pyxis-harness-web-tools" },
-    { name = "pyxis-harness-web-ui" },
     { name = "pyxis-harness-workspace" },
     { name = "pyxis-harness-workspace-changes" },
 ]
@@ -1893,7 +1889,6 @@ requires-dist = [
     { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-api", editable = "packages/api" },
     { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
     { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
@@ -1907,7 +1902,6 @@ requires-dist = [
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
     { name = "pyxis-harness-html", editable = "packages/html" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
@@ -1925,8 +1919,8 @@ requires-dist = [
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
     { name = "pyxis-harness-workspace", editable = "packages/workspace" },
     { name = "pyxis-harness-workspace-changes", editable = "packages/workspace-changes" },
 ]
@@ -1990,29 +1984,6 @@ requires-dist = [
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
-]
-
-[[package]]
-name = "pyxis-harness-api"
-version = "0.1.1.dev15"
-source = { editable = "packages/api" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "pygments" },
-    { name = "pyxis-harness-agent" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-    { name = "pyxis-harness-workspace" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "pygments", specifier = "==2.21.0" },
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
 ]
 
 [[package]]
@@ -2156,9 +2127,8 @@ dependencies = [
     { name = "pyxis-harness-agent-loop-deepagents" },
     { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-mcp" },
-    { name = "pyxis-harness-web-ui" },
+    { name = "pyxis-harness-web" },
     { name = "pyyaml" },
 ]
 
@@ -2169,9 +2139,8 @@ requires-dist = [
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyyaml", specifier = "==6.0.3" },
 ]
 
@@ -2235,8 +2204,8 @@ dependencies = [
     { name = "packaging" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-plugin-manager" },
+    { name = "pyxis-harness-web" },
     { name = "pyyaml" },
 ]
 
@@ -2249,8 +2218,8 @@ requires-dist = [
     { name = "packaging", specifier = "==26.3" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-plugin-manager", editable = "packages/plugin-manager" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyyaml", specifier = "==6.0.3" },
 ]
 
@@ -2264,9 +2233,8 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-llm" },
-    { name = "pyxis-harness-web-ui" },
+    { name = "pyxis-harness-web" },
     { name = "uvicorn" },
 ]
 
@@ -2277,9 +2245,8 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
 
@@ -2309,23 +2276,6 @@ requires-dist = [
 ]
 
 [[package]]
-name = "pyxis-harness-http"
-version = "0.1.1.dev15"
-source = { editable = "packages/http" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "pyxis-harness-core" },
-    { name = "uvicorn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "uvicorn", specifier = "==0.54.0" },
-]
-
-[[package]]
 name = "pyxis-harness-http-client"
 version = "0.1.1.dev15"
 source = { editable = "packages/http-client" }
@@ -2335,10 +2285,9 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-tools" },
-    { name = "pyxis-harness-web-ui" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2348,10 +2297,9 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2395,8 +2343,8 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-voice" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2405,8 +2353,8 @@ requires-dist = [
     { name = "httpx", specifier = "==0.28.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2498,9 +2446,9 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2510,9 +2458,9 @@ requires-dist = [
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2524,7 +2472,6 @@ dependencies = [
     { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-agent-acp" },
     { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-api" },
     { name = "pyxis-harness-ask-user" },
     { name = "pyxis-harness-auto-review" },
     { name = "pyxis-harness-bun" },
@@ -2538,7 +2485,6 @@ dependencies = [
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
     { name = "pyxis-harness-html" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-http-client" },
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
@@ -2556,8 +2502,8 @@ dependencies = [
     { name = "pyxis-harness-terminal" },
     { name = "pyxis-harness-tools" },
     { name = "pyxis-harness-voice" },
+    { name = "pyxis-harness-web" },
     { name = "pyxis-harness-web-tools" },
-    { name = "pyxis-harness-web-ui" },
     { name = "pyxis-harness-workspace" },
     { name = "pyxis-harness-workspace-changes" },
 ]
@@ -2578,7 +2524,6 @@ requires-dist = [
     { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
     { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-api", editable = "packages/api" },
     { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
     { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
@@ -2592,7 +2537,6 @@ requires-dist = [
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
     { name = "pyxis-harness-html", editable = "packages/html" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-http-client", editable = "packages/http-client" },
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
@@ -2610,8 +2554,8 @@ requires-dist = [
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
     { name = "pyxis-harness-workspace", editable = "packages/workspace" },
     { name = "pyxis-harness-workspace-changes", editable = "packages/workspace-changes" },
 ]
@@ -2638,8 +2582,7 @@ dependencies = [
     { name = "opentelemetry-sdk" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
-    { name = "pyxis-harness-web-ui" },
+    { name = "pyxis-harness-web" },
     { name = "requests" },
 ]
 
@@ -2652,8 +2595,7 @@ requires-dist = [
     { name = "opentelemetry-sdk", specifier = "==1.45.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "requests", specifier = "==2.34.2" },
 ]
 
@@ -2696,9 +2638,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "pymysql" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2709,9 +2651,9 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pymysql", specifier = "==1.2.3" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2724,9 +2666,9 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2736,9 +2678,9 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2753,9 +2695,8 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-llm" },
-    { name = "pyxis-harness-web-ui" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2767,9 +2708,8 @@ requires-dist = [
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-llm", editable = "packages/llm" },
-    { name = "pyxis-harness-web-ui", editable = "packages/web-ui" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2781,8 +2721,8 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langgraph" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
     { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-web" },
     { name = "websockets" },
 ]
 
@@ -2792,8 +2732,8 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "websockets", specifier = "==17.3" },
 ]
 
@@ -2823,7 +2763,7 @@ dependencies = [
     { name = "httpx" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-http" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2832,7 +2772,32 @@ requires-dist = [
     { name = "httpx", specifier = "==0.28.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-http", editable = "packages/http" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
+]
+
+[[package]]
+name = "pyxis-harness-web"
+version = "0.1.1.dev15"
+source = { editable = "packages/web" }
+dependencies = [
+    { name = "fastapi" },
+    { name = "pygments" },
+    { name = "pyxis-harness-agent" },
+    { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-workspace" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "pygments", specifier = "==2.21.0" },
+    { name = "pyxis-harness-agent", editable = "packages/agent" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
+    { name = "uvicorn", specifier = "==0.54.0" },
 ]
 
 [[package]]
@@ -2856,21 +2821,6 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-tools", editable = "packages/tools" },
-]
-
-[[package]]
-name = "pyxis-harness-web-ui"
-version = "0.1.1.dev15"
-source = { editable = "packages/web-ui" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
 ]
 
 [[package]]

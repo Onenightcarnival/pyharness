@@ -1,7 +1,7 @@
 [project]
-name = "pyxis-harness-api"
+name = "pyxis-harness-web"
 version = "0.1.1.dev15"
-description = "PyxisHarness plugin: REST and SSE API under /api"
+description = "PyxisHarness: the HTTP server, the REST and SSE API, and the Web UI"
 license = "MIT"
 requires-python = ">=3.12"
 readme = "AGENTS.md"
@@ -21,27 +21,34 @@ dependencies = [
     "pyxis-harness-llm==0.1.1.dev15",
     "pyxis-harness-workspace==0.1.1.dev15",
     "fastapi==0.162.0",
+    "uvicorn==0.54.0",
     "pygments==2.21.0",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
+pyxis-harness-http = "pyxis_harness_http:HttpService"
 pyxis-harness-api = "pyxis_harness_api"
+pyxis-harness-web-ui = "pyxis_harness_web_ui:WebUIService"
+
+[project.entry-points."pyxis_harness.types"]
+page = "pyxis_harness_web_ui:TYPES"
 
 [project.urls]
 Homepage = "https://github.com/Onenightcarnival/pyharness"
 Repository = "https://github.com/Onenightcarnival/pyharness"
 Issues = "https://github.com/Onenightcarnival/pyharness/issues"
-Documentation = "https://github.com/Onenightcarnival/pyharness/tree/main/packages/api"
+Documentation = "https://github.com/Onenightcarnival/pyharness/tree/main/packages/web"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pyxis_harness_api"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"AGENTS.md" = "pyxis_harness_api/AGENTS.md"
+packages = [
+    "pyxis_harness_http",
+    "pyxis_harness_api",
+    "pyxis_harness_web_ui",
+]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../../LICENSE" = "LICENSE"

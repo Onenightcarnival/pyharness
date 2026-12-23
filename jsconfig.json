@@ -1,7 +1,7 @@
 {
   "extends": "./packages/core/pyxis_harness/tsconfig.defaults.json",
   "include": [
-    "packages/web-ui/pyxis_harness_web_ui/types/*.d.ts",
+    "packages/web/pyxis_harness_web_ui/types/*.d.ts",
     "packages/**/*.js",
     "examples/**/*.js"
   ],

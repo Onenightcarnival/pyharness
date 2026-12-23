@@ -1,4 +1,4 @@
-"""Package documentation: one ``AGENTS.md`` per package; the sources carry no file-header documentation."""
+"""Package documentation: one ``AGENTS.md`` per plugin; the sources carry no file-header documentation."""
 
 from __future__ import annotations
 
@@ -40,8 +40,16 @@ def test_every_package_has_an_agents_md_and_ships_it():
         wheel = tomllib.loads((package / "pyproject.toml").read_text())["tool"]["hatch"]["build"]["targets"]["wheel"]
         if wheel.get("bypass-selection"):  # a distribution of dependencies only
             continue
-        (module,) = wheel["packages"]
-        assert wheel["force-include"] == {"AGENTS.md": f"{module}/AGENTS.md"}, package.name
+        modules = wheel["packages"]
+        if len(modules) == 1:
+            assert wheel["force-include"] == {"AGENTS.md": f"{modules[0]}/AGENTS.md"}, package.name
+            continue
+        # A distribution of several plugins: each module carries its own document; the distribution's lists them.
+        assert "force-include" not in wheel, package.name
+        for module in modules:
+            inside = package / module / "AGENTS.md"
+            assert inside.is_file() and inside.read_text().startswith("# "), f"{package.name}: {module}/AGENTS.md"
+            assert f"({module}/AGENTS.md)" in docs.read_text(), f"{package.name}: AGENTS.md links {module}"
 
 
 def test_sources_have_no_file_header():

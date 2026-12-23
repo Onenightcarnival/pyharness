@@ -49,7 +49,7 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 格式与 lint | Biome：`recommended` 规则，另加未声明的变量与未使用的导入；行宽 120，双引号 |
 | 抑制 | 写在该行之上：`// biome-ignore lint/<组>/<规则>: <原因>` |
 | 类型 | TypeScript 检查 JavaScript（`checkJs`，`strict` 关闭）；`desktop/` 不在其中 |
-| 类型声明 | `packages/web-ui/pyxis_harness_web_ui/types/`：`page.d.ts` 是页面对插件的接口（`ctx`、帮助函数、插槽、事件、动作、公开模块），`dom.d.ts` 是页面脚本对 DOM 的宽松约定 |
+| 类型声明 | `packages/web/pyxis_harness_web_ui/types/`：`page.d.ts` 是页面对插件的接口（`ctx`、帮助函数、插槽、事件、动作、公开模块），`dom.d.ts` 是页面脚本对 DOM 的宽松约定 |
 | 类型注解 | JSDoc：`/** @type {...} */`、`/** @param {...} name */` |
 
 ## 目录
@@ -57,9 +57,9 @@ PYH_TEST_POSTGRES_DSN=postgresql://user@127.0.0.1:5432/pyh_test uv run pytest -q
 | 路径 | 内容 |
 |---|---|
 | `packages/core` | 内核：服务容器、事件、组合、Loader、生命周期、CLI |
-| `packages/*` | 内核插件；每个包一个 entry point |
+| `packages/*` | 发行包：一个或几个插件；每个插件一个模块、一个 entry point |
 | `AGENTS.md` | 代码、文档、注释的统一风格要求 |
-| `packages/*/AGENTS.md` | 子包的设计文档；代码文件不带文件头文档 |
+| `packages/*/AGENTS.md` | 发行包的设计文档；带几个插件的发行包：各插件的在其模块目录里（`packages/*/<模块>/AGENTS.md`），发行包的只列出它们。代码文件不带文件头文档 |
 | `packages/*/<模块>/__init__.py` | 导入与 `__all__`；实现在具名模块中（`service.py`、`plugin.py`、`bundle.py`） |
 | `packages/meta` | `pyxis-harness`：入口发行包；依赖全部插件包，带 `base` bundle |
 | `packages/plugin-manager/pyxis_harness_plugin_manager/skills` | agent 可读的 skills；`references/packages.md` 由 `scripts/gen_packages.py` 生成 |
