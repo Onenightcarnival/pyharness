@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
+from pathlib import Path
 
 import httpx
 import pytest
@@ -208,3 +210,49 @@ async def test_a_cancelled_run_ends_the_agent_s_prompt(profile):
         seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "next"})).text)
         assert seen[-1]["outcome"] in ("completed", "error")
         await asyncio.sleep(0)
+
+
+async def test_the_agent_can_be_a_process_of_its_own(profile):
+    stand_in = str(Path(__file__).parent / "testkit" / "acp_agent.py")
+    process = {"command": sys.executable, "args": [stand_in], "env": {"ACP_TEST_MARK": "m1"}}
+    entries = [
+        {"id": "http", "config": {"serve": False}},
+        {"id": "agents", "name": "pyxis-harness-agent-acp", "config": process},
+    ]
+    async with Harness(profile, patch=entries) as h, client(h) as c:
+        assert h.get("acpAgent", None) is None
+        sid = (await c.post("/api/sessions", json={})).json()["id"]
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "hello"})).text)
+        assert [(e["type"], e.get("text") or e.get("outcome")) for e in seen] == [
+            ("token", "echo: hello m1"),
+            ("done", "completed"),
+        ]
+
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "tool"})).text)
+        assert [e["type"] for e in seen] == ["token", "tool_call", "interrupt", "done"]
+        assert seen[1]["name"] == "wipe" and seen[1]["args"] == {"what": "tool"}
+        rejected = await c.post(f"/api/sessions/{sid}/approvals", json={"decisions": [{"type": "reject"}]})
+        result, token, done = events(rejected.text)
+        assert (result["status"], result["content"], token["text"], done["outcome"]) == (
+            "error",
+            "left alone",
+            "done",
+            "completed",
+        )
+
+        agents = h.get("agents")
+        handle = agents.start_run(sid, "wait")
+        async for event in handle.subscribe():
+            if event["type"] == "token":
+                break
+        assert (await c.post(f"/api/sessions/{sid}/cancel")).json() == {"cancelled": True}
+        assert [event async for event in handle.subscribe()][-1]["outcome"] == "cancelled"
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "again"})).text)
+        assert seen[-1]["outcome"] == "completed"
+        roles = [m["role"] for m in (await c.get(f"/api/sessions/{sid}")).json()["messages"]]
+        assert roles == ["human", "ai", "human", "ai", "tool", "ai", "human", "ai", "human", "ai"]
+
+    # The stand-in keeps no sessions: the next generation says so instead of answering.
+    async with Harness(profile, patch=entries, generation=2) as h2, client(h2) as c2:
+        seen = events((await c2.post(f"/api/sessions/{sid}/messages", json={"content": "still?"})).text)
+        assert seen[-1]["outcome"] == "error" and "does not restore sessions" in seen[-2]["message"]

@@ -34,7 +34,8 @@
 | 项 | 契约 |
 |---|---|
 | 时机 | `app/ready` |
-| `config.command` | 以它启动进程，经其标准输入输出通信；`args`、`env` 一并传入 |
+| `config.command` | 以它启动进程，经其标准输入输出通信；`args` 为参数 |
+| 进程的环境 | `HOME`、`LOGNAME`、`PATH`、`SHELL`、`TERM`、`USER`（Windows 上为其对应的一组），加上 `env`；harness 进程的其余环境变量不传入 |
 | 未配置 `command` | `ctx.acpAgent.connect()`：本进程里的智能体，经内存里的一对消息通道 |
 | `initialize` | 协议版本、客户端信息；不声明文件与终端能力 |
 | `loads` | 智能体声明了 `loadSession`：上一代的会话可以再次载入 |
@@ -123,6 +124,6 @@
 |---|---|---|
 | `command` | 空 | 要启动的 ACP 智能体的可执行文件；空：用 `ctx.acpAgent` |
 | `args` | `[]` | 命令的参数 |
-| `env` | `{}` | 智能体进程的环境变量 |
+| `env` | `{}` | 加给智能体进程的环境变量 |
 
 不变量：`tests/test_agent_acp.py`。
