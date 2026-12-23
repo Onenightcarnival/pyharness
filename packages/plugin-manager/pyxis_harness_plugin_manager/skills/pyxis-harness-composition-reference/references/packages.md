@@ -13,6 +13,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | entry point | kind | provides | inject | config | contract |
 |---|---|---|---|---|---|
 | `pyxis-harness-acp-client` | service | agents |  | yes | Sessions and runs carried by Agent Client Protocol agents: the engines. |
+| `pyxis-harness-acp-config` | service | acpConfig | http, webui | yes | Model services, MCP servers and skills, defined once and given to each engine in the engine's own way. |
 | `pyxis-harness-acp-server` | service | acpAgent | agentLoop | no | The harness's deepagents loop as an Agent Client Protocol agent, through ``deepagents-acp``. |
 | `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation, on the graphs of ``ctx.agentLoop``. |
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |
@@ -54,5 +55,5 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `agents`, `market`, `http`, `api`, `web-ui`, `otel`, `voice`, `livechat` |
+| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `agents`, `market`, `http`, `api`, `web-ui`, `acp-config`, `otel`, `voice`, `livechat` |
 | `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `livechat`, `evolve` |

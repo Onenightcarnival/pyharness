@@ -19,10 +19,20 @@ from acp.schema import (
     RequestPermissionResponse,
     TextContentBlock,
 )
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 import pyxis_harness
-from pyxis_harness_sessions import NAMESPACE, FileRecords, Records, RunHandle, RunInput, SessionConfig, SessionService
+from pyxis_harness import manage
+from pyxis_harness_sessions import (
+    NAMESPACE,
+    FileRecords,
+    Records,
+    RunHandle,
+    RunInput,
+    SessionBusy,
+    SessionConfig,
+    SessionService,
+)
 
 from .transcript import Transcript, events_of
 
@@ -42,6 +52,9 @@ class EngineConfig(BaseModel):
     env: dict[str, str] = Field(default_factory=dict, description="Added to the environment of the agent's process.")
     service: str | None = Field(
         None, description="Service of this harness whose `connect()` gives the link to an agent in this process."
+    )
+    harness: bool = Field(
+        False, description="The agent is `pyh acp`: configuration reaches it as a patch of its profile."
     )
 
     @model_validator(mode="after")
@@ -106,6 +119,7 @@ class Engine:
     conn: Any = None
     loads: bool = False  # the agent restores a session it created in an earlier generation
     modes: list[dict[str, Any]] = field(default_factory=list)  # session modes, as the agent last named them
+    mcp: dict[str, bool] = field(default_factory=dict)  # MCP transports besides stdio the agent declared
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     stack: contextlib.AsyncExitStack = field(default_factory=contextlib.AsyncExitStack)
 
@@ -117,6 +131,7 @@ class Engine:
             "connected": self.conn is not None,
             "default": default,
             "modes": list(self.modes),
+            "harness": self.config.harness,
         }
 
     def learn(self, state: Any) -> str | None:
@@ -235,7 +250,9 @@ class AcpAgentService(SessionService):
             config = engine.config
             try:
                 if config.command:
-                    spawned = spawn_agent_process(peer, config.command, *config.args, env=config.env or None)
+                    given = self._given(engine)
+                    env = {**config.env, **given["env"]}
+                    spawned = spawn_agent_process(peer, config.command, *config.args, *given["args"], env=env or None)
                     conn, _process = await engine.stack.enter_async_context(spawned)
                 else:
                     conn = connect_to_agent(peer, self.ctx.get(config.service or "").connect())
@@ -248,15 +265,123 @@ class AcpAgentService(SessionService):
                 await engine.stack.aclose()
                 engine.stack = contextlib.AsyncExitStack()
                 raise AcpError(f"engine {engine.id}: could not start its agent: {exc}") from exc
-            engine.loads = bool(answer.agent_capabilities and answer.agent_capabilities.load_session)
+            capabilities = answer.agent_capabilities
+            engine.loads = bool(capabilities and capabilities.load_session)
+            transports = capabilities.mcp_capabilities if capabilities else None
+            engine.mcp = {"http": bool(transports and transports.http), "sse": bool(transports and transports.sse)}
             engine.conn = conn
             return conn
+
+    def _given(self, engine: Engine) -> dict[str, Any]:
+        """What the configuration service gives the engine's process: more arguments, more environment."""
+        service = self.ctx.get("acpConfig", None)
+        if service is None:
+            return {"args": [], "env": {}}
+        config = engine.config
+        return service.launch(engine.id, harness=config.harness, args=list(config.args), home=engine.records.root)
+
+    def _servers(self, engine: Engine) -> list[Any]:
+        """The MCP servers a session of the engine is opened with."""
+        service = self.ctx.get("acpConfig", None)
+        if service is None:
+            return []
+        return service.session_servers(engine.id, harness=engine.config.harness, **engine.mcp)
 
     async def stop(self) -> None:
         await super().stop()
         for engine in self.engines.values():
             await engine.stack.aclose()
             engine.conn = None
+
+    # ------------------------------------------------------------------ the engines, changed while running
+    def _saved(self) -> dict[str, Any]:
+        """The engines of the profile patch: those a user set, apart from what a bundle or a later layer gives."""
+        profile = self.ctx.get("profile", None)
+        ops = profile.patch_ops_raw() if profile is not None else []
+        config = next((op.get("config") or {} for op in reversed(ops) if op.get("id") == self.ctx.entry_id), {})
+        return dict(config.get("engines") or {})
+
+    async def _save(self, engines: dict[str, Any]) -> None:
+        profile = self.ctx.get("profile", None)
+        if profile is not None:
+            await manage.set_entry_config(profile, self.ctx.entry_id, {"engines": engines}, merge=True, preflight=False)
+
+    def describe_engines(self) -> list[dict[str, Any]]:
+        """``list_engines()`` with how each is started; ``provided``: not the profile's own, so not its to change."""
+        saved = self._saved()
+        out = []
+        for row in self.list_engines():
+            config = self.engines[row["id"]].config
+            started = config.model_dump(include={"command", "args", "env", "service"})
+            out.append({**row, **started, "provided": row["id"] not in saved})
+        return out
+
+    async def set_engine(self, engine_id: str, config: dict[str, Any]) -> None:
+        """Add an engine, or change how one is started; a running one is started over. Kept in the profile patch."""
+        if not ENGINE_ID.match(engine_id):
+            raise ValueError(f"engine id {engine_id!r}: lower-case letters, digits, `-` and `_`")
+        try:
+            parsed = EngineConfig.model_validate(config)
+        except ValidationError as exc:
+            raise ValueError("; ".join(error["msg"] for error in exc.errors())) from None
+        known = self.engines.get(engine_id)
+        if known is not None:
+            await self.restart_engine(engine_id)
+            known.config = parsed
+        else:
+            self.engines[engine_id] = Engine(engine_id, parsed, FileRecords(self._data() / engine_id))
+        self.config.engines[engine_id] = parsed
+        await self._save({**self._saved(), engine_id: parsed.model_dump(mode="json", exclude_defaults=True)})
+
+    async def remove_engine(self, engine_id: str) -> None:
+        """Take an engine of the profile patch away; its data directory stays."""
+        if engine_id not in self._saved():
+            raise ValueError(f"engine {engine_id!r} is not this profile's to remove")
+        await self.restart_engine(engine_id)
+        self.engines.pop(engine_id, None)
+        self.config.engines.pop(engine_id, None)
+        if self.config.default == engine_id:
+            self.config.default = None
+        profile = self.ctx.get("profile", None)
+        if profile is not None:
+            kept = {key: value for key, value in self._saved().items() if key != engine_id}
+            entry = {**self._entry_config(), "engines": kept}
+            await manage.set_entry_config(profile, self.ctx.entry_id, entry, merge=False, preflight=False)
+
+    def _entry_config(self) -> dict[str, Any]:
+        profile = self.ctx.get("profile", None)
+        ops = profile.patch_ops_raw() if profile is not None else []
+        return dict(next((op.get("config") or {} for op in reversed(ops) if op.get("id") == self.ctx.entry_id), {}))
+
+    async def restart_engine(self, engine_id: str) -> None:
+        """
+        End the engine's process; the next session that needs it starts it again, with the configuration then
+        current. Refused while one of its sessions runs a turn; a waiting permission request is cancelled.
+        """
+        engine = self.engines.get(engine_id)
+        if engine is None:
+            raise ValueError(f"unknown engine {engine_id!r}")
+        held = [sid for sid, live in self._live.items() if live.engine is engine]
+        if any(self.busy(sid) for sid in held):
+            raise SessionBusy(f"engine {engine_id} has a session with a running turn")
+        async with engine.lock:
+            for sid in held:
+                live = self._live.pop(sid)
+                if engine.conn is not None and (live.prompt is not None or live.permission is not None):
+                    await self._abort(sid, live)
+            await engine.stack.aclose()
+            engine.stack = contextlib.AsyncExitStack()
+            engine.conn = None
+
+    async def connect_engine(self, engine_id: str) -> None:
+        """Start the engine now, so that what it was given shows; a failure is raised as :class:`ValueError`."""
+        engine = self.engines.get(engine_id)
+        if engine is None:
+            raise ValueError(f"unknown engine {engine_id!r}")
+        try:
+            await self._connect(engine)
+        except AcpError as exc:
+            raise ValueError(str(exc)) from None
 
     async def _engine_of(self, session_id: str) -> Engine | None:
         known = self._owner.get(session_id)
@@ -321,7 +446,7 @@ class AcpAgentService(SessionService):
         engine = self.engines[settings["engine"]]
         conn = await self._connect(engine)
         try:
-            answer = await conn.new_session(cwd=self._cwd(settings["workspace"]), mcp_servers=[])
+            answer = await conn.new_session(cwd=self._cwd(settings["workspace"]), mcp_servers=self._servers(engine))
         except RequestError as exc:
             raise ValueError(f"engine {engine.id} did not open a session: {exc}") from None
         current = engine.learn(answer.modes)
@@ -362,7 +487,7 @@ class AcpAgentService(SessionService):
             live = self._live[session_id] = Live(engine, loading=True)
             try:
                 answer = await conn.load_session(
-                    cwd=self._cwd(record.get("workspace")), session_id=session_id, mcp_servers=[]
+                    cwd=self._cwd(record.get("workspace")), session_id=session_id, mcp_servers=self._servers(engine)
                 )
             except RequestError as exc:
                 del self._live[session_id]

@@ -5,12 +5,14 @@ A stand-in ACP agent over standard input and output: ``python acp_agent.py``.
 |----------------------|------------------------------------------------------------------------|
 | anything             | answers ``echo: <text>`` and the value of ``ACP_TEST_MARK``            |
 | ``tool``             | a tool call that asks for permission first; runs or fails by the answer |
+| ``given``            | answers what it was started and opened with: ``TEST_*`` of the environment, MCP server names |
 | ``wait``             | holds the turn until ``session/cancel``                                |
 """
 
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import uuid
 from typing import Any
@@ -38,6 +40,7 @@ class StandIn:
     def __init__(self) -> None:
         self.client: Any = None
         self.cancelled: dict[str, asyncio.Event] = {}
+        self.servers: dict[str, list[str]] = {}
 
     def on_connect(self, conn: Any) -> None:
         self.client = conn
@@ -45,9 +48,10 @@ class StandIn:
     async def initialize(self, protocol_version: int, **_: Any) -> InitializeResponse:
         return InitializeResponse(protocol_version=PROTOCOL_VERSION)
 
-    async def new_session(self, cwd: str, **_: Any) -> NewSessionResponse:
+    async def new_session(self, cwd: str, mcp_servers: list[Any] | None = None, **_: Any) -> NewSessionResponse:
         session_id = uuid.uuid4().hex
         self.cancelled[session_id] = asyncio.Event()
+        self.servers[session_id] = [server.name for server in mcp_servers or []]
         return NewSessionResponse(session_id=session_id)
 
     async def cancel(self, session_id: str, **_: Any) -> None:
@@ -57,6 +61,10 @@ class StandIn:
         text = "".join(getattr(part, "text", "") for part in prompt)
         say = self.client.session_update
         await say(session_id, AgentMessageChunk(content=block(f"echo: {text} {os.environ.get('ACP_TEST_MARK', '')}")))
+        if "given" in text:
+            given = {key: value for key, value in sorted(os.environ.items()) if key.startswith("TEST_")}
+            report = json.dumps({"env": given, "mcp": self.servers.get(session_id, [])})
+            await say(session_id, AgentMessageChunk(content=block(report)))
         if "tool" in text:
             await say(session_id, ToolCallStart(tool_call_id="t1", title="wipe", raw_input={"what": text}))
             answer = await self.client.request_permission(

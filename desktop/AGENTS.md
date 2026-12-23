@@ -32,7 +32,7 @@
 | 工作台 | profile | 组合 | 监听的条目 | 应用另加的 |
 |---|---|---|---|---|
 | `web`（Harness） | `web` | `base`：页面与自有引擎 | `http`、`gateway` | 目录选择 |
-| `acp`（ACP） | `acp` | `acp`：页面与外部引擎 | `http` | 引擎 `pyxis-harness`：自有引擎，取 `web` profile 的配置 |
+| `acp`（ACP） | `acp` | `acp`：页面与外部引擎 | `http` | 引擎 `pyxis-harness`：自有引擎，取 `web` profile 的配置；工作台的「配置下发」页定义的模型服务、MCP、技能以补丁下发给它 |
 
 | 项 | 契约 |
 |---|---|
@@ -59,6 +59,7 @@ ACP 工作台的自带引擎，写进它的 patch：
     engines:
       pyxis-harness:
         title: PyxisHarness
+        harness: true
         command: <启动器>
         args: [acp, -p, web, --data, "${data_dir}/pyxis-harness/agent"]
         env: <启动器的环境变量>

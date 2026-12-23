@@ -23,11 +23,14 @@ dependencies = [
     "pyxis-harness-voice==0.1.1.dev15",
     "pyxis-harness-livechat==0.1.1.dev15",
     "agent-client-protocol==1.1.0",
+    "fastapi==0.162.0",
     "pydantic==2.14.1",
+    "pyyaml==6.0.3",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
 pyxis-harness-acp-client = "pyxis_harness_acp_client:AcpAgentService"
+pyxis-harness-acp-config = "pyxis_harness_acp_config:AcpConfigService"
 
 [project.entry-points."pyxis_harness.bundles"]
 acp = "pyxis_harness_acp_client:BUNDLE"
@@ -43,10 +46,10 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["pyxis_harness_acp_client"]
-
-[tool.hatch.build.targets.wheel.force-include]
-"AGENTS.md" = "pyxis_harness_acp_client/AGENTS.md"
+packages = [
+    "pyxis_harness_acp_client",
+    "pyxis_harness_acp_config",
+]
 
 [tool.hatch.build.targets.sdist.force-include]
 "../../LICENSE" = "LICENSE"

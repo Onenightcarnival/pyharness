@@ -1898,6 +1898,7 @@ version = "0.1.1.dev15"
 source = { editable = "packages/acp-client" }
 dependencies = [
     { name = "agent-client-protocol" },
+    { name = "fastapi" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-livechat" },
@@ -1905,11 +1906,13 @@ dependencies = [
     { name = "pyxis-harness-otel" },
     { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "agent-client-protocol", specifier = "==1.1.0" },
+    { name = "fastapi", specifier = "==0.162.0" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-livechat", editable = "packages/livechat" },
@@ -1917,6 +1920,7 @@ requires-dist = [
     { name = "pyxis-harness-otel", editable = "packages/otel" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web", editable = "packages/web" },
+    { name = "pyyaml", specifier = "==6.0.3" },
 ]
 
 [[package]]

@@ -250,6 +250,7 @@ function startBackend(bench, ports, runtime, picker) {
     );
     const engine = {
       title: "PyxisHarness",
+      harness: true, // what the workbench's Configuration page defines reaches it as a patch
       command,
       args: [...args, "acp", "-p", "web", "--data", `\${data_dir}/${OWN_ENGINE}/agent`],
       env: { ...kept, ...env, ...probeEnv() },
