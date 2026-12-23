@@ -38,6 +38,8 @@ dependencies = [
     "pyxis-harness-tools",
     "pyxis-harness-evolve",
     "pyxis-harness-livechat",
+    "pyxis-harness-agent-acp",
+    "pyxis-harness-deepagents-acp",
     "pyxis-harness-voice",
     "pyxis-harness-web-tools",
     "pyxis-harness-web-ui",
@@ -89,6 +91,8 @@ pyxis-harness-auto-review = { workspace = true }
 pyxis-harness-terminal = { workspace = true }
 pyxis-harness-evolve = { workspace = true }
 pyxis-harness-livechat = { workspace = true }
+pyxis-harness-agent-acp = { workspace = true }
+pyxis-harness-deepagents-acp = { workspace = true }
 pyxis-harness-voice = { workspace = true }
 pyxis-harness-web-tools = { workspace = true }
 pyxis-harness-plugin-manager = { workspace = true }

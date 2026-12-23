@@ -1,0 +1,47 @@
+[project]
+name = "pyxis-harness-deepagents-acp"
+version = "0.1.1.dev15"
+description = "PyxisHarness plugin: the deepagents loop offered as an Agent Client Protocol agent"
+license = "MIT"
+requires-python = ">=3.12"
+readme = "AGENTS.md"
+authors = [{ name = "Onenightcarnival" }]
+keywords = ["agent", "llm", "harness", "plugin", "acp"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "pyxis-harness-core==0.1.1.dev15",
+    "pyxis-harness-agent-loop-deepagents==0.1.1.dev15",
+    "agent-client-protocol==1.1.0",
+    "deepagents-acp==0.1.1",
+    "langgraph==1.3.6",
+    "pydantic==2.14.1",
+]
+
+[project.entry-points."pyxis_harness.plugins"]
+pyxis-harness-deepagents-acp = "pyxis_harness_deepagents_acp:DeepAgentsAcp"
+
+[project.urls]
+Homepage = "https://github.com/Onenightcarnival/pyharness"
+Repository = "https://github.com/Onenightcarnival/pyharness"
+Issues = "https://github.com/Onenightcarnival/pyharness/issues"
+Documentation = "https://github.com/Onenightcarnival/pyharness/tree/main/packages/deepagents-acp"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["pyxis_harness_deepagents_acp"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"AGENTS.md" = "pyxis_harness_deepagents_acp/AGENTS.md"
+
+[tool.hatch.build.targets.sdist.force-include]
+"../../LICENSE" = "LICENSE"

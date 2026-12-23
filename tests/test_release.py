@@ -120,7 +120,11 @@ def test_the_entry_distribution_installs_every_plugin_and_mounts_them():
     # Every plugin of the workspace is mounted by the base bundle.
     plugins = {name for project in PROJECTS.values() for name in project.get("entry-points", {}).get(PLUGIN_GROUP, {})}
     mounted = {op.name for op in load_bundle("base").ops}
-    assert plugins - mounted == {"pyxis-harness-checkpoint-postgres"}  # the alternative to checkpoint-sqlite
+    assert plugins - mounted == {
+        "pyxis-harness-checkpoint-postgres",  # the alternative to checkpoint-sqlite
+        "pyxis-harness-agent-acp",  # the alternative to agent: sessions and runs by an ACP agent
+        "pyxis-harness-deepagents-acp",  # the harness's own loop as that ACP agent
+    }
 
 
 def test_distributions_carry_their_metadata():

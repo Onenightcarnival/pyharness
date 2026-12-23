@@ -51,6 +51,8 @@ dependencies = [
     "pyxis-harness-http-client==0.1.1.dev15",
     "pyxis-harness-evolve==0.1.1.dev15",
     "pyxis-harness-livechat==0.1.1.dev15",
+    "pyxis-harness-agent-acp==0.1.1.dev15",
+    "pyxis-harness-deepagents-acp==0.1.1.dev15",
     "pyxis-harness-voice==0.1.1.dev15",
     "pyxis-harness-web-tools==0.1.1.dev15",
 ]

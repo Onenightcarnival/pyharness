@@ -1,12 +1,17 @@
-"""``scripted`` model provider: replies from a list in the entry config; a reply ``{"error": {...}}`` raises."""
+"""
+``scripted`` model provider: replies from a list in the entry config; a reply ``{"error": {...}}`` raises.
+``stream: true`` gives each reply as one streamed chunk, its tool calls as tool-call chunks.
+"""
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
 from typing import Any
 
 from langchain_core.language_models import BaseChatModel
-from langchain_core.messages import AIMessage
-from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.messages import AIMessage, AIMessageChunk
+from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
 from pydantic import BaseModel, Field
 
 name = "testkit-scripted"
@@ -18,6 +23,7 @@ CALLS: list[dict[str, Any]] = []
 
 class Config(BaseModel):
     replies: list[dict[str, Any]] = Field(default_factory=list)
+    stream: bool = False
     by_generation: dict[int, list[dict[str, Any]]] = Field(default_factory=dict)
 
 
@@ -83,11 +89,31 @@ class ScriptedModel(BaseChatModel):
         return self
 
 
+class StreamedModel(ScriptedModel):
+    """Each reply as one streamed chunk, its tool calls as tool-call chunks."""
+
+    def _stream(
+        self, messages: Any, stop: Any = None, run_manager: Any = None, **kwargs: Any
+    ) -> Iterator[ChatGenerationChunk]:
+        message = self._generate(messages, stop, run_manager, **kwargs).generations[0].message
+        calls = [
+            {"name": call["name"], "args": json.dumps(call.get("args") or {}), "id": call.get("id"), "index": index}
+            for index, call in enumerate(getattr(message, "tool_calls", None) or [])
+        ]
+        chunk = AIMessageChunk(
+            content=message.content,
+            tool_call_chunks=calls,
+            additional_kwargs=message.additional_kwargs,
+            chunk_position="last",
+        )
+        yield ChatGenerationChunk(message=chunk)
+
+
 def apply(ctx: Any, config: Config) -> None:
     replies = config.by_generation.get(ctx.lifecycle.generation, config.replies)
 
     def factory(model: str, **_: Any) -> ScriptedModel:
         CALLS.append({"model": model})
-        return ScriptedModel(replies=replies, model_name=model)
+        return (StreamedModel if config.stream else ScriptedModel)(replies=replies, model_name=model)
 
     ctx.llm.register("scripted", factory)

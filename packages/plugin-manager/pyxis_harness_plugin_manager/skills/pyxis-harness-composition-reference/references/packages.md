@@ -13,6 +13,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | entry point | kind | provides | inject | config | contract |
 |---|---|---|---|---|---|
 | `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation. |
+| `pyxis-harness-agent-acp` | service | agents | store | yes | Sessions and runs carried by an Agent Client Protocol agent. |
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |
 | `pyxis-harness-api` | function |  | http, agents, llm | yes | REST and SSE API over ``ctx.agents``, under ``/api`` on ``ctx.http``. |
 | `pyxis-harness-ask-user` | service | askUser | tools | yes | Plugin that provides one service under ``key``. |
@@ -22,6 +23,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-checkpoint-sqlite` | function |  |  | yes | Persistence provider on SQLite: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-compaction` | service | compaction | agentLoop, llm | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-config-center` | service | configCenter | http, webui, agentLoop | yes | MCP page, skills and the state of bun. |
+| `pyxis-harness-deepagents-acp` | service | acpAgent | agentLoop | no | The harness's deepagents loop as an Agent Client Protocol agent, through ``deepagents-acp``. |
 | `pyxis-harness-dev-context` | function |  | prompt | yes | Prompt section ``dev-context``: where this harness runs. |
 | `pyxis-harness-evolve` | service | evolve | tools, prompt, agentLoop, agents, http | yes | Skills and plugins the agent maintains: versions behind a gate, with rollback. |
 | `pyxis-harness-gateway` | service | gateway | llm, http, webui | yes | Local LLM API gateway over the routes of ``ctx.llm``. |
