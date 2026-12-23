@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from acp.schema import EnvVariable, HttpHeader, HttpMcpServer, McpServerStdio, SseMcpServer
 
-from .config import Config, Delivery, McpServer
+from pyxis_harness_mcp_servers import connection_of, expand, references
+
+from .config import Delivery
 
 HARNESS_SKILLS = ("toolkit", "skills")  # under the data directory of a `pyh acp` run: its user skills
 
@@ -40,7 +43,17 @@ def harness_routes(registry: Any) -> tuple[dict[str, Any], dict[str, str]]:
     return routes, env
 
 
-def harness_patch(config: Config, delivery: Delivery, registry: Any) -> tuple[list[dict[str, Any]], dict[str, str]]:
+def enabled_servers(servers: Any, delivery: Delivery) -> dict[str, Any]:
+    """The MCP servers an engine is given: the registry's enabled ones, all or those it names."""
+    if servers is None:
+        return {}
+    enabled = {name: cfg for name, cfg in servers.config.servers.items() if cfg.enabled}
+    return {name: enabled[name] for name in selected(delivery.mcp, list(enabled))}
+
+
+def harness_patch(
+    delivery: Delivery, registry: Any, servers: Any, lookup: Callable[[str], str | None]
+) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """
     The patch of a `pyh acp` run that makes the model routes and MCP servers its own, and the environment of
     that run.
@@ -49,7 +62,8 @@ def harness_patch(config: Config, delivery: Delivery, registry: Any) -> tuple[li
     |-------|---------------------------------------------------------------------------------------|
     | `llm` | the registry's routes, keys by reference; `default`: the engine's model. It replaces  |
     |       | the profile's routes; without a configured route the profile keeps its own            |
-    | `mcp` | the engine's MCP servers, added to the profile's                                      |
+    | `mcp` | the engine's MCP servers as they are written, added to the profile's; the credentials |
+    |       | their templates name travel by the environment                                        |
     """
     ops: list[dict[str, Any]] = []
     env: dict[str, str] = {}
@@ -59,17 +73,13 @@ def harness_patch(config: Config, delivery: Delivery, registry: Any) -> tuple[li
         chosen = chosen_model(registry, delivery)
         default = {"default": f"{chosen[0]}:{chosen[1]}"} if chosen else {}
         ops.append({"id": "llm", "config": {**kept, "providers": routes, **default}})
-    servers = {name: _harness_server(config.mcp[name]) for name in selected(delivery.mcp, list(config.mcp))}
-    if servers:
-        ops.append({"id": "mcp", "merge": True, "config": {"servers": servers}})
+    given = enabled_servers(servers, delivery)
+    if given:
+        written = {name: cfg.model_dump(mode="json", exclude_defaults=True) for name, cfg in given.items()}
+        ops.append({"id": "mcp", "merge": True, "config": {"servers": written}})
+        for cfg in given.values():
+            env.update({ref: value for ref in references(cfg) if (value := lookup(ref))})
     return ops, env
-
-
-def _harness_server(server: McpServer) -> dict[str, Any]:
-    if server.command:
-        return {"command": server.command, "args": list(server.args), "env": dict(server.env)}
-    transport = "sse" if server.transport == "sse" else "streamable_http"
-    return {"url": server.url, "transport": transport, "headers": dict(server.headers)}
 
 
 def model_env(delivery: Delivery, registry: Any) -> dict[str, str]:
@@ -99,25 +109,41 @@ def model_env(delivery: Delivery, registry: Any) -> dict[str, str]:
     return out
 
 
-def acp_servers(config: Config, delivery: Delivery, *, http: bool, sse: bool) -> list[Any]:
+def acp_servers(
+    delivery: Delivery,
+    servers: Any,
+    lookup: Callable[[str], str | None],
+    *,
+    http: bool,
+    sse: bool,
+    home: Any = None,
+) -> tuple[list[Any], list[str]]:
     """
-    The engine's MCP servers as `session/new` takes them.
+    The engine's MCP servers as `session/new` takes them, credentials filled in, and the names left out.
 
-    | server        | given when                              |
-    |---------------|-----------------------------------------|
-    | a command     | always                                  |
-    | an address    | the agent declared that transport       |
+    | server                        | given                                      |
+    |-------------------------------|--------------------------------------------|
+    | a command                     | always; a bare `bun` is the harness's own  |
+    | an address                    | when the agent declared that transport     |
+    | one whose credential is unset | left out                                   |
     """
     out: list[Any] = []
-    for name in selected(delivery.mcp, list(config.mcp)):
-        server = config.mcp[name]
-        if server.command:
-            env = [EnvVariable(name=key, value=value) for key, value in server.env.items()]
-            out.append(McpServerStdio(name=name, command=server.command, args=list(server.args), env=env))
+    left: list[str] = []
+    for name, cfg in enabled_servers(servers, delivery).items():
+        expanded, _values, missing = expand(cfg, lookup)
+        if missing:
+            left.append(name)
             continue
-        headers = [HttpHeader(name=key, value=value) for key, value in server.headers.items()]
-        if server.transport == "sse" and sse:
-            out.append(SseMcpServer(name=name, url=server.url or "", headers=headers))
-        elif server.transport == "http" and http:
-            out.append(HttpMcpServer(name=name, url=server.url or "", headers=headers))
-    return out
+        connection = connection_of(expanded, home)
+        if connection["transport"] == "stdio":
+            env = [EnvVariable(name=key, value=value) for key, value in (connection.get("env") or {}).items()]
+            out.append(McpServerStdio(name=name, command=connection["command"], args=connection["args"], env=env))
+            continue
+        headers = [HttpHeader(name=key, value=value) for key, value in (connection.get("headers") or {}).items()]
+        if connection["transport"] == "sse" and sse:
+            out.append(SseMcpServer(name=name, url=connection["url"], headers=headers))
+        elif connection["transport"] != "sse" and http:
+            out.append(HttpMcpServer(name=name, url=connection["url"], headers=headers))
+        else:
+            left.append(name)
+    return out, left

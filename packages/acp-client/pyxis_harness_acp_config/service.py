@@ -11,14 +11,15 @@ from pydantic import ValidationError
 
 from pyxis_harness import Service, manage
 from pyxis_harness.config import ConfigError, interpolate
+from pyxis_harness_mcp_servers import references
 
 from . import skills
-from .config import Config, Delivery, McpServer
-from .delivery import HARNESS_SKILLS, acp_servers, chosen_model, harness_patch, model_env, selected
+from .config import Config, Delivery
+from .delivery import HARNESS_SKILLS, acp_servers, chosen_model, enabled_servers, harness_patch, model_env, selected
 from .routes import build_router
 
 PATCH = "delivered.patch.yaml"  # in an engine's data directory: the patch a `pyh acp` run is given
-SKILLS = "skills"  # beside the workspaces: the skills, unless `skills_dir` names another directory
+SKILLS = "skills"  # beside the workspaces: the skills of a harness without the config center
 
 
 class AcpConfigService(Service):
@@ -61,20 +62,40 @@ class AcpConfigService(Service):
         registry = self.ctx.get("llm", None)
         return registry if hasattr(registry, "describe_route") else None
 
+    def _servers(self) -> Any:
+        """The registry of MCP servers (`ctx.mcp`), when this harness has one."""
+        servers = self.ctx.get("mcp", None)
+        return servers if hasattr(getattr(servers, "config", None), "servers") else None
+
+    def _lookup(self, reference: str) -> str | None:
+        """The value of a credential reference: the profile's store, the environment first."""
+        profile = self._profile()
+        return profile.credentials.get(reference) if profile is not None else None
+
     def fingerprint(self) -> str:
-        """What engines are given, as it is now: these definitions, the registry's routes, which keys are set."""
-        registry = self._registry()
+        """
+        What engines are given, as it is now: what each engine takes, the registry's routes and which of their
+        keys are set, the MCP servers and which of their credentials are set, the names of the skills.
+        """
+        registry, servers = self._registry(), self._servers()
         routes: Any = None
         if registry is not None:
             keys = {name: bool(registry.api_key_for(name)[0]) for name in registry.config.providers}
             routes = [registry.config.model_dump(mode="json"), keys]
+        mcp: Any = None
+        if servers is not None:
+            listed = servers.config.servers
+            held = sorted({ref for cfg in listed.values() for ref in references(cfg) if self._lookup(ref)})
+            mcp = [{name: cfg.model_dump(mode="json") for name, cfg in listed.items()}, held]
         names = [skill["name"] for skill in skills.listing(self.skills_root())]
-        whole = json.dumps([self.config.model_dump(mode="json"), routes, names], sort_keys=True)
+        whole = json.dumps([self.config.model_dump(mode="json"), routes, mcp, names], sort_keys=True)
         return hashlib.sha256(whole.encode()).hexdigest()[:16]
 
     def skills_root(self) -> Path:
-        if self.config.skills_dir:
-            return Path(self.config.skills_dir).expanduser()
+        """The enabled skills: the config center's (`ctx.configCenter`), else `skills` beside the workspaces."""
+        store = getattr(self.ctx.get("configCenter", None), "skills", None)
+        if store is not None:
+            return Path(store.enabled_dir)
         documents = getattr(self._profile(), "documents", None)
         return (Path(documents) if documents is not None else Path.cwd()) / SKILLS
 
@@ -98,7 +119,7 @@ class AcpConfigService(Service):
         }
         extra: dict[str, Any] = {"args": [], "env": {}}
         if harness:
-            ops, extra["env"] = harness_patch(self.config, delivery, registry)
+            ops, extra["env"] = harness_patch(delivery, registry, self._servers(), self._lookup)
             if ops:
                 home.mkdir(parents=True, exist_ok=True)
                 (home / PATCH).write_text(yaml.safe_dump(ops, allow_unicode=True, sort_keys=False), encoding="utf-8")
@@ -129,10 +150,13 @@ class AcpConfigService(Service):
         """The MCP servers a session of the engine is opened with; a `pyh acp` engine has them by its patch."""
         if harness:
             return []
-        servers = acp_servers(self.config, self.delivery(engine), http=http, sse=sse)
+        registry = self._servers()
+        home = registry.home() if registry is not None else None
+        given, left = acp_servers(self.delivery(engine), registry, self._lookup, http=http, sse=sse, home=home)
         if engine in self.delivered:
-            self.delivered[engine]["mcp"] = [server.name for server in servers]
-        return servers
+            self.delivered[engine]["mcp"] = [server.name for server in given]
+            self.delivered[engine]["mcp_left"] = left
+        return given
 
     # ------------------------------------------------------------------ the page's view
     def describe(self) -> dict[str, Any]:
@@ -160,8 +184,8 @@ class AcpConfigService(Service):
                 "default": listed["default"],
                 "specs": [model["spec"] for group in listed["groups"] for model in group["models"]],
             },
-            "mcp": {name: server.model_dump() for name, server in self.config.mcp.items()},
-            "skills": {"directory": str(root), "exists": root.is_dir(), "items": skills.listing(root)},
+            "mcp": sorted(enabled_servers(self._servers(), Delivery())),
+            "skills": {"directory": str(root), "items": skills.listing(root)},
             "engines": engines,
         }
 
@@ -183,16 +207,6 @@ class AcpConfigService(Service):
         self.config = config
         if profile is not None:
             await manage.set_entry_config(profile, self.ctx.entry_id, data, merge=False, preflight=False)
-
-    async def set_mcp(self, name: str, server: dict[str, Any]) -> None:
-        servers = {**self.config.model_dump()["mcp"], name: McpServer.model_validate(server).model_dump()}
-        await self._replace(mcp=servers)
-
-    async def remove_mcp(self, name: str) -> None:
-        await self._replace(mcp={key: value for key, value in self.config.model_dump()["mcp"].items() if key != name})
-
-    async def set_skills_dir(self, directory: str | None) -> None:
-        await self._replace(skills_dir=(directory or "").strip() or None)
 
     async def set_delivery(self, engine: str, delivery: dict[str, Any]) -> None:
         engines = {**self.config.model_dump()["engines"], engine: Delivery.model_validate(delivery).model_dump()}

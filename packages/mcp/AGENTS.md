@@ -1,87 +1,36 @@
 # pyxis-harness-mcp
 
-MCP 服务器的工具：启动时注册进 `ctx.tools`。
+MCP 服务器的工具：启动时注册进 `ctx.tools`。`pyxis_harness_mcp_servers.McpRegistry` 之上，加连接与工具注册。
 
 | 项 | 值 |
 |---|---|
 | 条目 | `mcp`（`base` bundle） |
-| 服务 | `MCPService`，`ctx.mcp` |
+| 服务 | `MCPService`，`ctx.mcp`；基类 `McpRegistry`（`pyxis-harness-web` 的 `pyxis_harness_mcp_servers`） |
 | 注入 | `tools`；`http`（可选） |
-| 路由 | `/api/settings/mcp` |
+| 配置、凭据模板、设置路由、连接的构造 | 见 `pyxis_harness_mcp_servers` 的文档；本包照原名再导出它的名称 |
 
 ## 文件
 
 | 文件 | 内容 |
 |---|---|
-| `__init__.py` | 导出 |
-| `service.py` | `MCPService`、`connection_of` |
-| `config.py` | `mcp` 条目的配置模型 |
-| `routes.py` | 设置路由：服务器列表的读取与替换 |
-| `templates.py` | MCP 服务器传输字符串中的凭据模板 |
+| `__init__.py` | 导出：本包的，加 `pyxis_harness_mcp_servers` 的 |
+| `service.py` | `MCPService`、`slug` |
 
-## 配置
+## 启动
 
-| 配置 | 含义 |
+| 服务器 | 结果 |
 |---|---|
-| `servers.<name>` | stdio：`command`、`args`、`env`、`cwd`；HTTP / SSE 传输：`url`、`headers` |
-| `${credential:REF}` | 写在上述任一字符串内：一个凭据，连接时解析 |
-| `servers.<name>.enabled` | `false`：保留配置，不连接 |
-| `servers.<name>.approval` | 该服务器全部工具的审批门：`true` 或 LangChain `InterruptOnConfig` |
-| `servers.<name>.prefix` | 工具名为 `<server>_<tool>`（默认） |
-| `connect_timeout` | 列出一个服务器的工具的秒数上限；超出 → 状态 `error` |
+| `enabled: false` | 状态 `disabled`，不连接 |
+| 凭据模板有未解析的引用 | 状态 `waiting-credentials`，列出缺的引用 |
+| 在 `connect_timeout` 内连上 | 工具注册进 `ctx.tools`（`prefix` 为真时名为 `<server>_<tool>`），标签 `mcp`、服务器名；状态 `connected` |
+| 连接失败 | 状态 `error`，错误文本里的密值已抹去；不影响启动 |
+| 工具名与别的插件冲突 | 该工具不注册，记一条警告 |
 
-## 设置
-
-| 方法 | 路径 | 请求 | 应答 |
-|---|---|---|---|
-| GET | `/settings/mcp` | | `{"servers"}`：`MCPService.servers()` |
-| PUT | `/settings/mcp` | `{"servers": {name: server}}` | 整体替换服务器列表；写入 profile 补丁，下一代生效 |
+## 改动
 
 | 项 | 契约 |
 |---|---|
-| 服务器名 | 字母、数字、`-`、`_`，至多 64 个字符 |
-| 传输 | `command` 与 `url` 恰有其一 |
-| `env`、`headers` 的显示 | 含凭据模板的值原样；其余为掩码 `MASK` |
-| 掩码值的写回 | `MCPService.restore(name, server)`：换回该服务器已存的值；没有已存值 → 422 |
-| `application` | 受托管：`restart-scheduled`（已请求重启）；否则 `saved-restart-required` |
-| 无 profile | 409 |
+| 服务器列表或被引用的凭据变了 | 工具在启动时连接：改动在下一代生效 |
+| `applied()` | 受监督：请求重启，返回 `restart-scheduled`；否则 `saved-restart-required` |
 
-## 连接
-
-| 情形 | 契约 |
-|---|---|
-| 连接失败 | 记入 `MCPService.status`，跳过；harness 照常启动 |
-| 工具执行 | 经 `tools/execute` 管线；权限模式与审批适用 |
-| stdio 服务器，命令为裸 `bun` / `bunx` | 经 harness home 下固定版本的 bun 运行（`pyxis_harness_bun.command`）；`bunx` 即 `bun x`；bun 未安装时命令照原样 |
-
-## HTTP 客户端
-
-| 项 | 契约 |
-|---|---|
-| 适用 | `streamable_http`、`sse` 连接：连接的 `httpx_client_factory` 为 `http_client` |
-| `http_client(headers, timeout, auth)` | `httpx.AsyncClient`，`trust_env=False`：环境变量与系统的代理设置不生效 |
-| 默认超时 | MCP 的默认值：30 秒；读取流 300 秒 |
-
-## 凭据
-
-`env` 与 `headers` 中的机密不写入配置文件。
-
-| 写法 | 值 |
-|---|---|
-| `${credential:REF}` | 环境变量 `REF`，否则 profile 凭据库（`credentials.yaml`） |
-| `${env:VAR}` | 环境变量 `VAR`；启动时插值 |
-
-| 情形 | 契约 |
-|---|---|
-| 无 profile | 凭据只从环境变量解析 |
-| 凭据未解析 | 服务器状态 `waiting-credentials`，不连接 |
-| 已解析的凭据值 | 在状态错误、探测错误、日志中显示为 `[redacted]` |
-
-## 凭据模板（`templates.py`）
-
-| 项 | 契约 |
-|---|---|
-| 语法 | `${credential:REF}`；`REF` 遵循 `pyxis_harness.credentials.REFERENCE` |
-| 字段 | `command`、`args`、`env` 的值、`cwd`、`url`、`headers` 的值 |
-| 混合 | 一个值含字面文本与任意数量的模板（`Bearer ${credential:GH_TOKEN}`） |
-| 其余文本 | 字面量；`REF` 非法的 `${credential:...}` 亦然 |
+不变量：`tests/test_mcp.py`。

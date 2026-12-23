@@ -45,12 +45,14 @@ def build_router(service: Any) -> APIRouter:
     @router.put("/settings/mcp")
     async def put_settings(body: Settings) -> dict[str, Any]:
         """
-        Replace the server list in the profile patch; it applies in the next generation.
+        Replace the server list in the profile patch; ``application`` says how it takes effect
+        (:meth:`McpRegistry.applied`).
 
-        | ``application``            | harness                                  |
-        |----------------------------|------------------------------------------|
-        | ``restart-scheduled``      | supervised: a restart is requested       |
-        | ``saved-restart-required`` | unsupervised                             |
+        | ``application``            | the service                                                   |
+        |----------------------------|---------------------------------------------------------------|
+        | ``saved``                  | keeps servers as data: the list is in use at once             |
+        | ``restart-scheduled``      | connected the tools at start; supervised: a restart is requested |
+        | ``saved-restart-required`` | connected the tools at start; unsupervised                    |
         """
         profile = ctx.get("profile", None)
         if profile is None:
@@ -68,11 +70,8 @@ def build_router(service: Any) -> APIRouter:
         if result.get("application") == "rejected":
             raise HTTPException(422, manage.rejection(result))
         if result.get("application") == "saved":
-            if ctx.lifecycle.supervised:
-                ctx.lifecycle.request_restart("MCP servers changed")
-                result["application"] = "restart-scheduled"
-            else:
-                result["application"] = "saved-restart-required"
+            validated = {name: ServerConfig.model_validate(server) for name, server in servers.items()}
+            result["application"] = service.applied(validated, "MCP servers changed")
         return result
 
     return router

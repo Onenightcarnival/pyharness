@@ -10,7 +10,7 @@ window.__PyhModules__.load({
     const L = {
       zh: {
         mcp: "MCP",
-        mcpIntro: "管理模型可调用的 MCP 服务器。保存后重启生效；工具名以服务器名作前缀，权限模式与审批照常适用。",
+        mcpIntro: "管理模型可调用的 MCP 服务器。保存时会提示何时生效。",
         servers: "服务器",
         add: "添加",
         empty: "还没有服务器。点「添加」新建一个。",
@@ -65,6 +65,7 @@ window.__PyhModules__.load({
         stateDisabled: "已停用",
         stateWaiting: (r) => `等待凭据：${r}`,
         stateUnknown: "尚未连接，重启后生效",
+        stateEngine: "由各引擎在启动时连接",
         testOk: (n, names) => `握手成功，提供 ${n} 个工具${names ? `：${names}` : ""}`,
         testFail: (e) => `连接失败：${e}`,
         importJson: "导入 JSON",
@@ -128,8 +129,7 @@ window.__PyhModules__.load({
       },
       en: {
         mcp: "MCP",
-        mcpIntro:
-          "Manage the MCP servers the model can call. Changes apply after a restart; tool names are prefixed with the server name, and permission modes and approvals apply as usual.",
+        mcpIntro: "Manage the MCP servers the model can call. Saving says when a change takes effect.",
         servers: "Servers",
         add: "Add",
         empty: "No servers yet. Choose Add to create one.",
@@ -186,6 +186,7 @@ window.__PyhModules__.load({
         stateDisabled: "Disabled",
         stateWaiting: (r) => `Waiting for credentials: ${r}`,
         stateUnknown: "Not connected yet; applies after the restart",
+        stateEngine: "Each engine connects it when it starts",
         testOk: (n, names) => `Handshake succeeded, ${n} tools${names ? `: ${names}` : ""}`,
         testFail: (e) => `Connection failed: ${e}`,
         importJson: "Import JSON",
@@ -428,7 +429,9 @@ window.__PyhModules__.load({
                   ? t.stateDisabled
                   : sv.state === "waiting-credentials"
                     ? t.stateWaiting((sv.missing || []).join(", "))
-                    : t.stateUnknown;
+                    : sv.state === "engine"
+                      ? t.stateEngine
+                      : t.stateUnknown;
           const savedText = (application) =>
             application === "restart-scheduled"
               ? t.savedRestart

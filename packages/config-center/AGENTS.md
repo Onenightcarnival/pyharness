@@ -6,7 +6,7 @@
 |---|---|
 | 条目 | `config-center`（`base` bundle） |
 | 服务 | `ConfigCenterService`，`ctx.configCenter` |
-| 注入 | `http`、`webui`、`agentLoop` |
+| 注入 | `http`、`webui`；`mcp`、`agentLoop`（可选）。不依赖任何引擎：`base` 与 `acp` 两个 bundle 都挂它 |
 | 路由前缀 | `/api/config-center` |
 | 数据根 | `<profile data>/toolkit/` |
 
@@ -46,7 +46,7 @@
 | `skills/open` | POST | 在系统文件管理器中打开目录 |
 | `environment` | GET、POST | bun 状态、安装 |
 
-MCP 服务器列表的保存：`pyxis-harness-mcp` 的 `PUT /api/settings/mcp`，重启后生效。连接测试中的掩码值：`ctx.mcp.restore`。
+MCP 服务器列表的保存：`ctx.mcp` 的 `PUT /api/settings/mcp`；何时生效由它决定（`applied`）：连着工具的注册表在重启后生效，只存数据的即刻生效。连接测试中的掩码值：`ctx.mcp.restore`。
 
 ### `mcp/credentials`
 
@@ -58,15 +58,14 @@ MCP 服务器列表的保存：`pyxis-harness-mcp` 的 `PUT /api/settings/mcp`�
 
 | `application` | 条件 |
 |---|---|
-| `restart-scheduled` | 凭据库有变化，且被启用的 MCP 服务器引用，受托管 |
-| `saved-restart-required` | 同上，未受托管 |
+| `ctx.mcp.applied(None, …)` 的返回 | 凭据库有变化，且被启用的 MCP 服务器引用：连着工具的注册表 `restart-scheduled`（受托管）或 `saved-restart-required`；只存数据的 `saved` |
 | `saved` | 其余情况 |
 
 ## 用户技能（`skills.py`）
 
 | 目录 | 状态 |
 |---|---|
-| `<profile data>/toolkit/skills/<name>/SKILL.md` | 启用；挂载给 agent：`/skills/user/` |
+| `<profile data>/toolkit/skills/<name>/SKILL.md` | 启用；有 `ctx.agentLoop` 时挂载给 agent：`/skills/user/`；没有时由 `pyxis-harness-acp-config` 复制给各引擎 |
 | `<profile data>/toolkit/disabled-skills/` | 停用；保留，不挂载 |
 
 | 操作 | 方式 |

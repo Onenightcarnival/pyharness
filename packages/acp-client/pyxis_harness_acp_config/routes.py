@@ -5,12 +5,6 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from .config import NAME
-
-
-class SkillsBody(BaseModel):
-    directory: str | None = None
-
 
 class EngineBody(BaseModel):
     """An engine as the page edits it: how it is started, and what it is given."""
@@ -29,11 +23,6 @@ def build_router(service: Any) -> APIRouter:
             raise HTTPException(503, "the session service of this harness carries no engines")
         return found
 
-    def named(name: str) -> str:
-        if not NAME.match(name):
-            raise HTTPException(422, f"name {name!r}: lower-case letters, digits, `-` and `_`")
-        return name
-
     async def changed(action: Any) -> dict[str, Any]:
         try:
             await action
@@ -44,18 +33,6 @@ def build_router(service: Any) -> APIRouter:
     @router.get("")
     async def view() -> dict[str, Any]:
         return service.describe()
-
-    @router.put("/mcp/{name}")
-    async def put_mcp(name: str, body: dict[str, Any]) -> dict[str, Any]:
-        return await changed(service.set_mcp(named(name), body))
-
-    @router.delete("/mcp/{name}")
-    async def delete_mcp(name: str) -> dict[str, Any]:
-        return await changed(service.remove_mcp(name))
-
-    @router.put("/skills")
-    async def put_skills(body: SkillsBody) -> dict[str, Any]:
-        return await changed(service.set_skills_dir(body.directory))
 
     @router.put("/engines/{engine}")
     async def put_engine(engine: str, body: EngineBody) -> dict[str, Any]:

@@ -7,12 +7,14 @@ window.__PyhModules__.load({
     const L = {
       zh: {
         title: "配置下发",
-        intro:
-          "模型、MCP 服务器与技能定义一次，按每个引擎自己的方式下发。模型在「设置 → 模型」里配，每个会话在输入框旁选；这里的改动在引擎下次启动时生效。",
+        intro: "模型、MCP 服务器与技能各在自己的页面里配一次，这里决定每个引擎拿到哪些，并按它自己的方式下发。",
         models: "模型",
         openModels: "模型设置",
         noDefault: "未设默认模型",
         noModels: "还没有配置模型",
+        openMcp: "MCP 页",
+        noMcp: "还没有启用的 MCP 服务器",
+        openSkills: "技能页",
         mcp: "MCP 服务器",
         skills: "技能",
         engines: "引擎",
@@ -29,12 +31,7 @@ window.__PyhModules__.load({
         command: "启动命令",
         args: "参数（每行一个）",
         env: "环境变量（每行 NAME=值）",
-        url: "地址（与启动命令二选一）",
-        transport: "传输",
-        headers: "请求头（每行 NAME=值）",
-        directory: "技能目录",
-        directoryHint: "目录下每个带 SKILL.md 的文件夹是一个技能",
-        noSkills: "目录里还没有技能",
+        noSkills: "还没有启用的技能",
         none: "还没有",
         model: "启动时的模型",
         firstModel: "默认模型",
@@ -59,11 +56,14 @@ window.__PyhModules__.load({
       en: {
         title: "Configuration",
         intro:
-          "Models, MCP servers and skills are defined once and given to each engine in its own way. Models are set up in Settings → Models and chosen beside the message box for each session; a change here reaches an engine at its next start.",
+          "Models, MCP servers and skills are each set up once on a page of their own; here each engine is given some of them, in its own way.",
         models: "Models",
         openModels: "Model settings",
         noDefault: "No default model",
         noModels: "No model configured yet",
+        openMcp: "MCP page",
+        noMcp: "No MCP server enabled yet",
+        openSkills: "Skills page",
         mcp: "MCP servers",
         skills: "Skills",
         engines: "Engines",
@@ -80,12 +80,7 @@ window.__PyhModules__.load({
         command: "Command",
         args: "Arguments (one per line)",
         env: "Environment (NAME=value per line)",
-        url: "Address (instead of a command)",
-        transport: "Transport",
-        headers: "Headers (NAME=value per line)",
-        directory: "Skills directory",
-        directoryHint: "Each folder with a SKILL.md in it is a skill",
-        noSkills: "No skill in the directory yet",
+        noSkills: "No skill enabled yet",
         none: "None yet",
         model: "Model it starts with",
         firstModel: "The default model",
@@ -203,21 +198,6 @@ window.__PyhModules__.load({
             editing = { kind, name };
             draw();
           }
-          function row(kind, name, title, meta, form, removable) {
-            if (editing?.kind === kind && editing.name === name) return form;
-            return h(
-              "div",
-              { class: "acpCfgRow" },
-              h(
-                "div",
-                { class: "acpCfgMain" },
-                h("span", { class: "acpCfgName" }, title),
-                h("span", { class: "acpCfgMeta" }, meta),
-              ),
-              button(t.edit, () => edit(kind, name)),
-              removable ? button(t.remove, removable) : null,
-            );
-          }
           const actions = (save) =>
             h(
               "div",
@@ -230,45 +210,25 @@ window.__PyhModules__.load({
             );
 
           const openModels = () => import("pyxis-harness/actions.js").then(({ act }) => act("openSettings", "models"));
-          function mcpForm(name, server) {
-            const s = server || { args: [], env: {}, headers: {}, transport: "http" };
-            const id = text(name, { placeholder: t.nameHint, disabled: Boolean(name) });
-            const command = text(s.command);
-            const args = area((s.args || []).join("\n"));
-            const env = area(unpairs(s.env));
-            const url = text(s.url, { placeholder: "https://…" });
-            const transport = h(
-              "select",
-              { class: "input" },
-              ["http", "sse"].map((kind) => h("option", { value: kind, selected: kind === s.transport }, kind)),
-            );
-            const headers = area(unpairs(s.headers));
-            return h(
+          const openPanel = (key) => import("pyxis-harness/session.js").then((page) => page.openPanel(key));
+          /** One kind of what is given: where it is defined, a count or the default, the names. */
+          const source = (title, head, names, label, open) =>
+            h(
               "div",
-              { class: "acpCfgForm" },
-              field(t.name, id),
-              field(t.command, command),
-              field(t.args, args),
-              field(t.env, env),
-              field(t.url, url),
-              field(t.transport, transport),
-              field(t.headers, headers),
-              actions(() =>
-                put(
-                  `/mcp/${encodeURIComponent(id.value.trim())}`,
-                  {
-                    command: command.value.trim() || null,
-                    args: lines(args.value),
-                    env: pairs(env.value),
-                    url: url.value.trim() || null,
-                    transport: transport.value,
-                    headers: pairs(headers.value),
-                  },
-                  t.saved,
+              { class: "group" },
+              h("div", { class: "groupHead" }, h("span", { class: "groupTitle" }, title)),
+              h(
+                "div",
+                { class: "acpCfgRow" },
+                h(
+                  "div",
+                  { class: "acpCfgMain" },
+                  h("span", { class: "acpCfgName" }, head),
+                  h("span", { class: "acpCfgMeta" }, names),
                 ),
+                button(label, open),
               ),
             );
-          }
           /** A choice among `names`: all of them, or the ticked ones. Returns the element and how to read it. */
           function choice(names, chosen) {
             const all = h("input", { type: "checkbox", checked: chosen === null || chosen === undefined });
@@ -316,7 +276,7 @@ window.__PyhModules__.load({
                 }),
               ),
             );
-            const servers = choice(Object.keys(view.mcp), d.mcp);
+            const servers = choice(view.mcp, d.mcp);
             const skills = choice(
               view.skills.items.map((skill) => skill.name),
               d.skills,
@@ -424,48 +384,6 @@ window.__PyhModules__.load({
                 : button(t.remove, () => del(`/engines/${encodeURIComponent(engine.id)}`, engine.id)),
             );
           }
-          function skillsGroup() {
-            const directory = text(view.skills.directory);
-            return h(
-              "div",
-              { class: "group" },
-              h("div", { class: "groupHead" }, h("span", { class: "groupTitle" }, t.skills)),
-              h(
-                "div",
-                { class: "acpCfgForm" },
-                field(t.directory, directory),
-                h("div", { class: "acpCfgMeta" }, t.directoryHint),
-                h(
-                  "div",
-                  { class: "acpCfgActions" },
-                  button(
-                    t.save,
-                    () => put("/skills", { directory: directory.value.trim() || null }, t.saved),
-                    "primary",
-                  ),
-                ),
-              ),
-              h(
-                "div",
-                { class: "acpCfgList" },
-                view.skills.items.length
-                  ? view.skills.items.map((skill) =>
-                      h(
-                        "div",
-                        { class: "acpCfgRow" },
-                        h(
-                          "div",
-                          { class: "acpCfgMain" },
-                          h("span", { class: "acpCfgName" }, skill.name),
-                          h("span", { class: "acpCfgMeta" }, skill.description),
-                        ),
-                      ),
-                    )
-                  : h("div", { class: "acpCfgMeta" }, t.noSkills),
-              ),
-            );
-          }
-
           function draw() {
             root.replaceChildren(
               h("div", { class: "pageHead" }, h("h2", { class: "pageTitle" }, t.title)),
@@ -473,38 +391,21 @@ window.__PyhModules__.load({
             );
             if (!view) return;
             root.append(
-              h(
-                "div",
-                { class: "group" },
-                h("div", { class: "groupHead" }, h("span", { class: "groupTitle" }, t.models)),
-                h(
-                  "div",
-                  { class: "acpCfgRow" },
-                  h(
-                    "div",
-                    { class: "acpCfgMain" },
-                    h("span", { class: "acpCfgName" }, view.models.default || t.noDefault),
-                    h("span", { class: "acpCfgMeta" }, view.models.specs.join(" · ") || t.noModels),
-                  ),
-                  button(t.openModels, openModels),
-                ),
+              source(
+                t.models,
+                view.models.default || t.noDefault,
+                view.models.specs.join(" · ") || t.noModels,
+                t.openModels,
+                openModels,
               ),
-              group(
-                t.mcp,
-                "mcp",
-                Object.entries(view.mcp).map(([name, s]) =>
-                  row(
-                    "mcp",
-                    name,
-                    name,
-                    s.command ? [s.command, ...s.args].join(" ") : `${s.transport} ${s.url}`,
-                    mcpForm(name, s),
-                    () => del(`/mcp/${encodeURIComponent(name)}`, name),
-                  ),
-                ),
-                mcpForm,
+              source(t.mcp, `${view.mcp.length}`, view.mcp.join(" · ") || t.noMcp, t.openMcp, () => openPanel("mcp")),
+              source(
+                t.skills,
+                `${view.skills.items.length}`,
+                view.skills.items.map((skill) => skill.name).join(" · ") || t.noSkills,
+                t.openSkills,
+                () => openPanel("skills"),
               ),
-              skillsGroup(),
               group(t.engines, "engine", view.engines.map(engineRow), engineForm),
             );
           }

@@ -23,7 +23,12 @@ patch:
   - id: web-ui
     name: pyxis-harness-web-ui
     required: true
-  # Configuration given to the engines: model services, MCP servers, skills: ctx.acpConfig, the Configuration page.
+  # MCP servers as data: ctx.mcp. The MCP page and the Skills page: ctx.configCenter.
+  - id: mcp
+    name: pyxis-harness-mcp-servers
+  - id: config-center
+    name: pyxis-harness-config-center
+  # What each engine is given of the models, MCP servers and skills: ctx.acpConfig, the Configuration page.
   - id: acp-config
     name: pyxis-harness-acp-config
   # OpenTelemetry export of turns (Settings → Observability): ctx.otel.

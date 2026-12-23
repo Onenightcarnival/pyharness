@@ -13,17 +13,17 @@ import yaml
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_acp_config import (
-    Config,
     Delivery,
     acp_servers,
     chosen_model,
+    enabled_servers,
     harness_patch,
     model_env,
     selected,
 )
 from pyxis_harness_acp_config.skills import MARK, listing, sync
 from pyxis_harness_llm import LLMConfig
-from pyxis_harness_mcp.config import Config as McpConfig
+from pyxis_harness_mcp_servers import Config as McpConfig
 
 STAND_IN = str(Path(__file__).parent / "testkit" / "acp_agent.py")
 ROUTES = {
@@ -39,15 +39,25 @@ ROUTES = {
         "claude": {"protocol": "anthropic-messages", "models": [{"id": "opus"}]},
     },
 }
-CONFIG = Config.model_validate(
-    {
-        "mcp": {
-            "files": {"command": "mcp-files", "args": ["--root", "/x"], "env": {"A": "1"}},
-            "search": {"url": "https://example.test/mcp", "headers": {"X": "y"}},
-            "stream": {"url": "https://example.test/sse", "transport": "sse"},
-        },
-    }
-)
+SERVERS = {
+    "files": {
+        "command": "mcp-files",
+        "args": ["--root", "/x"],
+        "env": {"A": "1", "TOKEN": "${credential:FILES_TOKEN}"},
+    },
+    "search": {"url": "https://example.test/mcp", "headers": {"X": "y"}},
+    "stream": {"url": "https://example.test/sse", "transport": "sse"},
+    "off": {"command": "never", "enabled": False},
+}
+
+
+def servers(listed: dict | None = None) -> SimpleNamespace:
+    """A registry of MCP servers as the delivery rules read it."""
+    return SimpleNamespace(config=McpConfig.model_validate({"servers": SERVERS if listed is None else listed}))
+
+
+def stored(values: dict[str, str]):
+    return values.get
 
 
 def registry(keys: dict[str, str] | None = None, routes: dict | None = None) -> SimpleNamespace:
@@ -79,9 +89,8 @@ def test_an_engine_starts_with_the_named_model_else_the_registry_s_default():
 
 
 def test_a_harness_engine_gets_a_patch_its_own_plugins_accept():
-    ops, env = harness_patch(
-        CONFIG, Delivery(model="local:large", mcp=["files", "search"]), registry({"local": "sk-1"})
-    )
+    given = Delivery(model="local:large", mcp=["files", "search", "off"])
+    ops, env = harness_patch(given, registry({"local": "sk-1"}), servers(), stored({"FILES_TOKEN": "t-1"}))
     llm, mcp = ops
     assert (llm["id"], llm.get("merge")) == ("llm", None) and (mcp["id"], mcp["merge"]) == ("mcp", True)
     routes = LLMConfig.model_validate(llm["config"])
@@ -94,20 +103,19 @@ def test_a_harness_engine_gets_a_patch_its_own_plugins_accept():
         "LOCAL_API_KEY",
     )
     assert [(m.id, m.context_window) for m in local.models] == [("small", None), ("large", 1000)]
-    # A key travels by the environment, under the reference the patch names; a route without one names none.
-    assert env == {"LOCAL_API_KEY": "sk-1"} and "sk-1" not in json.dumps(ops)
     assert routes.providers["claude"].api_key_env is None
-    servers = McpConfig.model_validate(mcp["config"]).servers
-    assert (servers["files"].command, servers["files"].args, servers["files"].env) == (
-        "mcp-files",
-        ["--root", "/x"],
-        {"A": "1"},
-    )
-    assert (servers["search"].url, servers["search"].transport) == ("https://example.test/mcp", "streamable_http")
+    # The servers go as they are written, the disabled one not at all; every secret travels by the environment.
+    written = McpConfig.model_validate(mcp["config"]).servers
+    assert list(written) == ["files", "search"]
+    assert written["files"].env == {"A": "1", "TOKEN": "${credential:FILES_TOKEN}"}
+    assert (written["search"].url, written["search"].headers) == ("https://example.test/mcp", {"X": "y"})
+    assert env == {"LOCAL_API_KEY": "sk-1", "FILES_TOKEN": "t-1"}
+    assert "sk-1" not in json.dumps(ops) and "t-1" not in json.dumps(ops)
     # Nothing configured: the engine's profile keeps what it has.
-    assert harness_patch(Config(), Delivery(), registry(routes={})) == ([], {})
-    assert harness_patch(Config(), Delivery(), None) == ([], {})
-    assert [op["id"] for op in harness_patch(CONFIG, Delivery(mcp=[]), registry())[0]] == ["llm"]
+    assert harness_patch(Delivery(), registry(routes={}), servers({}), stored({})) == ([], {})
+    assert harness_patch(Delivery(), None, None, stored({})) == ([], {})
+    assert [op["id"] for op in harness_patch(Delivery(mcp=[]), registry(), servers(), stored({}))[0]] == ["llm"]
+    assert list(enabled_servers(servers(), Delivery())) == ["files", "search", "stream"]
 
 
 def test_another_agent_gets_its_model_by_environment_and_its_servers_by_the_protocol():
@@ -122,18 +130,19 @@ def test_another_agent_gets_its_model_by_environment_and_its_servers_by_the_prot
     }
     assert model_env(Delivery(model_env=template), registry(routes={})) == {}
 
-    servers = acp_servers(CONFIG, Delivery(), http=True, sse=False)
-    assert [(s.name, type(s).__name__) for s in servers] == [("files", "McpServerStdio"), ("search", "HttpMcpServer")]
-    assert (servers[0].command, servers[0].args, [(e.name, e.value) for e in servers[0].env]) == (
+    given, left = acp_servers(Delivery(), servers(), stored({"FILES_TOKEN": "t-1"}), http=True, sse=False)
+    assert [(s.name, type(s).__name__) for s in given] == [("files", "McpServerStdio"), ("search", "HttpMcpServer")]
+    # A credential template is filled in on the way; a transport the agent does not take leaves the server out.
+    assert (given[0].command, given[0].args, [(e.name, e.value) for e in given[0].env]) == (
         "mcp-files",
         ["--root", "/x"],
-        [("A", "1")],
+        [("A", "1"), ("TOKEN", "t-1")],
     )
-    assert [(h.name, h.value) for h in servers[1].headers] == [("X", "y")]
-    assert [s.name for s in acp_servers(CONFIG, Delivery(mcp=["stream", "files"]), http=False, sse=True)] == [
-        "stream",
-        "files",
-    ]
+    assert [(h.name, h.value) for h in given[1].headers] == [("X", "y")] and left == ["stream"]
+    # A server whose credential is not set is left out.
+    given, left = acp_servers(Delivery(mcp=["stream", "files"]), servers(), stored({}), http=False, sse=True)
+    assert ([s.name for s in given], left) == (["stream"], ["files"])
+    assert acp_servers(Delivery(), None, stored({}), http=True, sse=True) == ([], [])
 
 
 def test_skills_are_copied_and_only_what_was_copied_is_replaced_or_removed(tmp_path):
@@ -202,6 +211,14 @@ async def test_the_workbench_has_the_model_settings_and_the_model_menu_of_any_cl
                 "default": "local:large",
                 "specs": ["local:small", "local:large"],
             }
+            # The MCP page and the Skills page are those of any client too.
+            assert (await c.get("/api/config-center/mcp")).json()["servers"] == {}
+            saved = await c.put("/api/settings/mcp", json={"servers": {"files": {"command": "mcp-files"}}})
+            assert saved.json()["application"] == "saved"  # servers are data here: no restart
+            listed = (await c.get("/api/config-center/mcp")).json()["servers"]
+            assert (listed["files"]["command"], listed["files"]["state"]) == ("mcp-files", "engine")
+            assert (await c.get("/api/config-center/skills")).json()["skills"] == []
+            assert (await c.get("/api/acp-config")).json()["mcp"] == ["files"]
             # A test of the route asks its endpoint: here no one listens.
             probe = await c.post("/api/settings/models/local/test", json={"model": "small"})
             assert probe.json()["ok"] is False and "Connect" in probe.json()["error"]
@@ -217,20 +234,18 @@ async def test_what_is_defined_once_reaches_an_engine_when_it_starts(acp, tmp_pa
         transport = httpx.ASGITransport(app=h.get("http").app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=60) as c:
             view = (await c.get("/api/acp-config")).json()
-            assert (view["mcp"], view["skills"]["items"]) == ({}, [])
+            assert (view["mcp"], view["skills"]["items"]) == ([], [])
             assert [(e["id"], e["provided"], e["delivered"], e["current"]) for e in view["engines"]] == [
                 ("stand-in", True, None, False)
             ]
-            skills = Path(view["skills"]["directory"])
+            skills = Path((await c.get("/api/config-center/skills")).json()["directory"])
+            assert skills == Path(view["skills"]["directory"])
             (skills / "review").mkdir(parents=True)
             (skills / "review" / "SKILL.md").write_text("---\ndescription: Review a change\n---", "utf-8")
-            await c.put("/api/acp-config/mcp/files", json={"command": "mcp-files", "args": ["--root", "/x"]})
-            assert (await c.put("/api/acp-config/mcp/Bad Name", json={"command": "x"})).status_code == 422
-            assert (
-                await c.put("/api/acp-config/mcp/both", json={"command": "x", "url": "http://y"})
-            ).status_code == 422
-            unknown = await c.put("/api/acp-config/mcp/odd", json={"command": "x", "args": ["${nope}"]})
-            assert unknown.status_code == 422 and "variable" in unknown.json()["detail"]
+            files = {"command": "mcp-files", "args": ["--root", "/x"], "env": {"TOKEN": "${credential:FILES_TOKEN}"}}
+            listed = {"files": files, "off": {"command": "x", "enabled": False}}
+            await c.put("/api/settings/mcp", json={"servers": listed})
+            await c.put("/api/config-center/mcp/credentials", json={"reference": "FILES_TOKEN", "value": "t-1"})
             delivery = {
                 "model": "local:large",
                 "model_env": {"TEST_URL": "{base_url}", "TEST_KEY": "{api_key}", "TEST_MODEL": "{model}"},
@@ -246,6 +261,7 @@ async def test_what_is_defined_once_reaches_an_engine_when_it_starts(acp, tmp_pa
                 "env": {"TEST_KEY": "sk-test", "TEST_MODEL": "large", "TEST_URL": "http://127.0.0.1:1/v1"},
                 "mcp": ["files"],
             }
+            assert h.get("acpConfig").delivered["stand-in"]["mcp_left"] == []
             assert (theirs / "review" / "SKILL.md").is_file()
             (engine,) = (await c.get("/api/acp-config")).json()["engines"]
             assert engine["current"] is True and engine["connected"] is True
@@ -272,8 +288,8 @@ async def test_what_is_defined_once_reaches_an_engine_when_it_starts(acp, tmp_pa
 
     # The definitions are the profile's: the next generation has them.
     async with Harness(acp, patch=composed(engines, ROUTES), generation=2) as h2:
-        config = h2.get("acpConfig").config
-        assert list(config.mcp) == ["files"] and config.engines["stand-in"].skills_dir == str(theirs)
+        assert h2.get("acpConfig").config.engines["stand-in"].skills_dir == str(theirs)
+        assert list(h2.get("mcp").config.servers) == ["files", "off"]
 
 
 async def test_engines_are_added_changed_and_removed_from_the_page(acp):
@@ -339,11 +355,11 @@ async def test_the_harness_s_own_engine_takes_what_it_is_given_as_a_patch(home, 
     async with Harness(acp, patch=composed({"own": own_engine(home, state, tmp_path / "model.yaml")})) as h:
         transport = httpx.ASGITransport(app=h.get("http").app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=120) as c:
-            skills = Path((await c.get("/api/acp-config")).json()["skills"]["directory"])
+            skills = Path((await c.get("/api/config-center/skills")).json()["directory"])
             (skills / "review").mkdir(parents=True)
             (skills / "review" / "SKILL.md").write_text("---\ndescription: Review a change\n---", "utf-8")
             server = {"command": sys.executable, "args": [str(Path(STAND_IN).with_name("mcp_server.py"))]}
-            await c.put("/api/acp-config/mcp/demo", json=server)
+            await c.put("/api/settings/mcp", json={"servers": {"demo": server}})
 
             sid = (await c.post("/api/sessions", json={"mode": "full-access"})).json()["id"]
             # Its process was started with the patch, and its user skills hold the skill.

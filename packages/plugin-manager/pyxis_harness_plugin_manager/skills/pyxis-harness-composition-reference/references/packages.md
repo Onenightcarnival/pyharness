@@ -24,7 +24,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-checkpoint-postgres` | function |  |  | yes | Persistence provider on PostgreSQL: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-checkpoint-sqlite` | function |  |  | yes | Persistence provider on SQLite: ``ctx.checkpointer`` and ``ctx.store``. |
 | `pyxis-harness-compaction` | service | compaction | agentLoop, llm | yes | Plugin that provides one service under ``key``. |
-| `pyxis-harness-config-center` | service | configCenter | http, webui, agentLoop | yes | MCP page, skills and the state of bun. |
+| `pyxis-harness-config-center` | service | configCenter | http, webui | yes | MCP page, skills and the state of bun. |
 | `pyxis-harness-dev-context` | function |  | prompt | yes | Prompt section ``dev-context``: where this harness runs. |
 | `pyxis-harness-evolve` | service | evolve | tools, prompt, agentLoop, agents, http | yes | Skills and plugins the agent maintains: versions behind a gate, with rollback. |
 | `pyxis-harness-gateway` | service | gateway | llm, http, webui | yes | Local LLM API gateway over the routes of ``ctx.llm``. |
@@ -35,7 +35,8 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-livechat` | service | livechat | http | yes | The voice assistant's host side: the provider key stays here; the page opens each call with a short-lived token. |
 | `pyxis-harness-llm` | service | llm |  | yes | The model registry of the harness's own engine: it resolves ``route:model`` specs to LangChain chat models. |
 | `pyxis-harness-market` | service | market |  | yes | Plugin markets: package indexes whose plugins are listed, compared with the profile and installed from. |
-| `pyxis-harness-mcp` | service | mcp | tools | yes | MCP servers as tools. |
+| `pyxis-harness-mcp` | service | mcp | tools | yes | MCP servers as tools: the registry of the harness's own engine connects them at start. |
+| `pyxis-harness-mcp-servers` | service | mcp |  | yes | MCP servers as data: how each is reached, its credentials by reference, a test of the connection. |
 | `pyxis-harness-memory` | service | memory | tools, prompt, http | yes | Career memory: store, tools, prompt section, routes and the Memory page module. |
 | `pyxis-harness-models` | service | llm |  | yes | Model routes as data: endpoints, credentials, model catalogs, the default; ``route:model`` specs. |
 | `pyxis-harness-otel` | service | otel | http, webui | yes | Turn traces to an OTLP backend; the Observability settings page. |
@@ -56,5 +57,5 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `llm`, `agents`, `market`, `http`, `api`, `web-ui`, `acp-config`, `otel`, `voice`, `livechat` |
+| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `llm`, `agents`, `market`, `http`, `api`, `web-ui`, `mcp`, `config-center`, `acp-config`, `otel`, `voice`, `livechat` |
 | `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `livechat`, `evolve` |

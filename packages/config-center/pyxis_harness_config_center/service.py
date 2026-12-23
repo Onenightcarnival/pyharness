@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from pyxis_harness import Service, manage
 from pyxis_harness.credentials import REFERENCE
-from pyxis_harness_mcp import ServerConfig, references
+from pyxis_harness_mcp_servers import ServerConfig, references
 
 from .environment import BunManager
 from .skills import SkillError, SkillStore
@@ -30,7 +30,7 @@ class ConfigCenterService(Service):
 
     key = "configCenter"
     name = "pyxis-harness-config-center"
-    inject: ClassVar[list[str]] = ["http", "webui", "agentLoop"]
+    inject: ClassVar[list[str]] = ["http", "webui"]
     Config = Config
 
     def __init__(self, ctx: Any, config: Config) -> None:
@@ -55,7 +55,9 @@ class ConfigCenterService(Service):
         data = self._data()
         self.skills = SkillStore(data)
         self.bun = BunManager(self._home())
-        self.ctx.agentLoop.add_skills(self.skills.enabled_dir, "user", presets=self.config.skills_presets)
+        loop = self.ctx.get("agentLoop", None)
+        if loop is not None and hasattr(loop, "add_skills"):  # an engine of this harness reads them from the directory
+            loop.add_skills(self.skills.enabled_dir, "user", presets=self.config.skills_presets)
         self.ctx.http.include_router(self._router(), prefix="/api/config-center", tags=["pyxis-harness-config-center"])
         self.ctx.webui.register_client(Path(__file__).with_name("client.js"))
 
@@ -130,15 +132,10 @@ class ConfigCenterService(Service):
 
         def credential_answer(reference: str, changed: bool) -> dict[str, Any]:
             """The credential's description and ``application``; requests the restart ``application`` names."""
-            servers = mcp_service().config.servers.values()
+            mcp = mcp_service()
             application = "saved"
-            if changed and any(cfg.enabled and reference in references(cfg) for cfg in servers):
-                lifecycle = service.ctx.lifecycle
-                if lifecycle.supervised:
-                    lifecycle.request_restart("MCP credential changed")
-                    application = "restart-scheduled"
-                else:
-                    application = "saved-restart-required"
+            if changed and any(cfg.enabled and reference in references(cfg) for cfg in mcp.config.servers.values()):
+                application = mcp.applied(None, "MCP credential changed")
             return {"credential": profile().credentials.describe(reference), "application": application}
 
         @router.put("/mcp/credentials")

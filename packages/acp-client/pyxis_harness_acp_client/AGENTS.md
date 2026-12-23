@@ -28,6 +28,8 @@
 | `llm` | `pyxis-harness-models`：模型注册表，设置里的模型页与输入框旁的模型菜单 |
 | `agents` | `pyxis-harness-acp-client` |
 | `http`、`api`、`web-ui` | `pyxis-harness-web` 的三个插件 |
+| `mcp` | `pyxis-harness-mcp-servers`：MCP 服务器注册表 |
+| `config-center` | `pyxis-harness-config-center`：MCP 页与技能页 |
 | `acp-config` | `pyxis-harness-acp-config`：配置下发 |
 | `market`、`otel`、`voice`、`livechat` | 只依赖内核与页面的插件 |
 

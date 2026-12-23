@@ -348,9 +348,8 @@ def test_the_acp_profile_runs_without_the_harness_s_own_engine(tmp_path):
     )
     assert done.returncode == 0, done.stderr[-2000:]
     report = json.loads(done.stdout.strip().splitlines()[-1])
-    assert report["entries"] == dict.fromkeys(
-        ["llm", "agents", "market", "http", "api", "web-ui", "acp-config", "otel", "voice", "livechat"], "active"
-    )
+    mounted = ["llm", "agents", "market", "http", "api", "web-ui", "mcp", "config-center", "acp-config"]
+    assert report["entries"] == dict.fromkeys([*mounted, "otel", "voice", "livechat"], "active")
     # The page's session service is the ACP client's, and no engine framework is imported to give it.
     assert (report["service"], report["frameworks"]) == ("pyxis-harness-acp-client", [])
 
