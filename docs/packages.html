@@ -54,7 +54,7 @@
     writing-mode: vertical-rl;
   }
   .mid { display: grid; grid-template-columns: 270px 1fr 270px; column-gap: 12px; min-height: 0; }
-  .stem { padding: 8px 10px 8px 0; display: grid; grid-template-rows: 130px 1fr 104px; row-gap: 8px; min-height: 0; }
+  .stem { padding: 8px 10px 8px 0; display: grid; grid-template-rows: 176px 1fr 100px; row-gap: 8px; min-height: 0; }
   .row { display: grid; grid-template-columns: 54px 1fr; min-height: 0; }
   .cells { display: grid; gap: 8px; min-height: 0; grid-template-columns: 1.25fr 1fr; }
 
@@ -87,7 +87,8 @@
   .app[data-app="C"] { border-top-color: var(--c); } .app[data-app="C"] .big { color: var(--c); }
   .app h2 { font-size: 16px; font-weight: 700; }
   .app p { font-size: 13px; color: var(--muted); }
-  .app .where { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+  .app .where { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+  .app .where b { font-weight: 600; color: var(--ink); }
   .app:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
   .flank {
@@ -141,17 +142,17 @@
       <button class="app" data-app="A" type="button">
         <span class="big">A</span>
         <span><h2>Web 应用</h2><p>页面 + 自有引擎</p></span>
-        <span class="where">profile: web</span>
+        <span class="where"><b>pyxis-harness</b>base bundle · profile: web</span>
       </button>
       <button class="app" data-app="B" type="button">
         <span class="big">B</span>
         <span><h2>ACP 服务端</h2><p>自有引擎</p></span>
-        <span class="where">stdio</span>
+        <span class="where"><b>pyxis-harness-acp-server</b>pyh acp · stdio</span>
       </button>
       <button class="app" data-app="C" type="button">
         <span class="big">C</span>
         <span><h2>ACP 客户端</h2><p>页面 + 外部引擎</p></span>
-        <span class="where">profile: acp</span>
+        <span class="where"><b>pyxis-harness-acp-client</b>acp bundle · profile: acp</span>
       </button>
     </div>
   </section>
