@@ -5,6 +5,7 @@ import { fmtDur, fmtNum } from "../base/format.js";
 import { highlightBlocks } from "../base/highlight.js";
 import { T } from "../base/i18n.js";
 import { markdown } from "../base/markdown.js";
+import { offers } from "../base/session.js";
 import { addChangesCard } from "./changes.js";
 import { selectionLabel } from "./composer.js";
 import { beginTurn, curTurn, endTurn, mountRow, resetTurn } from "./turns.js";
@@ -84,7 +85,9 @@ export function addImages(el, urls) {
     box.appendChild(img);
   }
 }
-export function toolGlyph(name) {
+// A call named by an agent's own title is told by its kind (`read`, `edit`, `search`, `execute` …).
+const KIND_GLYPHS = { read: "file", edit: "file", delete: "file", move: "file", search: "search", execute: "terminal" };
+export function toolGlyph(name, kind) {
   if (/^(read_file|write_file|edit_file|delete)$/.test(name)) return "file";
   if (/^(ls|glob)$/.test(name)) return "list";
   if (name === "grep") return "search";
@@ -93,7 +96,33 @@ export function toolGlyph(name) {
   if (name === "write_todos") return "list";
   if (name === "harness_inspect") return "eye";
   if (name === "plugin_manager") return "plug";
-  return "tool";
+  return KIND_GLYPHS[kind] || "tool";
+}
+const TODO_STATES = ["pending", "in_progress", "completed"];
+// The entries of a to-do list a call writes: {content, status}.
+function todosOf(args) {
+  if (!Array.isArray(args?.todos)) return null;
+  const todos = args.todos.filter((t) => t && typeof t.content === "string");
+  return todos.length
+    ? todos.map((t) => ({ content: t.content, status: TODO_STATES.includes(t.status) ? t.status : "pending" }))
+    : null;
+}
+function todoSummary(todos) {
+  const current = todos.find((t) => t.status === "in_progress");
+  const done = todos.filter((t) => t.status === "completed").length;
+  return `${done}/${todos.length}${current ? ` · ${current.content}` : ""}`;
+}
+// What a call's input shows as: a checklist, an edit as removed and added lines, else the JSON.
+function showInput(box, args, todos) {
+  if (todos) {
+    box.classList.add("todoList");
+    box.innerHTML = todos.map((t) => `<span class="todo" data-status="${t.status}">${esc(t.content)}</span>`).join("");
+  } else if (typeof args?.old_string === "string" && typeof args?.new_string === "string") {
+    const lines = (text, kind, sign) =>
+      text ? text.split("\n").map((line) => `<span class="dl" data-k="${kind}">${sign}${esc(line)}</span>`) : [];
+    box.classList.add("toolDiff");
+    box.innerHTML = [...lines(args.old_string, "del", "-"), ...lines(args.new_string, "add", "+")].join("");
+  } else box.textContent = JSON.stringify(args ?? {}, null, 2);
 }
 function argSummary(name, args) {
   if (!args || typeof args !== "object") return "";
@@ -117,10 +146,27 @@ export function addTool(call) {
   el.dataset.toolId = call.id || "";
   el.innerHTML = `<button class="drow" type="button" data-state="running"><span class="lead"><span class="leadIcon">${icon("spinner", "ico spin")}</span>${icon("chev-right", "ico chevron")}</span><span class="dtitle"></span><span class="sep"></span><span class="summary"></span></button>
     <div class="dbody"><div class="ioCard"><div class="ioSection"><span class="ioLabel">${esc(T.input)}</span><span class="ioText" data-in></span></div></div></div>`;
+  const todos = todosOf(call.args);
+  const glyph = toolGlyph(call.name, call.kind);
+  const summary = todos ? todoSummary(todos) : argSummary(call.name, call.args);
+  const said = summary && String(call.name).includes(summary); // an agent's title can say it already
+  el.dataset.glyph = glyph;
   el.querySelector(".dtitle").textContent = call.name;
-  el.querySelector(".summary").textContent = argSummary(call.name, call.args);
-  el.querySelector("[data-in]").textContent = JSON.stringify(call.args ?? {}, null, 2);
-  el.querySelector(".drow").onclick = () => el.toggleAttribute("data-open");
+  el.querySelector(".summary").textContent = said ? "" : summary;
+  el.querySelector(".sep").hidden = said || !summary;
+  showInput(el.querySelector("[data-in]"), call.args, todos);
+  const path = glyph === "file" ? call.path || call.args?.file_path : "";
+  if (typeof path === "string" && path && offers("workspaces")) {
+    el.querySelector(".drow").insertAdjacentHTML(
+      "beforeend",
+      `<span class="openFile" data-path="${esc(path)}" title="${esc(T.openFile)}">${icon("external")}</span>`,
+    );
+  }
+  el.querySelector(".drow").onclick = (e) => {
+    const open = e.target.closest("[data-path]");
+    if (open) act("openFile", open.dataset.path);
+    else el.toggleAttribute("data-open");
+  };
   mountRow(el);
   markReview(el, reviews.get(call.id));
   return el;
@@ -131,10 +177,11 @@ export function finishTool(el, result) {
   const failed = result.status === "error";
   row.dataset.state = failed ? (/reject/i.test(result.content || "") ? "rejected" : "error") : "done";
   el.querySelector(".leadIcon").innerHTML = icon(
-    failed ? "x-circle" : toolGlyph(el.querySelector(".dtitle").textContent),
+    failed ? "x-circle" : el.dataset.glyph || toolGlyph(el.querySelector(".dtitle").textContent),
   );
   if (failed) el.querySelector(".summary").textContent = String(result.content || T.error).split("\n")[0];
   const card = el.querySelector(".ioCard");
+  if (!failed && !result.content && !card.querySelector("[data-out]")) return; // nothing was put out
   if (!card.querySelector("[data-out]")) {
     card.insertAdjacentHTML(
       "beforeend",

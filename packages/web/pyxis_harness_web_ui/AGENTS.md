@@ -142,6 +142,21 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
 
+## 工具行
+
+对话里的一次工具调用（`conversation/transcript.js` 的 `addTool`）：标题、摘要、展开后的输入与输出。
+
+| 调用 | 显示 |
+|---|---|
+| 标题 | 调用的 `name`：工具名，或智能体自己起的标题 |
+| 图标 | 按工具名；不认识的名字按 `kind`（`read`、`edit`、`delete`、`move` → 文件，`search` → 搜索，`execute` → 终端） |
+| 摘要 | 参数里的路径、命令、查询 …；标题里已有同样的文字时不重复 |
+| `args.todos`（`{content, status}` 的列表） | 摘要：`已完成/总数 · 进行中的那一项`；输入：清单，三种状态各有标记 |
+| `args.old_string` 与 `args.new_string` | 输入：删去的行与加上的行 |
+| 其余 | 输入：参数的 JSON |
+| 成功而没有输出的结果 | 不显示输出一栏 |
+| 文件类调用，有 `path` 或 `args.file_path`，且有工作区服务 | 行尾的「在侧边栏打开文件」：`openFile` |
+
 ## 随组合而变
 
 页面只请求、只显示这个组合有的东西：`/api/health` 的 `features` 与 `/api/agent`。
