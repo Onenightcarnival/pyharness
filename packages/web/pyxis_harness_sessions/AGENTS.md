@@ -50,7 +50,7 @@
 | `RunHandle` | 一次运行的事件日志；每个订阅者从头收到全部事件 |
 | `RunInput` | 一次运行的来由：`kind`、`content`、`images`、`decisions`、`resume`、`marker` |
 | `Turn` | 回合事件携带的对象：会话、运行、种类、输入、结果、`extras` |
-| `TurnRecorder` | 由运行事件（`observe_event`）与引擎报告的模型步（`observe_step`）得出统计与轨迹 |
+| `TurnRecorder` | 由运行事件（`observe_event`）与引擎报告的模型步（`observe_step`；`ended`：事后才得知的结束时刻）得出统计与轨迹 |
 
 | 运行事件 `type` | 字段 |
 |---|---|

@@ -8,6 +8,7 @@ A stand-in ACP agent over standard input and output: ``python acp_agent.py``.
 | ``given``            | answers what it was started and opened with: ``TEST_*`` of the environment, MCP server names |
 | ``where``            | answers the working directory its session was opened with             |
 | ``write``            | writes ``written.txt`` into that directory                             |
+| ``amend``            | an edit shown as a diff and a search, neither with a result; text after the edit |
 | ``wait``             | holds the turn until ``session/cancel``                                |
 """
 
@@ -24,6 +25,7 @@ from acp import PROTOCOL_VERSION, run_agent
 from acp.schema import (
     AgentMessageChunk,
     ContentToolCallContent,
+    FileEditToolCallContent,
     InitializeResponse,
     NewSessionResponse,
     PermissionOption,
@@ -74,6 +76,11 @@ class StandIn:
             await say(session_id, AgentMessageChunk(content=block(self.cwds[session_id])))
         if "write" in text:
             Path(self.cwds[session_id], "written.txt").write_text("by the engine\n", encoding="utf-8")
+        if "amend" in text:
+            diff = FileEditToolCallContent(type="diff", path="/a.py", old_text="x = 1", new_text="x = 2")
+            await say(session_id, ToolCallStart(tool_call_id="e1", title="Edit `/a.py`", kind="edit", content=[diff]))
+            await say(session_id, AgentMessageChunk(content=block("amended")))
+            await say(session_id, ToolCallStart(tool_call_id="s1", title="look", kind="search", raw_input={"q": "x"}))
         if "tool" in text:
             await say(session_id, ToolCallStart(tool_call_id="t1", title="wipe", raw_input={"what": text}))
             answer = await self.client.request_permission(

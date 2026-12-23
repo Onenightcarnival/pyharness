@@ -34,7 +34,7 @@ from pyxis_harness_sessions import (
     SessionService,
 )
 
-from .transcript import Transcript, events_of
+from .transcript import Steps, Transcript, events_of
 
 TRANSCRIPTS = ("pyharness", "transcripts")  # + (session_id,): one record per run, its messages
 CANCEL_GRACE = 10.0  # seconds a cancelled prompt has to settle
@@ -157,7 +157,44 @@ class Live:
     model: str | None = None  # the value of the agent's `model` option
     models: list[str] = field(default_factory=list)  # the values that option offers
     loading: bool = False  # updates of a history replay are not run events
-    names: dict[str, str] = field(default_factory=dict)
+    names: dict[str, str] = field(default_factory=dict)  # title by id of the calls without a result yet
+    edits: set[str] = field(default_factory=set)  # of them, the calls that came with their diff
+    rejected: set[str] = field(default_factory=set)  # of them, the calls the user rejected
+
+    def results(self, calls: list[str]) -> list[dict[str, Any]]:
+        """Results for calls the agent sends none for: succeeded, or rejected by the user."""
+        events = []
+        for call in calls:
+            name = self.names.pop(call, None)
+            refused = call in self.rejected
+            self.edits.discard(call)
+            self.rejected.discard(call)
+            if name is not None:
+                status, content = ("error", "rejected") if refused else ("success", "")
+                events.append({"type": "tool_result", "id": call, "name": name, "status": status, "content": content})
+        return events
+
+    def events(self, update: Any) -> list[dict[str, Any]]:
+        """
+        The run events of one ``session/update``, with the results an agent leaves out.
+
+        | an agent that sends no result for a call   | the call's result                                   |
+        |--------------------------------------------|-----------------------------------------------------|
+        | an edit that came with its diff            | when the agent goes on: its next text or thought    |
+        | any call                                   | when the prompt ends with ``end_turn`` (``results``) |
+        """
+        out: list[dict[str, Any]] = []
+        for event in events_of(update, self.names):
+            kind = event["type"]
+            if kind in ("token", "reasoning"):
+                out.extend(self.results(sorted(self.edits)))
+            elif kind == "tool_call" and "old_string" in event["args"]:
+                self.edits.add(event["id"])
+            elif kind == "tool_result":
+                self.edits.discard(event["id"])
+                self.rejected.discard(event["id"])
+            out.append(event)
+        return out
 
 
 def _model_option(answer: Any) -> tuple[str | None, list[str]]:
@@ -598,16 +635,23 @@ class AcpAgentService(SessionService):
         session_id = record["id"]
         live = await self._open(record)
         transcript = Transcript()
+        steps = Steps(handle.recorder)
         started = time.time()
         if run.decisions is not None:
             asked, live.permission = live.permission, None
             if asked is None or live.prompt is None:
                 raise AcpError("no permission request is waiting; it does not outlast a restart")
-            asked.decide(run.decisions[0] if run.decisions else None)
+            decision = run.decisions[0] if run.decisions else None
+            if decision is not None and decision.get("type") != "approve":
+                live.rejected.add(asked.id)
+            asked.decide(decision)
         else:
             if live.prompt is not None and not live.prompt.done():
                 raise AcpError("the agent is still working on the earlier prompt")
             transcript.human(run.content or "", run.images, run.marker)
+            live.names.clear()  # calls an earlier prompt left without a result are not this prompt's
+            live.edits.clear()
+            live.rejected.clear()
             blocks: list[Any] = [TextContentBlock(text=run.content or "")]
             for url in run.images or []:
                 head, _, data = url.partition(",")
@@ -621,18 +665,26 @@ class AcpAgentService(SessionService):
             while True:
                 kind, item = await live.inbox.get()
                 if kind == "update":
-                    for event in events_of(item, live.names):
+                    for event in live.events(item):
+                        steps.observe(event)
                         transcript.observe(event)
                         yield event
                 elif kind == "permission":
                     live.permission = item
                     over = True
+                    steps.end()
                     return
                 elif item is live.prompt:
                     live.prompt = None
                     over = True
-                    for event in self._tail(live, transcript):
+                    ended = (
+                        not item.cancelled() and item.exception() is None and item.result().stop_reason == "end_turn"
+                    )
+                    for event in [*self._tail(live), *(live.results(list(live.names)) if ended else [])]:
+                        steps.observe(event)
+                        transcript.observe(event)
                         yield event
+                    steps.end()
                     self._settle(item)
                     return
         finally:
@@ -643,20 +695,18 @@ class AcpAgentService(SessionService):
                 await live.engine.records.aput((*TRANSCRIPTS, session_id), handle.id, record)
 
     @staticmethod
-    def _tail(live: Live, transcript: Transcript) -> list[dict[str, Any]]:
+    def _tail(live: Live) -> list[dict[str, Any]]:
         """Run events of the updates that arrived with the prompt's end."""
         events: list[dict[str, Any]] = []
         kept: list[tuple[str, Any]] = []
         while not live.inbox.empty():
             kind, item = live.inbox.get_nowait()
             if kind == "update":
-                events.extend(events_of(item, live.names))
+                events.extend(live.events(item))
             else:
                 kept.append((kind, item))
         for entry in kept:
             live.inbox.put_nowait(entry)
-        for event in events:
-            transcript.observe(event)
         return events
 
     @staticmethod

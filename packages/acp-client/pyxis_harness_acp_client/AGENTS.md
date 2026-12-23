@@ -16,7 +16,7 @@
 |---|---|
 | `__init__.py` | 导出 |
 | `service.py` | `AcpAgentService`、`AcpClientConfig`、`EngineConfig`；`Engine`：一个引擎的记录与连接；`Peer`：智能体可以向 harness 提出的请求；`Live`、`Permission` |
-| `transcript.py` | `events_of`：一条 `session/update` 的运行事件；`Transcript`：一次运行的消息 |
+| `transcript.py` | `events_of`、`shape_of`：一条 `session/update` 的运行事件；`Transcript`：一次运行的消息；`Steps`：一次运行的模型步 |
 | `bundle.py`、`bundle.yaml` | `acp` bundle |
 
 ## `acp` bundle
@@ -98,9 +98,31 @@
 |---|---|
 | `agent_message_chunk` | `token` |
 | `agent_thought_chunk` | `reasoning` |
-| `tool_call` | `tool_call`：`id`、`name`（调用的标题）、`args`（`rawInput`） |
+| `tool_call` | `tool_call`：`id`、`name`（调用的标题）、`args`、`kind`?、`path`?（`shape_of`） |
 | `tool_call_update`，`completed` 或 `failed` | `tool_result`：`id`、`name`、`status`（`success`、`error`）、`content`（至多 4000 个字符） |
+| `plan` | 无：待办清单随写它的那次工具调用（`args.todos`）到达 |
 | 其余 | 无 |
+
+| `tool_call` 更新里的 | 运行事件的字段（`shape_of`） |
+|---|---|
+| `kind`，`other` 除外 | `kind`：`read`、`edit`、`search`、`execute` …；页面据此选图标 |
+| `content` 里的 `diff` | `args`：`file_path`、`old_string`、`new_string`；`path`。智能体自己的 `rawInput` 不用 |
+| 否则 `rawInput`（对象） | `args` |
+| 没有 `diff` 时的第一个 `locations` | `path` |
+
+| 智能体不给结果的调用（`Live.events`、`Live.results`） | 它的 `tool_result` |
+|---|---|
+| 带着 `diff` 来的编辑 | 智能体接着往下走时：它的下一段文字或思考 |
+| 任何调用 | prompt 以 `end_turn` 结束时 |
+| 状态 | `success`，内容为空；用户拒绝过的：`error`，`rejected` |
+| 新的 prompt 开始 | 上一次 prompt 留下的无结果调用不再算 |
+
+| 模型步（`Steps`） | 契约 |
+|---|---|
+| 一步 | 一段连续的 `token`、`reasoning`、`tool_call` 事件 |
+| 结束于 | 其后的第一个 `tool_result`；运行停下等审批；prompt 结束 |
+| 时长 | 到这一段的最后一个事件为止 |
+| 记入 | 轮次记录：`TurnRecorder.observe_step`；token 用量不记，协议不带 |
 
 | prompt 的结束 | 运行的 outcome |
 |---|---|
@@ -147,7 +169,7 @@
 | 临时会话、agent 预设 | `create_session`、`set_preset`：`ValueError` |
 | 回答提问、手动压缩 | 该轮以 `error` 结束 |
 | 继续失败的轮次 | `retry_run`：`NotContinuable` |
-| 每轮记录里的步数与 token 用量 | 智能体不报告：为 0 |
+| 每轮记录里的 token 用量、上下文占用 | 协议不带：为 0；步数由事件数出（`Steps`） |
 
 ## 配置
 

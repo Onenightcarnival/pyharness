@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from .bundle import BUNDLE
 from .service import AcpAgentService, AcpClientConfig, AcpError, Engine, EngineConfig, Live, Peer, Permission
-from .transcript import Transcript, events_of, text_of
+from .transcript import Steps, Transcript, events_of, shape_of, text_of
 
 __all__ = [
     "BUNDLE",
@@ -14,7 +14,9 @@ __all__ = [
     "Live",
     "Peer",
     "Permission",
+    "Steps",
     "Transcript",
     "events_of",
+    "shape_of",
     "text_of",
 ]

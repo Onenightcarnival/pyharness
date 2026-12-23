@@ -12,9 +12,10 @@ from pathlib import Path
 import httpx
 import pytest
 import yaml
+from acp.schema import FileEditToolCallContent, ToolCallLocation, ToolCallStart
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_acp_client import AcpClientConfig, Transcript, events_of
+from pyxis_harness_acp_client import AcpClientConfig, Steps, Transcript, events_of
 from pyxis_harness_acp_server import pipe
 from testkit import scripted, tools as testtools
 
@@ -101,6 +102,63 @@ def test_a_transcript_is_built_from_what_was_sent_and_the_run_events():
     assert events_of(object(), {}) == []
 
 
+def test_a_tool_call_says_its_kind_its_file_and_its_edit():
+    def call(**fields):
+        update = ToolCallStart(session_update="tool_call", tool_call_id="t", title="Edit `/a.py`", **fields)
+        (event,) = events_of(update, {})
+        return {k: v for k, v in event.items() if k not in ("type", "id", "name")}
+
+    assert call(kind="other", raw_input={"q": 1}) == {"args": {"q": 1}}
+    assert call(kind="read", raw_input={"file_path": "/a.py"}, locations=[ToolCallLocation(path="/a.py")]) == {
+        "args": {"file_path": "/a.py"},
+        "kind": "read",
+        "path": "/a.py",
+    }
+    # An edit comes as a diff among the call's content: the arguments an edit has, whatever the agent's raw input.
+    diff = FileEditToolCallContent(type="diff", path="/a.py", old_text="x = 1", new_text="x = 2")
+    assert call(kind="edit", content=[diff], raw_input={"path": "/a.py", "content": diff}) == {
+        "args": {"file_path": "/a.py", "old_string": "x = 1", "new_string": "x = 2"},
+        "kind": "edit",
+        "path": "/a.py",
+    }
+    transcript = Transcript()
+    transcript.observe(
+        {"type": "tool_call", "id": "t", "name": "Edit `/a.py`", "args": {}, "kind": "edit", "path": "/a.py"}
+    )
+    assert transcript.messages[0]["tool_calls"] == [
+        {"id": "t", "name": "Edit `/a.py`", "args": {}, "kind": "edit", "path": "/a.py"}
+    ]
+
+
+def test_the_steps_of_a_run_are_told_from_its_events():
+    class Recorder:
+        def __init__(self):
+            self.steps = []
+
+        def observe_step(self, *, chars, tool_calls, ended):
+            self.steps.append((chars, tool_calls))
+
+    recorder = Recorder()
+    steps = Steps(recorder)
+    run = [
+        {"type": "reasoning", "text": "hm"},
+        {"type": "token", "text": "look"},
+        {"type": "tool_call", "id": "a"},
+        {"type": "tool_call", "id": "b"},
+        {"type": "tool_result", "id": "a"},
+        {"type": "tool_result", "id": "b"},  # the second result of one step ends nothing
+        {"type": "tool_call", "id": "c"},
+    ]
+    for event in run:
+        steps.observe(event)
+    steps.end()  # the run waits for a permission: the step that asked has ended
+    steps.observe({"type": "tool_result", "id": "c"})
+    steps.observe({"type": "token", "text": "done."})
+    steps.end()
+    steps.end()
+    assert recorder.steps == [(4, 2), (0, 1), (5, 0)]
+
+
 async def test_a_message_runs_through_the_protocol_and_the_session_outlasts_a_restart(profile):
     scripted.CALLS.clear()
     testtools.RESULTS.clear()
@@ -132,6 +190,12 @@ async def test_a_message_runs_through_the_protocol_and_the_session_outlasts_a_re
         # The turn is recorded and reported as with the graph driven directly.
         (turn,) = detail["turns"]
         assert (turn["outcome"], turn["stats"]["tool_calls"], turn["kind"]) == ("completed", 1, "message")
+        # The model's steps are told from the events: the call, then the answer. The protocol carries no token usage.
+        assert (turn["stats"]["steps"], turn["stats"]["usage_steps"]) == (2, 0)
+        assert [(r["t"], r.get("tool_calls")) for r in turn["records"] if r["t"] == "step"] == [
+            ("step", 1),
+            ("step", 0),
+        ]
         assert done["extras"]["turn"]["run_id"] == turn["run_id"]
 
         assert (await c.post("/api/sessions", json={"temporary": True})).status_code == 422
@@ -249,6 +313,22 @@ async def test_the_agent_can_be_a_process_of_its_own(profile):
             "completed",
         )
 
+        # An agent that sends no result for a call: an edit shown as a diff is over when the agent goes on,
+        # any other call when the prompt ends. Each is a step of the turn.
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "amend"})).text)
+        shown = [(e["type"], e.get("id") or e.get("text"), e.get("status")) for e in seen[:-1]]
+        assert shown == [
+            ("token", "echo: amend m1", None),
+            ("tool_call", "e1", None),
+            ("tool_result", "e1", "success"),
+            ("token", "amended", None),
+            ("tool_call", "s1", None),
+            ("tool_result", "s1", "success"),
+        ]
+        edit = seen[1]
+        assert (edit["kind"], edit["path"], edit["args"]["new_string"]) == ("edit", "/a.py", "x = 2")
+        assert seen[-1]["extras"]["turn"]["stats"]["steps"] == 2
+
         agents = h.get("agents")
         handle = agents.start_run(sid, "wait")
         async for event in handle.subscribe():
@@ -259,7 +339,11 @@ async def test_the_agent_can_be_a_process_of_its_own(profile):
         seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "again"})).text)
         assert seen[-1]["outcome"] == "completed"
         roles = [m["role"] for m in (await c.get(f"/api/sessions/{sid}")).json()["messages"]]
-        assert roles == ["human", "ai", "human", "ai", "tool", "ai", "human", "ai", "human", "ai"]
+        assert roles == [
+            *["human", "ai", "human", "ai", "tool", "ai"],
+            *["human", "ai", "tool", "ai", "tool"],
+            *["human", "ai", "human", "ai"],
+        ]
 
     # The stand-in keeps no sessions: the next generation says so instead of answering.
     async with Harness(profile, patch=entries, generation=2) as h2, client(h2) as c2:

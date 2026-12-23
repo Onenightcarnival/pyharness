@@ -210,12 +210,15 @@ class TurnRecorder:
             self.stats["retries"] += 1
             self.first_token = None  # the retried call starts its answer over
 
-    def observe_step(self, *, chars: int, tool_calls: int, usage: dict[str, Any] | None = None) -> None:
+    def observe_step(
+        self, *, chars: int, tool_calls: int, usage: dict[str, Any] | None = None, ended: float | None = None
+    ) -> None:
         """
         One model call that has ended: ``chars`` of text, ``tool_calls`` requested, and its token ``usage``
         (``input_tokens``, ``output_tokens``, ``input_token_details``, ``output_token_details``) when reported.
+        ``ended``: when it ended, for a caller that learns of it later; none: now.
         """
-        now = time.time()
+        now = ended if ended is not None else time.time()
         st = self.stats
         st["steps"] += 1
         dur = round((now - self.step_start) * 1000)
