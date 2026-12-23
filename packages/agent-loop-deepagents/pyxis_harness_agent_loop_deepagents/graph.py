@@ -30,7 +30,13 @@ class MountDirectory(BackendProtocol):
         return ReadResult(error=f"File '{file_path}' not found")
 
     def grep(
-        self, pattern: str, path: str | None = None, glob: str | None = None, *, max_count: int | None = None
+        self,
+        pattern: str,
+        path: str | None = None,
+        glob: str | None = None,
+        *,
+        max_count: int | None = None,
+        ignore_case: bool = False,
     ) -> GrepResult:
         return GrepResult(matches=[])
 

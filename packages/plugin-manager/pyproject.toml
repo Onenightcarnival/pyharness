@@ -18,7 +18,7 @@ classifiers = [
 dependencies = [
     "pyxis-harness-core==0.1.1.dev15",
     "pyxis-harness-tools==0.1.1.dev15",
-    "langchain==1.4.7",
+    "langchain==1.7.1",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
