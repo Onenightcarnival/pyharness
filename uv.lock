@@ -9,18 +9,11 @@ resolution-markers = [
 [manifest]
 members = [
     "pyxis-harness",
-    "pyxis-harness-agent",
     "pyxis-harness-agent-acp",
-    "pyxis-harness-agent-loop-deepagents",
-    "pyxis-harness-ask-user",
-    "pyxis-harness-auto-review",
     "pyxis-harness-bun",
-    "pyxis-harness-checkpoint-memory",
-    "pyxis-harness-checkpoint-postgres",
-    "pyxis-harness-checkpoint-sqlite",
-    "pyxis-harness-compaction",
     "pyxis-harness-config-center",
     "pyxis-harness-core",
+    "pyxis-harness-deepagents",
     "pyxis-harness-deepagents-acp",
     "pyxis-harness-evolve",
     "pyxis-harness-gateway",
@@ -29,23 +22,19 @@ members = [
     "pyxis-harness-inspect",
     "pyxis-harness-launcher",
     "pyxis-harness-livechat",
-    "pyxis-harness-llm",
     "pyxis-harness-market",
     "pyxis-harness-mcp",
     "pyxis-harness-memory",
     "pyxis-harness-monorepo",
     "pyxis-harness-otel",
     "pyxis-harness-plugin-manager",
-    "pyxis-harness-prompt",
     "pyxis-harness-rdb",
     "pyxis-harness-s3",
     "pyxis-harness-subscriptions",
     "pyxis-harness-terminal",
-    "pyxis-harness-tools",
     "pyxis-harness-voice",
     "pyxis-harness-web",
     "pyxis-harness-web-tools",
-    "pyxis-harness-workspace",
     "pyxis-harness-workspace-changes",
 ]
 
@@ -1845,18 +1834,11 @@ name = "pyxis-harness"
 version = "0.1.1.dev15"
 source = { editable = "packages/meta" }
 dependencies = [
-    { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-agent-acp" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-ask-user" },
-    { name = "pyxis-harness-auto-review" },
     { name = "pyxis-harness-bun" },
-    { name = "pyxis-harness-checkpoint-memory" },
-    { name = "pyxis-harness-checkpoint-postgres" },
-    { name = "pyxis-harness-checkpoint-sqlite" },
-    { name = "pyxis-harness-compaction" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-deepagents-acp" },
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
@@ -1865,39 +1847,28 @@ dependencies = [
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-livechat" },
-    { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
     { name = "pyxis-harness-otel" },
     { name = "pyxis-harness-plugin-manager" },
-    { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-rdb" },
     { name = "pyxis-harness-s3" },
     { name = "pyxis-harness-subscriptions" },
     { name = "pyxis-harness-terminal" },
-    { name = "pyxis-harness-tools" },
     { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web" },
     { name = "pyxis-harness-web-tools" },
-    { name = "pyxis-harness-workspace" },
     { name = "pyxis-harness-workspace-changes" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
-    { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
-    { name = "pyxis-harness-checkpoint-memory", editable = "packages/checkpoint-memory" },
-    { name = "pyxis-harness-checkpoint-postgres", editable = "packages/checkpoint-postgres" },
-    { name = "pyxis-harness-checkpoint-sqlite", editable = "packages/checkpoint-sqlite" },
-    { name = "pyxis-harness-compaction", editable = "packages/compaction" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-deepagents-acp", editable = "packages/deepagents-acp" },
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
@@ -1906,42 +1877,19 @@ requires-dist = [
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-livechat", editable = "packages/livechat" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },
     { name = "pyxis-harness-otel", editable = "packages/otel" },
     { name = "pyxis-harness-plugin-manager", editable = "packages/plugin-manager" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-rdb", editable = "packages/rdb" },
     { name = "pyxis-harness-s3", editable = "packages/s3" },
     { name = "pyxis-harness-subscriptions", editable = "packages/subscriptions" },
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
     { name = "pyxis-harness-workspace-changes", editable = "packages/workspace-changes" },
-]
-
-[[package]]
-name = "pyxis-harness-agent"
-version = "0.1.1.dev15"
-source = { editable = "packages/agent" }
-dependencies = [
-    { name = "langchain-core" },
-    { name = "langgraph" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
 ]
 
 [[package]]
@@ -1951,87 +1899,16 @@ source = { editable = "packages/agent-acp" }
 dependencies = [
     { name = "agent-client-protocol" },
     { name = "pydantic" },
-    { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "agent-client-protocol", specifier = "==1.1.0" },
     { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
-name = "pyxis-harness-agent-loop-deepagents"
-version = "0.1.1.dev15"
-source = { editable = "packages/agent-loop-deepagents" }
-dependencies = [
-    { name = "deepagents" },
-    { name = "langchain" },
-    { name = "langgraph" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-    { name = "pyxis-harness-tools" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "deepagents", specifier = "==0.7.56" },
-    { name = "langchain", specifier = "==1.7.1" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
-]
-
-[[package]]
-name = "pyxis-harness-ask-user"
-version = "0.1.1.dev15"
-source = { editable = "packages/ask-user" }
-dependencies = [
-    { name = "langchain-core" },
-    { name = "langgraph" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
-]
-
-[[package]]
-name = "pyxis-harness-auto-review"
-version = "0.1.1.dev15"
-source = { editable = "packages/auto-review" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "langchain" },
-    { name = "langchain-core" },
-    { name = "langgraph" },
-    { name = "pydantic" },
-    { name = "pyxis-harness-agent" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "langchain", specifier = "==1.7.1" },
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2040,93 +1917,15 @@ version = "1.4.4"
 source = { editable = "packages/bun" }
 
 [[package]]
-name = "pyxis-harness-checkpoint-memory"
-version = "0.1.1.dev15"
-source = { editable = "packages/checkpoint-memory" }
-dependencies = [
-    { name = "langgraph-checkpoint" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langgraph-checkpoint", specifier = "==4.4.2" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
-name = "pyxis-harness-checkpoint-postgres"
-version = "0.1.1.dev15"
-source = { editable = "packages/checkpoint-postgres" }
-dependencies = [
-    { name = "langgraph-checkpoint-postgres" },
-    { name = "psycopg", extra = ["binary"] },
-    { name = "psycopg-pool" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langgraph-checkpoint-postgres", specifier = "==3.3.0" },
-    { name = "psycopg", extras = ["binary"], specifier = "==3.3.6" },
-    { name = "psycopg-pool", specifier = "==3.3.3" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
-name = "pyxis-harness-checkpoint-sqlite"
-version = "0.1.1.dev15"
-source = { editable = "packages/checkpoint-sqlite" }
-dependencies = [
-    { name = "aiosqlite" },
-    { name = "langgraph-checkpoint-sqlite" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiosqlite", specifier = "==0.22.1" },
-    { name = "langgraph-checkpoint-sqlite", specifier = "==3.2.0" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
-name = "pyxis-harness-compaction"
-version = "0.1.1.dev15"
-source = { editable = "packages/compaction" }
-dependencies = [
-    { name = "fastapi" },
-    { name = "langchain" },
-    { name = "langchain-core" },
-    { name = "langgraph" },
-    { name = "pydantic" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "langchain", specifier = "==1.7.1" },
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
-]
-
-[[package]]
 name = "pyxis-harness-config-center"
 version = "0.1.1.dev15"
 source = { editable = "packages/config-center" }
 dependencies = [
     { name = "fastapi" },
     { name = "pydantic" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
     { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-web" },
     { name = "pyyaml" },
@@ -2136,9 +1935,9 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
     { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyyaml", specifier = "==6.0.3" },
@@ -2170,6 +1969,55 @@ requires-dist = [
 ]
 
 [[package]]
+name = "pyxis-harness-deepagents"
+version = "0.1.1.dev15"
+source = { editable = "packages/deepagents" }
+dependencies = [
+    { name = "aiosqlite" },
+    { name = "deepagents" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "langchain" },
+    { name = "langchain-anthropic" },
+    { name = "langchain-core" },
+    { name = "langchain-deepseek" },
+    { name = "langchain-google-genai" },
+    { name = "langchain-openai" },
+    { name = "langchain-openrouter" },
+    { name = "langgraph" },
+    { name = "langgraph-checkpoint" },
+    { name = "langgraph-checkpoint-postgres" },
+    { name = "langgraph-checkpoint-sqlite" },
+    { name = "psycopg", extra = ["binary"] },
+    { name = "psycopg-pool" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiosqlite", specifier = "==0.22.1" },
+    { name = "deepagents", specifier = "==0.7.56" },
+    { name = "fastapi", specifier = "==0.162.0" },
+    { name = "httpx", specifier = "==0.28.1" },
+    { name = "langchain", specifier = "==1.7.1" },
+    { name = "langchain-anthropic", specifier = "==1.9.3" },
+    { name = "langchain-core", specifier = "==1.9.6" },
+    { name = "langchain-deepseek", specifier = "==1.2.1" },
+    { name = "langchain-google-genai", specifier = "==4.6.1" },
+    { name = "langchain-openai", specifier = "==1.8.11" },
+    { name = "langchain-openrouter", specifier = "==0.3.1" },
+    { name = "langgraph", specifier = "==1.3.6" },
+    { name = "langgraph-checkpoint", specifier = "==4.4.2" },
+    { name = "langgraph-checkpoint-postgres", specifier = "==3.3.0" },
+    { name = "langgraph-checkpoint-sqlite", specifier = "==3.2.0" },
+    { name = "psycopg", extras = ["binary"], specifier = "==3.3.6" },
+    { name = "psycopg-pool", specifier = "==3.3.3" },
+    { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+]
+
+[[package]]
 name = "pyxis-harness-deepagents-acp"
 version = "0.1.1.dev15"
 source = { editable = "packages/deepagents-acp" }
@@ -2178,8 +2026,8 @@ dependencies = [
     { name = "deepagents-acp" },
     { name = "langgraph" },
     { name = "pydantic" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
@@ -2188,8 +2036,8 @@ requires-dist = [
     { name = "deepagents-acp", specifier = "==0.1.1" },
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2233,7 +2081,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
     { name = "uvicorn" },
 ]
@@ -2245,7 +2093,7 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
@@ -2260,7 +2108,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-workspace" },
+    { name = "pyxis-harness-deepagents" },
     { name = "websockets" },
 ]
 
@@ -2271,7 +2119,7 @@ requires-dist = [
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "websockets", specifier = "==17.3" },
 ]
 
@@ -2285,8 +2133,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-prompt" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -2297,8 +2144,7 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
@@ -2309,14 +2155,14 @@ source = { editable = "packages/inspect" }
 dependencies = [
     { name = "langchain-core" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2358,35 +2204,6 @@ requires-dist = [
 ]
 
 [[package]]
-name = "pyxis-harness-llm"
-version = "0.1.1.dev15"
-source = { editable = "packages/llm" }
-dependencies = [
-    { name = "httpx" },
-    { name = "langchain" },
-    { name = "langchain-anthropic" },
-    { name = "langchain-core" },
-    { name = "langchain-deepseek" },
-    { name = "langchain-google-genai" },
-    { name = "langchain-openai" },
-    { name = "langchain-openrouter" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "httpx", specifier = "==0.28.1" },
-    { name = "langchain", specifier = "==1.7.1" },
-    { name = "langchain-anthropic", specifier = "==1.9.3" },
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "langchain-deepseek", specifier = "==1.2.1" },
-    { name = "langchain-google-genai", specifier = "==4.6.1" },
-    { name = "langchain-openai", specifier = "==1.8.11" },
-    { name = "langchain-openrouter", specifier = "==0.3.1" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
 name = "pyxis-harness-market"
 version = "0.1.1.dev15"
 source = { editable = "packages/market" }
@@ -2421,7 +2238,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
@@ -2433,7 +2250,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2446,8 +2263,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-prompt" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -2458,8 +2274,7 @@ requires-dist = [
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
@@ -2469,18 +2284,11 @@ version = "0.1.1.dev15"
 source = { virtual = "." }
 dependencies = [
     { name = "pyxis-harness" },
-    { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-agent-acp" },
-    { name = "pyxis-harness-agent-loop-deepagents" },
-    { name = "pyxis-harness-ask-user" },
-    { name = "pyxis-harness-auto-review" },
     { name = "pyxis-harness-bun" },
-    { name = "pyxis-harness-checkpoint-memory" },
-    { name = "pyxis-harness-checkpoint-postgres" },
-    { name = "pyxis-harness-checkpoint-sqlite" },
-    { name = "pyxis-harness-compaction" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-deepagents-acp" },
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
@@ -2489,22 +2297,18 @@ dependencies = [
     { name = "pyxis-harness-inspect" },
     { name = "pyxis-harness-launcher" },
     { name = "pyxis-harness-livechat" },
-    { name = "pyxis-harness-llm" },
     { name = "pyxis-harness-market" },
     { name = "pyxis-harness-mcp" },
     { name = "pyxis-harness-memory" },
     { name = "pyxis-harness-otel" },
     { name = "pyxis-harness-plugin-manager" },
-    { name = "pyxis-harness-prompt" },
     { name = "pyxis-harness-rdb" },
     { name = "pyxis-harness-s3" },
     { name = "pyxis-harness-subscriptions" },
     { name = "pyxis-harness-terminal" },
-    { name = "pyxis-harness-tools" },
     { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web" },
     { name = "pyxis-harness-web-tools" },
-    { name = "pyxis-harness-workspace" },
     { name = "pyxis-harness-workspace-changes" },
 ]
 
@@ -2521,18 +2325,11 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pyxis-harness", editable = "packages/meta" },
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
-    { name = "pyxis-harness-agent-loop-deepagents", editable = "packages/agent-loop-deepagents" },
-    { name = "pyxis-harness-ask-user", editable = "packages/ask-user" },
-    { name = "pyxis-harness-auto-review", editable = "packages/auto-review" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
-    { name = "pyxis-harness-checkpoint-memory", editable = "packages/checkpoint-memory" },
-    { name = "pyxis-harness-checkpoint-postgres", editable = "packages/checkpoint-postgres" },
-    { name = "pyxis-harness-checkpoint-sqlite", editable = "packages/checkpoint-sqlite" },
-    { name = "pyxis-harness-compaction", editable = "packages/compaction" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-deepagents-acp", editable = "packages/deepagents-acp" },
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
@@ -2541,22 +2338,18 @@ requires-dist = [
     { name = "pyxis-harness-inspect", editable = "packages/inspect" },
     { name = "pyxis-harness-launcher", editable = "packages/launcher" },
     { name = "pyxis-harness-livechat", editable = "packages/livechat" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
     { name = "pyxis-harness-market", editable = "packages/market" },
     { name = "pyxis-harness-mcp", editable = "packages/mcp" },
     { name = "pyxis-harness-memory", editable = "packages/memory" },
     { name = "pyxis-harness-otel", editable = "packages/otel" },
     { name = "pyxis-harness-plugin-manager", editable = "packages/plugin-manager" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
     { name = "pyxis-harness-rdb", editable = "packages/rdb" },
     { name = "pyxis-harness-s3", editable = "packages/s3" },
     { name = "pyxis-harness-subscriptions", editable = "packages/subscriptions" },
     { name = "pyxis-harness-terminal", editable = "packages/terminal" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "pyxis-harness-web-tools", editable = "packages/web-tools" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
     { name = "pyxis-harness-workspace-changes", editable = "packages/workspace-changes" },
 ]
 
@@ -2606,26 +2399,15 @@ source = { editable = "packages/plugin-manager" }
 dependencies = [
     { name = "langchain" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "langchain", specifier = "==1.7.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
-
-[[package]]
-name = "pyxis-harness-prompt"
-version = "0.1.1.dev15"
-source = { editable = "packages/prompt" }
-dependencies = [
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "pyxis-harness-core", editable = "packages/core" }]
 
 [[package]]
 name = "pyxis-harness-rdb"
@@ -2638,8 +2420,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pymysql" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-prompt" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -2651,8 +2432,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pymysql", specifier = "==1.2.3" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
@@ -2666,8 +2446,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-prompt" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -2678,8 +2457,7 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-prompt", editable = "packages/prompt" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
@@ -2695,7 +2473,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -2708,7 +2486,7 @@ requires-dist = [
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
@@ -2721,7 +2499,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "langgraph" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
     { name = "pyxis-harness-web" },
     { name = "websockets" },
 ]
@@ -2732,26 +2510,9 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "langgraph", specifier = "==1.3.6" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "websockets", specifier = "==17.3" },
-]
-
-[[package]]
-name = "pyxis-harness-tools"
-version = "0.1.1.dev15"
-source = { editable = "packages/tools" }
-dependencies = [
-    { name = "langchain" },
-    { name = "langchain-core" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langchain", specifier = "==1.7.1" },
-    { name = "langchain-core", specifier = "==1.9.6" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
 ]
 
 [[package]]
@@ -2782,10 +2543,8 @@ source = { editable = "packages/web" }
 dependencies = [
     { name = "fastapi" },
     { name = "pygments" },
-    { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-llm" },
-    { name = "pyxis-harness-workspace" },
+    { name = "pyxis-harness-deepagents" },
     { name = "uvicorn" },
 ]
 
@@ -2793,10 +2552,8 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
     { name = "pygments", specifier = "==2.21.0" },
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-llm", editable = "packages/llm" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
 
@@ -2810,7 +2567,7 @@ dependencies = [
     { name = "langchain-core" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-tools" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
@@ -2820,26 +2577,7 @@ requires-dist = [
     { name = "langchain-core", specifier = "==1.9.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-tools", editable = "packages/tools" },
-]
-
-[[package]]
-name = "pyxis-harness-workspace"
-version = "0.1.1.dev15"
-source = { editable = "packages/workspace" }
-dependencies = [
-    { name = "deepagents" },
-    { name = "fastapi" },
-    { name = "pydantic" },
-    { name = "pyxis-harness-core" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "deepagents", specifier = "==0.7.56" },
-    { name = "fastapi", specifier = "==0.162.0" },
-    { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2847,16 +2585,14 @@ name = "pyxis-harness-workspace-changes"
 version = "0.1.1.dev15"
 source = { editable = "packages/workspace-changes" }
 dependencies = [
-    { name = "pyxis-harness-agent" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-workspace" },
+    { name = "pyxis-harness-deepagents" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "pyxis-harness-agent", editable = "packages/agent" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-workspace", editable = "packages/workspace" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]

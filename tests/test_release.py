@@ -136,7 +136,7 @@ def test_distributions_carry_their_metadata():
 
 
 def test_set_version_rewrites_the_version_and_the_pins():
-    text = (ROOT / "packages" / "llm" / "pyproject.toml").read_text()
+    text = (ROOT / "packages" / "deepagents" / "pyproject.toml").read_text()
     out = set_version().versioned(text, "0.2.0rc1")
     project = tomllib.loads(out)["project"]
     assert project["version"] == "0.2.0rc1" and "pyxis-harness-core==0.2.0rc1" in project["dependencies"]

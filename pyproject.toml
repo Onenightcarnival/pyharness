@@ -6,16 +6,9 @@ license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "pyxis-harness",
-    "pyxis-harness-agent",
-    "pyxis-harness-agent-loop-deepagents",
+    "pyxis-harness-deepagents",
     "pyxis-harness-web",
-    "pyxis-harness-ask-user",
-    "pyxis-harness-auto-review",
     "pyxis-harness-bun",
-    "pyxis-harness-checkpoint-memory",
-    "pyxis-harness-checkpoint-postgres",
-    "pyxis-harness-checkpoint-sqlite",
-    "pyxis-harness-compaction",
     "pyxis-harness-config-center",
     "pyxis-harness-core",
     "pyxis-harness-gateway",
@@ -23,25 +16,21 @@ dependencies = [
     "pyxis-harness-http-client",
     "pyxis-harness-inspect",
     "pyxis-harness-launcher",
-    "pyxis-harness-llm",
     "pyxis-harness-market",
     "pyxis-harness-mcp",
     "pyxis-harness-memory",
     "pyxis-harness-otel",
     "pyxis-harness-plugin-manager",
     "pyxis-harness-terminal",
-    "pyxis-harness-prompt",
     "pyxis-harness-rdb",
     "pyxis-harness-s3",
     "pyxis-harness-subscriptions",
-    "pyxis-harness-tools",
     "pyxis-harness-evolve",
     "pyxis-harness-livechat",
     "pyxis-harness-agent-acp",
     "pyxis-harness-deepagents-acp",
     "pyxis-harness-voice",
     "pyxis-harness-web-tools",
-    "pyxis-harness-workspace",
     "pyxis-harness-workspace-changes",
 ]
 
@@ -63,28 +52,20 @@ members = ["packages/*"]
 
 [tool.uv.sources]
 pyxis-harness = { workspace = true }
-pyxis-harness-agent = { workspace = true }
-pyxis-harness-agent-loop-deepagents = { workspace = true }
+pyxis-harness-deepagents = { workspace = true }
 pyxis-harness-web = { workspace = true }
 pyxis-harness-bun = { workspace = true }
-pyxis-harness-checkpoint-memory = { workspace = true }
-pyxis-harness-checkpoint-postgres = { workspace = true }
-pyxis-harness-checkpoint-sqlite = { workspace = true }
 pyxis-harness-core = { workspace = true }
 pyxis-harness-gateway = { workspace = true }
 pyxis-harness-http-client = { workspace = true }
 pyxis-harness-inspect = { workspace = true }
 pyxis-harness-launcher = { workspace = true }
-pyxis-harness-llm = { workspace = true }
 pyxis-harness-html = { workspace = true }
 pyxis-harness-market = { workspace = true }
 pyxis-harness-mcp = { workspace = true }
 pyxis-harness-memory = { workspace = true }
 pyxis-harness-otel = { workspace = true }
-pyxis-harness-compaction = { workspace = true }
 pyxis-harness-config-center = { workspace = true }
-pyxis-harness-ask-user = { workspace = true }
-pyxis-harness-auto-review = { workspace = true }
 pyxis-harness-terminal = { workspace = true }
 pyxis-harness-evolve = { workspace = true }
 pyxis-harness-livechat = { workspace = true }
@@ -93,12 +74,9 @@ pyxis-harness-deepagents-acp = { workspace = true }
 pyxis-harness-voice = { workspace = true }
 pyxis-harness-web-tools = { workspace = true }
 pyxis-harness-plugin-manager = { workspace = true }
-pyxis-harness-prompt = { workspace = true }
 pyxis-harness-rdb = { workspace = true }
 pyxis-harness-s3 = { workspace = true }
 pyxis-harness-subscriptions = { workspace = true }
-pyxis-harness-tools = { workspace = true }
-pyxis-harness-workspace = { workspace = true }
 pyxis-harness-workspace-changes = { workspace = true }
 
 [tool.pytest.ini_options]

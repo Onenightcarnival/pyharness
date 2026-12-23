@@ -33,7 +33,7 @@ def leading_comment_is_header(text: str, prefix: str) -> bool:
 
 
 def test_every_package_has_an_agents_md_and_ships_it():
-    assert len(PACKAGES) >= 30
+    assert len(PACKAGES) >= 25
     for package in PACKAGES:
         docs = package / "AGENTS.md"
         assert docs.is_file() and docs.read_text().startswith("# "), f"{package.name}: AGENTS.md with a title"
@@ -68,7 +68,9 @@ def test_sources_have_no_file_header():
 
 
 def test_plugin_specs_report_their_docs():
-    assert load_plugin("pyxis-harness-llm").docs == str(ROOT / "packages" / "llm" / "AGENTS.md")
+    assert load_plugin("pyxis-harness-llm").docs == str(
+        ROOT / "packages" / "deepagents" / "pyxis_harness_llm" / "AGENTS.md"
+    )
     for name in plugin_entry_points():
         spec = load_plugin(name)
         assert spec.docs and Path(spec.docs).is_file(), name

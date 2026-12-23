@@ -223,7 +223,7 @@ async def test_creator_preset_reads_the_mounted_packages(home):
             "tool_calls": [
                 {
                     "name": "read_file",
-                    "args": {"file_path": "/harness/pyxis_harness_llm/pyxis_harness_llm/service.py"},
+                    "args": {"file_path": "/harness/pyxis_harness_llm/service.py"},
                     "id": "r2",
                 }
             ],
@@ -243,7 +243,7 @@ async def test_creator_preset_reads_the_mounted_packages(home):
         assert mounts["/harness/pyxis_harness/"]["path"] == str(ROOT / "packages" / "core")  # the kernel
         assert mounts["/harness/pyxis_harness_llm/"] == {
             "mount": "/harness/pyxis_harness_llm/",
-            "path": str(ROOT / "packages" / "llm"),
+            "path": str(ROOT / "packages" / "deepagents" / "pyxis_harness_llm"),
             "owner": "plugin-manager",
             "presets": ["creator"],
             "writable": False,
@@ -254,7 +254,8 @@ async def test_creator_preset_reads_the_mounted_packages(home):
 
         inspect = next(t for t in h.get("tools").list() if t.name == "harness_inspect")
         config = json.loads(inspect.invoke({"topic": "config", "name": "llm"}))
-        assert config["docs"] == docs and config["package_dir"] == "/harness/pyxis_harness_llm/pyxis_harness_llm/"
+        # A module of a distribution of several plugins is mounted by itself, its document inside.
+        assert config["docs"] == docs and config["package_dir"] == "/harness/pyxis_harness_llm/"
         entry = json.loads(inspect.invoke({"topic": "plugins", "name": "dev-context"}))[0]
         assert entry["docs"] == "/harness/pyxis_harness_plugin_manager/AGENTS.md"
 
@@ -318,7 +319,7 @@ async def test_sources_off_leaves_paths_on_disk(home):
         assert "## Harness sources" not in h.get("prompt").render("creator")
         inspect = next(t for t in h.get("tools").list() if t.name == "harness_inspect")
         config = json.loads(inspect.invoke({"topic": "config", "name": "llm"}))
-        assert config["docs"] == str(ROOT / "packages" / "llm" / "AGENTS.md")
+        assert config["docs"] == str(ROOT / "packages" / "deepagents" / "pyxis_harness_llm" / "AGENTS.md")
 
 
 async def test_base_profile_keeps_the_short_guidance(home):
