@@ -12,8 +12,7 @@ import httpx
 import pytest
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_agent.runs import TURNS
-from pyxis_harness_agent.service import APPROVALS, NAMESPACE
+from pyxis_harness_sessions import APPROVALS, NAMESPACE, TURNS
 from testkit import scripted, tools as testtools
 
 WRITE = {

@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from pyxis_harness_agent import attachments
+from pyxis_harness_sessions import attachments
 
 RESULT_CHARS = 4000  # a tool result as the transcript keeps it
 

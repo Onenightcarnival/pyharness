@@ -28,6 +28,7 @@ from .config import (
     split_spec,
 )
 from .failures import RETRY_CHOICES
+from .routes import build_router
 from .transport import client_options, replace_clients
 
 PROMPTS = package_prompts(__file__)
@@ -74,6 +75,12 @@ class LLMService(Service):
 
     async def start(self) -> None:
         self._providers["echo"] = (lambda model, **kw: EchoChatModel(), self.ctx.entry_id)
+        self.ctx.on("app/ready", self._mount)
+
+    def _mount(self) -> None:
+        http = self.ctx.get("http", None)
+        if http is not None and hasattr(http, "include_router"):
+            http.include_router(build_router(self), prefix="/api", tags=[self.name])
 
     # ------------------------------------------------------------------ registry
     def register(self, provider: str, factory: ModelFactory) -> Callable[[], Any]:

@@ -14,9 +14,9 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 |---|---|---|---|---|---|
 | `pyxis-harness-acp-client` | service | agents | store | yes | Sessions and runs carried by an Agent Client Protocol agent. |
 | `pyxis-harness-acp-server` | service | acpAgent | agentLoop | no | The harness's deepagents loop as an Agent Client Protocol agent, through ``deepagents-acp``. |
-| `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation. |
+| `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation, on the graphs of ``ctx.agentLoop``. |
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |
-| `pyxis-harness-api` | function |  | http, agents, llm | yes | REST and SSE API over ``ctx.agents``, under ``/api`` on ``ctx.http``. |
+| `pyxis-harness-api` | function |  | http, agents | yes | REST and SSE API over ``ctx.agents``, under ``/api`` on ``ctx.http``. |
 | `pyxis-harness-ask-user` | service | askUser | tools | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-auto-review` | function |  | agentLoop, llm | yes | Auto review permission mode: a model reviews each gated tool call before it runs; a denied call asks the user. Its settings: ``/api/settings/review`` and a block of the General settings tab. |
 | `pyxis-harness-checkpoint-memory` | function |  |  | yes | Persistence provider in process memory, for temporary sessions: ``ctx.temporary``. |

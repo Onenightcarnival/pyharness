@@ -21,4 +21,4 @@
 |---|---|
 | 合并的范围 | 发行包；模块名、插件名、条目各自不变，各条目照旧可单独关闭或替换 |
 | 模块的文档 | 模块目录里的 `AGENTS.md`，随 wheel 安装 |
-| 依赖方向 | 只依赖 `pyxis-harness-core`；不依赖 `pyxis-harness-web` |
+| 依赖方向 | 依赖内核与 `pyxis-harness-web`（取其中的 `pyxis_harness_sessions`）；`pyxis-harness-web` 不依赖本包 |

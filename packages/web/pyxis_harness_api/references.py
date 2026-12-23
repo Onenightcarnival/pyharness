@@ -6,8 +6,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from pyxis_harness_agent import attachments
-from pyxis_harness_workspace.files import SKIP_DIRS
+from pyxis_harness_sessions import attachments
 
 TOKEN = re.compile(r'(?:(?<=\s)|(?<=[(\[{,，、])|^)@(?:"(?P<quoted>[^"\n]+)"|(?P<bare>[^\s"@,;:!?)\]}]+))')
 FILE_CHARS = 60_000
@@ -61,7 +60,7 @@ def expand(text: str, workspace: Any) -> str:
             names = []
             try:
                 for item in sorted(real.iterdir(), key=lambda p: (not p.is_dir(), p.name.lower())):
-                    if item.name in SKIP_DIRS:
+                    if item.name in getattr(workspace, "skip_dirs", ()):
                         continue
                     names.append(item.name + ("/" if item.is_dir() else ""))
             except OSError:

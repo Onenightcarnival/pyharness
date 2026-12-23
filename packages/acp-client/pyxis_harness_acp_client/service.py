@@ -21,7 +21,8 @@ from acp.schema import (
 from pydantic import Field
 
 import pyxis_harness
-from pyxis_harness_agent import AgentConfig, AgentService, NotContinuable, RunHandle, RunInput
+from pyxis_harness_agent import AgentConfig, AgentService
+from pyxis_harness_sessions import NotContinuable, RunHandle, RunInput
 
 from .transcript import Transcript, events_of
 

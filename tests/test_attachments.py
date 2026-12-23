@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from langchain_core.messages import AIMessage, HumanMessage
 
-from pyxis_harness_agent import attachments, serialize_message
+from pyxis_harness_agent import serialize_message
+from pyxis_harness_sessions import attachments
 
 
 def test_an_attachment_is_written_and_read_back():

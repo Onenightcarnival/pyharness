@@ -17,7 +17,7 @@ import pytest
 from pyxis_harness import Harness, Profile, manage
 from pyxis_harness.events import EventBus
 from pyxis_harness.preflight import run_preflight
-from pyxis_harness_agent import RestartPending
+from pyxis_harness_sessions import RestartPending
 from testkit import tools as testtools
 
 

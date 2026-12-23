@@ -18,6 +18,7 @@ classifiers = [
 dependencies = [
     "pyxis-harness-core==0.1.1.dev15",
     "pyxis-harness-deepagents==0.1.1.dev15",
+    "pyxis-harness-web==0.1.1.dev15",
     "agent-client-protocol==1.1.0",
     "pydantic==2.14.1",
 ]

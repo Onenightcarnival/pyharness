@@ -6,7 +6,7 @@
 |---|---|
 | 条目 | `api`（`base` bundle） |
 | 插件 | `apply`（函数插件） |
-| 注入 | `http`、`agents`、`llm` |
+| 注入 | `http`、`agents` |
 | 路由前缀 | `/api` |
 
 ## 文件
@@ -18,7 +18,7 @@
 | `models.py` | 请求体（pydantic 模型）、图片附件的上限 |
 | `routes_harness.py` | health、插件、重启、高亮 |
 | `routes_sessions.py` | 会话、SSE 运行、轮次、变更 |
-| `routes_settings.py` | agent 默认值、模型路由与凭据 |
+| `routes_settings.py` | agent 的选项与默认值 |
 | `references.py` | 随消息发送的引用的内容：`@path`、选区、手改；块的格式由 `pyxis-harness-agent` 的 `attachments` 定义 |
 | `highlight.py` | Pygments 高亮 |
 | `config.toml` | `pyxis_harness_api` 的数据；每个模块一张表；`package_toml(__file__)` 读取 |
@@ -34,7 +34,7 @@
 
 | 配置 | 含义 |
 |---|---|
-| `llm_entry` | 模型注册表的条目 id；设置路由持久化的是它的配置 |
+| `prefix` | 路由的前缀；默认 `/api` |
 
 ## Harness 路由（`routes_harness.py`）
 
@@ -96,39 +96,12 @@
 
 ## 设置路由（`routes_settings.py`）
 
+模型目录与模型设置的路由在 `pyxis_harness_llm`（`/models`、`/settings/models…`）。
+
 | 方法 | 路径 | 请求 | 应答 | 处理函数 |
 |---|---|---|---|---|
-| GET | `/models` | | 选择器目录：路由、模型、默认值 | `model_directory` |
 | GET | `/agent` | | 预设、模式、新会话的默认值、审批时限 `approval_timeout` | `agent_options` |
 | PUT | `/settings/agent` | `{"default_preset"?, "default_mode"?, "approval_timeout"?, "max_steps"?, "max_parallel_tool_calls"?}` | 新会话的默认值；审批时限（秒，`null`：不超时）；每轮步数上限（`null`：不限）；并行工具调用数；立即生效；持久化 | `put_agent_defaults` |
-| GET | `/settings/models` | | 已配置的路由及其凭据状态、目录、`groups`（全部可选模型，含插件发布的路由）、未声明时的 `default_context_window` 与 `default_max_tokens` | `get_model_settings` |
-| PUT | `/settings/models` | `{"default"}` | 新会话的默认模型 | `put_default_model` |
-| PUT | `/settings/model-retry` | `{"retry"}` | 没有自有策略的路由的重试策略 | `put_model_retry` |
-| PUT | `/settings/models/{route}` | `route settings` | 创建或编辑一条路由；立即生效；route id 属于插件发布的路由 → 409 | `put_route` |
-| DELETE | `/settings/models/{route}` | | 删除一条路由及其已存的凭据 | `delete_route` |
-| POST | `/settings/models/{route}/discover` | `route settings` | 端点提供的模型 id | `discover_models` |
-| POST | `/settings/models/{route}/test` | `route settings` | 用 `model` 做一次短补全 | `test_route` |
-
-### `route settings`
-
-```
-{"type"?, "title"?, "protocol"?, "base_url"?, "api_key"?, "models"?, "options"?, "retry"?, "model"?}
-```
-
-| `api_key` | 契约 |
-|---|---|
-| 有值 | 存入 profile 凭据库；配置中引用它 |
-| `""` | 删除已存的值 |
-| 缺省 | 保留已存的值 |
-| 应答 | 不返回凭据值 |
-
-| 凭据名 | 条件 |
-|---|---|
-| 路由的 `api_key_env` | 已设置 |
-| provider 类型的环境变量名 | 路由 id 等于 provider 类型 |
-| `<ROUTE>_API_KEY` | 其余情况 |
-
-已保存的设置：下一次模型请求起生效，无需重启。
 
 ## 随消息发送的引用（`references.py`）
 

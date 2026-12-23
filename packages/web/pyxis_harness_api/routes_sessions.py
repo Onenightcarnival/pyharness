@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import StreamingResponse
 
-from pyxis_harness_agent import NotContinuable, RestartPending, SessionBusy, attachments
+from pyxis_harness_sessions import NotContinuable, RestartPending, SessionBusy, attachments
 
 from . import references
 from .highlight import escaped_lines, lines as highlighted_lines
@@ -45,7 +45,8 @@ def build_sessions_router(ctx: Any) -> APIRouter:
     def described(record: dict[str, Any]) -> dict[str, Any]:
         compaction = ctx.get("compaction", None)
         spec = record.get("model")
-        window = compaction.window(spec) if compaction is not None else ctx.llm.context_window(spec)
+        llm = ctx.get("llm", None)
+        window = compaction.window(spec) if compaction is not None else llm.context_window(spec) if llm else None
         return {**record, "context_window": window}
 
     @router.get("/sessions")

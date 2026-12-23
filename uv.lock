@@ -1901,6 +1901,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-deepagents" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -1909,6 +1910,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2015,6 +2017,7 @@ dependencies = [
     { name = "psycopg-pool" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
@@ -2038,6 +2041,7 @@ requires-dist = [
     { name = "psycopg-pool", specifier = "==3.3.3" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]
@@ -2542,18 +2546,18 @@ version = "0.1.1.dev15"
 source = { editable = "packages/web" }
 dependencies = [
     { name = "fastapi" },
+    { name = "pydantic" },
     { name = "pygments" },
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-deepagents" },
     { name = "uvicorn" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
+    { name = "pydantic", specifier = "==2.14.1" },
     { name = "pygments", specifier = "==2.21.0" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
     { name = "uvicorn", specifier = "==0.54.0" },
 ]
 

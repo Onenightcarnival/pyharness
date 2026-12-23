@@ -5,7 +5,7 @@ from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 
-from . import attachments
+from pyxis_harness_sessions import attachments
 
 
 def _text(content: Any) -> str:

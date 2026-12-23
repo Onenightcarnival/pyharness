@@ -1,11 +1,11 @@
 # pyxis-harness-agent
 
-会话与运行：跑在 `ctx.agentLoop` 构建的图之上。
+会话与运行：跑在 `ctx.agentLoop` 构建的图之上。`pyxis_harness_sessions.SessionService` 的子类：这里只有与图有关的部分。
 
 | 项 | 值 |
 |---|---|
 | 条目 | `agents`（`base` bundle） |
-| 服务 | `AgentService`，`ctx.agents` |
+| 服务 | `AgentService`，`ctx.agents`；基类 `SessionService`（`pyxis-harness-web` 的 `pyxis_harness_sessions`） |
 | 注入 | `agentLoop`、`store` |
 | 数据 | `ctx.store`：`("pyharness", "sessions")`、`("pyharness", "turns", session_id)`；`ctx.checkpointer`：LangGraph thread；临时会话：`ctx.temporary` 的同一组 |
 
@@ -14,11 +14,8 @@
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 公开名称 |
-| `service.py` | `AgentService`、`AgentConfig`、会话记录的命名空间：会话记录、每个会话的图、运行、重启后的续跑 |
-| `runs.py` | 一次运行：`RunHandle`、`RunInput`、`Turn`、`TurnRecorder`、`SessionBusy`、`RestartPending`、`NotContinuable` |
+| `service.py` | `AgentService`、`AgentConfig`、`StepLimit`、`CONTINUABLE`、`observe_update`：每个会话的图、图的输入与事件的翻译、步数上限、临时会话 |
 | `messages.py` | 消息内容辅助函数：LangChain 消息的文本、图片、推理；`serialize_message`：供 API 的序列化 |
-| `attachments.py` | 随用户消息发送的附带内容：块的语法，写入、剥离、解析 |
-| `prompts.toml` | 模型可见的文本 |
 
 ## 概念
 
@@ -50,31 +47,20 @@
 | `expire_temporary(now)` | 删除到期且没有运行中轮次的临时会话；`app/started` 起定时执行 |
 | 重启后 | 不存在：续跑跳过 |
 
-## 运行（`runs.py`）
+## 引擎的部分
 
-| 名称 | 契约 |
+`SessionService` 留给引擎的成员，这里的实现：
+
+| 成员 | 实现 |
 |---|---|
-| `RunHandle` | 一次运行的事件日志；每个订阅者从头收到全部事件 |
-| `RunInput` | 一次运行的来由：`kind`、`content`、`images`、`decisions`、`resume`、`marker` |
-| `Turn` | `agent/turn-start` 与 `agent/turn-end` 的参数 |
-| `TurnRecorder` | 一轮的统计与轨迹，取自运行事件与图的 update |
-| `SessionBusy` | 会话有运行中的轮次 |
-| `NotContinuable` | 会话的最后一轮不可继续 |
-| `RestartPending` | 重启挂起；新运行被拒绝 |
-
-## 引擎的接缝
-
-`AgentService` 里与引擎有关的只有下表几处；另一个引擎以子类替换它们，其余照旧。
-
-| 成员 | 这里的实现 | 用途 |
-|---|---|---|
-| `_events(handle, run, record, model)` | 会话的图的流式输出，译成运行事件 | 一次运行的事件来源；运行结束时必被关闭 |
-| `_new_session_id(...)` | 随机 id | 新会话的 id |
-| `messages()`、`pending()` | 图的线程状态 | 历史消息、待处理的中断 |
-| `_forget(record)` | 删除检查点里的线程 | 会话删除时引擎一侧的清理 |
-| `_build()`、`_require_graph()` | 构建默认图；图未就绪时报错 | 就绪与否 |
-
-`pyxis-harness-acp-client` 是这样的子类：事件来自一个 ACP 智能体。
+| `records` | `ctx.store`；临时会话：`ctx.temporary.store` |
+| `_build()`、`_require_ready()` | 构建默认图；图未就绪时报错 |
+| `_events(handle, run, record, model)` | 会话的图的流式输出，译成运行事件；模型步交给 `TurnRecorder.observe_step` |
+| `messages()`、`pending()` | 图的线程状态 |
+| `_admit(...)` | 工作区、权限模式、预设由各自的服务校验并补默认值；临时会话的条件 |
+| `_forget(record)` | 删除检查点里的线程 |
+| `continuable`、`_resumable(id)` | `CONTINUABLE`；图停在一步之内而不是中断处 |
+| `_failure_code(exc)` | `pyxis_harness_llm.failure_code` |
 
 ## 运行事件
 

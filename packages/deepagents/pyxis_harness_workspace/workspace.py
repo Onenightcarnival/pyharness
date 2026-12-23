@@ -5,6 +5,8 @@ from typing import Any
 
 from deepagents import FilesystemPermission
 
+from .files import SKIP_DIRS
+
 DEFAULT_WORKSPACE = "default-workspace"
 
 
@@ -13,6 +15,8 @@ class WorkspaceError(ValueError):
 
 
 class Workspace:
+    skip_dirs = SKIP_DIRS  # directory names left out of listings
+
     def __init__(self, root: Path, virtual_mode: bool, protected: list[Path] | None = None) -> None:
         self.root = root
         self.virtual_mode = virtual_mode

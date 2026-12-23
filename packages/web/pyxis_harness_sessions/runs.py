@@ -8,12 +8,18 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from typing import Any
 
-from langchain_core.messages import AIMessage
-
 from . import attachments
-from .messages import _iter_messages, _text
 
 TURNS = ("pyharness", "turns")  # + (session_id,): one record per turn — stats and trajectory
+
+
+def jsonable(value: Any) -> Any:
+    """``value`` as JSON can carry it: what ``json`` cannot encode becomes its ``str``."""
+    try:
+        json.dumps(value)
+        return value
+    except TypeError:
+        return json.loads(json.dumps(value, default=str))
 
 
 class SessionBusy(RuntimeError):
@@ -109,7 +115,7 @@ class RunHandle:
 
 class TurnRecorder:
     """
-    Timing, token usage and a compact trajectory of one turn, from the run events and graph updates.
+    Timing, token usage and a compact trajectory of one turn, from the run events and the engine's model steps.
 
     Records: ``user`` (input), ``step`` (one model call: ttft, duration, tokens, text size, tool calls),
     ``tool`` (call → result: duration, status, sizes), ``retry`` (a model call retried: failure code, wait),
@@ -204,60 +210,58 @@ class TurnRecorder:
             self.stats["retries"] += 1
             self.first_token = None  # the retried call starts its answer over
 
-    def observe_update(self, chunk: Any) -> None:
+    def observe_step(self, *, chars: int, tool_calls: int, usage: dict[str, Any] | None = None) -> None:
+        """
+        One model call that has ended: ``chars`` of text, ``tool_calls`` requested, and its token ``usage``
+        (``input_tokens``, ``output_tokens``, ``input_token_details``, ``output_token_details``) when reported.
+        """
         now = time.time()
-        for node, update in (chunk or {}).items():
-            if node != "model":
-                continue
-            for message in _iter_messages(update):
-                if not isinstance(message, AIMessage):
-                    continue
-                st = self.stats
-                st["steps"] += 1
-                dur = round((now - self.step_start) * 1000)
-                st["llm_ms"] += dur
-                record: dict[str, Any] = {
-                    "t": "step",
-                    "at": self.step_start,
-                    "dur_ms": dur,
-                    "chars": len(_text(message.content)),
-                    "tool_calls": len(message.tool_calls or []),
+        st = self.stats
+        st["steps"] += 1
+        dur = round((now - self.step_start) * 1000)
+        st["llm_ms"] += dur
+        record: dict[str, Any] = {
+            "t": "step",
+            "at": self.step_start,
+            "dur_ms": dur,
+            "chars": chars,
+            "tool_calls": tool_calls,
+        }
+        if self.first_token is not None:
+            record["ttft_ms"] = round((self.first_token - self.step_start) * 1000)
+            st["ttft_ms"] += record["ttft_ms"]
+            st["ttft_steps"] += 1
+        usage = usage or {}
+        if usage.get("output_tokens") is not None:
+            inp = int(usage.get("input_tokens") or 0)
+            out = int(usage.get("output_tokens") or 0)
+            details_in = usage.get("input_token_details") or {}
+            details_out = usage.get("output_token_details") or {}
+            cache_read = int(details_in.get("cache_read") or 0)
+            cache_write = int(details_in.get("cache_creation") or 0)
+            reasoning = int(details_out.get("reasoning") or 0)
+            record.update(
+                {
+                    "input_tokens": inp,
+                    "output_tokens": out,
+                    "cache_read_tokens": cache_read,
+                    "cache_write_tokens": cache_write,
+                    "reasoning_tokens": reasoning,
                 }
-                if self.first_token is not None:
-                    record["ttft_ms"] = round((self.first_token - self.step_start) * 1000)
-                    st["ttft_ms"] += record["ttft_ms"]
-                    st["ttft_steps"] += 1
-                usage = getattr(message, "usage_metadata", None) or {}
-                if isinstance(usage, dict) and usage.get("output_tokens") is not None:
-                    inp = int(usage.get("input_tokens") or 0)
-                    out = int(usage.get("output_tokens") or 0)
-                    details_in = usage.get("input_token_details") or {}
-                    details_out = usage.get("output_token_details") or {}
-                    cache_read = int(details_in.get("cache_read") or 0)
-                    cache_write = int(details_in.get("cache_creation") or 0)
-                    reasoning = int(details_out.get("reasoning") or 0)
-                    record.update(
-                        {
-                            "input_tokens": inp,
-                            "output_tokens": out,
-                            "cache_read_tokens": cache_read,
-                            "cache_write_tokens": cache_write,
-                            "reasoning_tokens": reasoning,
-                        }
-                    )
-                    st["input_tokens"] += inp
-                    st["output_tokens"] += out
-                    st["cache_read_tokens"] += cache_read
-                    st["cache_write_tokens"] += cache_write
-                    st["reasoning_tokens"] += reasoning
-                    st["usage_steps"] += 1
-                    st["last_input_tokens"] = inp
-                    if self.first_token is not None:
-                        st["decode_ms"] += round((now - self.first_token) * 1000)
-                        st["decode_tokens"] += out
-                self.records.append(record)
-                self.step_start = now
-                self.first_token = None
+            )
+            st["input_tokens"] += inp
+            st["output_tokens"] += out
+            st["cache_read_tokens"] += cache_read
+            st["cache_write_tokens"] += cache_write
+            st["reasoning_tokens"] += reasoning
+            st["usage_steps"] += 1
+            st["last_input_tokens"] = inp
+            if self.first_token is not None:
+                st["decode_ms"] += round((now - self.first_token) * 1000)
+                st["decode_tokens"] += out
+        self.records.append(record)
+        self.step_start = now
+        self.first_token = None
 
     def finish(self, outcome: str, after: int, error: dict[str, Any] | None = None) -> dict[str, Any]:
         """The turn record. ``error`` is ``{"code", "message"}`` of a turn that ended with outcome ``error``."""

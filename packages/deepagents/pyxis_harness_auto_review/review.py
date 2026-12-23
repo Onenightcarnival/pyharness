@@ -9,7 +9,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
 from pyxis_harness import package_prompts, package_toml
-from pyxis_harness_agent import attachments
+from pyxis_harness_sessions import attachments
 
 KIND = "auto-review"
 PAIRS = {("low", "allow"), ("medium", "allow"), ("medium", "deny"), ("high", "deny")}  # valid (risk, decision)

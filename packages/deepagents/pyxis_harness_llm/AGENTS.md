@@ -18,6 +18,7 @@
 | `config.toml` | provider 目录与失败码集合；`catalog.py`、`failures.py` 读取 |
 | `failures.py` | 模型调用的失败码 |
 | `transport.py` | 各 provider 的 HTTP 客户端：`client_options`、`replace_clients` |
+| `routes.py` | 模型目录与模型设置的 HTTP 路由；有 `ctx.http` 时在 `app/ready` 挂到 `/api` |
 | `chat_completions.py` | Chat Completions 路由的用量与思考文本：`ChatCompletions`、`model_class`、`RunningUsage` |
 | `prompts.toml` | 模型可见文本 |
 
@@ -69,6 +70,42 @@
 | `probe(...)` | 一次简短补全 |
 | `list_models(...)` | 端点提供的模型 id（OpenAI、Anthropic、Gemini、Ollama 的列表接口） |
 | `retry_policy(spec)` | spec 所属路由的 `RetryPolicy`，否则全局策略，否则 `None` |
+
+## HTTP 路由（`routes.py`）
+
+设置写进本条目的配置（不含密钥）；不需要重启。
+
+| 方法 | 路径 | 请求 | 应答 | 处理函数 |
+|---|---|---|---|---|
+| GET | `/models` | | 选择器目录：路由、模型、默认值 | `model_directory` |
+| GET | `/settings/models` | | 已配置的路由及其凭据状态、目录、`groups`（全部可选模型，含插件发布的路由）、未声明时的 `default_context_window` 与 `default_max_tokens` | `get_model_settings` |
+| PUT | `/settings/models` | `{"default"}` | 新会话的默认模型 | `put_default_model` |
+| PUT | `/settings/model-retry` | `{"retry"}` | 没有自有策略的路由的重试策略 | `put_model_retry` |
+| PUT | `/settings/models/{route}` | `route settings` | 创建或编辑一条路由；立即生效；route id 属于插件发布的路由 → 409 | `put_route` |
+| DELETE | `/settings/models/{route}` | | 删除一条路由及其已存的凭据 | `delete_route` |
+| POST | `/settings/models/{route}/discover` | `route settings` | 端点提供的模型 id | `discover_models` |
+| POST | `/settings/models/{route}/test` | `route settings` | 用 `model` 做一次短补全 | `test_route` |
+
+### `route settings`
+
+```
+{"type"?, "title"?, "protocol"?, "base_url"?, "api_key"?, "models"?, "options"?, "retry"?, "model"?}
+```
+
+| `api_key` | 契约 |
+|---|---|
+| 有值 | 存入 profile 凭据库；配置中引用它 |
+| `""` | 删除已存的值 |
+| 缺省 | 保留已存的值 |
+| 应答 | 不返回凭据值 |
+
+| 凭据名 | 条件 |
+|---|---|
+| 路由的 `api_key_env` | 已设置 |
+| provider 类型的环境变量名 | 路由 id 等于 provider 类型 |
+| `<ROUTE>_API_KEY` | 其余情况 |
+
+已保存的设置：下一次模型请求起生效，无需重启。
 
 ## Chat Completions（`chat_completions.py`）
 
