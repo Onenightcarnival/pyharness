@@ -1,6 +1,9 @@
 title: ACP
 description: Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine.
 patch:
+  # Model routes: endpoints, keys, model catalogs, the default: ctx.llm, Settings → Models, the model menu.
+  - id: llm
+    name: pyxis-harness-models
   # Sessions and runs: ctx.agents. The engines come from the profile patch: engines.<id>.command / args / env.
   - id: agents
     name: pyxis-harness-acp-client

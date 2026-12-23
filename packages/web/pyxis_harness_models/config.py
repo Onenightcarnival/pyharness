@@ -1,10 +1,8 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Callable
 from typing import Any, Literal
 
-from langchain_core.language_models import BaseChatModel
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .catalog import PROTOCOLS
@@ -12,8 +10,6 @@ from .failures import CODE, TRANSIENT_CODES
 
 Modality = Literal["text", "image"]
 TEXT: tuple[Modality, ...] = ("text",)
-
-ModelFactory = Callable[..., BaseChatModel]
 
 ROUTE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 

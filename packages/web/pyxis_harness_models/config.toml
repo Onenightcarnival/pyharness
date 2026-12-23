@@ -24,6 +24,40 @@ type = "google_genai"
 options = {}
 models_api = "google"
 
+# Provider types and the package that integrates each: LangChain's own table, kept here as data so that the
+# catalog needs no engine. tests/test_retry.py holds it to that table.
+[PACKAGES]
+anthropic = "langchain_anthropic"
+anthropic_bedrock = "langchain_aws"
+azure_ai = "langchain_azure_ai"
+azure_openai = "langchain_openai"
+baseten = "langchain_baseten"
+bedrock = "langchain_aws"
+bedrock_converse = "langchain_aws"
+bedrock_mantle_anthropic = "langchain_aws"
+bedrock_mantle_openai = "langchain_aws"
+cohere = "langchain_cohere"
+deepseek = "langchain_deepseek"
+fireworks = "langchain_fireworks"
+google_anthropic_vertex = "langchain_google_vertexai"
+google_genai = "langchain_google_genai"
+google_vertexai = "langchain_google_vertexai"
+groq = "langchain_groq"
+huggingface = "langchain_huggingface"
+ibm = "langchain_ibm"
+langsmith = "langchain_openai"
+litellm = "langchain_litellm"
+meta = "langchain_meta"
+mistralai = "langchain_mistralai"
+nvidia = "langchain_nvidia_ai_endpoints"
+ollama = "langchain_ollama"
+openai = "langchain_openai"
+openrouter = "langchain_openrouter"
+perplexity = "langchain_perplexity"
+together = "langchain_together"
+upstage = "langchain_upstage"
+xai = "langchain_xai"
+
 [failures]
 # Codes a retry policy retries by default.
 TRANSIENT_CODES = ["RATE_LIMIT", "SERVER", "TIMEOUT", "TRANSPORT"]

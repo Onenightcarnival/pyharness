@@ -6,11 +6,6 @@ from typing import Any
 
 from pyxis_harness import package_toml
 
-try:
-    from langchain.chat_models.base import _BUILTIN_PROVIDERS
-except ImportError:  # older langchain without the table
-    _BUILTIN_PROVIDERS = {}
-
 _CATALOG = package_toml(__file__)
 
 # ``[PROTOCOLS.<id>]``: title, LangChain type, model options, models listing API.
@@ -18,6 +13,9 @@ PROTOCOLS: dict[str, dict[str, Any]] = _CATALOG["PROTOCOLS"]
 
 # Provider types the settings page offers; their integration packages are dependencies of pyxis-harness-llm.
 PRESETS: list[str] = _CATALOG["PRESETS"]
+
+# ``[PACKAGES]``: provider type -> the package that integrates it.
+PACKAGES: dict[str, str] = _CATALOG["PACKAGES"]
 
 # Curated facts per LangChain provider type. Missing types fall back to generic ``api_key`` / ``base_url`` keywords;
 # a missing ``models_api`` means no model listing.
@@ -28,16 +26,10 @@ CURATED: dict[str, dict[str, Any]] = _CATALOG["CURATED"]
 GEMINI_VERSION = re.compile(r"/v\d+(?:alpha|beta)?\d*$")
 
 
-def builtin_types() -> dict[str, tuple[str, str]]:
-    """LangChain provider → ``(package, class name)``."""
-    return {name: (pkg, cls) for name, (pkg, cls, _) in _BUILTIN_PROVIDERS.items()}
-
-
 def type_info(kind: str) -> dict[str, Any]:
     """Catalog facts for a provider type: title, package, installed, env, base_url, keys, credentials, models_api."""
-    builtin = builtin_types().get(kind)
     curated = CURATED.get(kind, {})
-    package = builtin[0].split(".")[0] if builtin else None
+    package = PACKAGES.get(kind)
     installed = importlib.util.find_spec(package) is not None if package else kind == "echo"
     return {
         "id": kind,

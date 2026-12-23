@@ -2556,6 +2556,7 @@ version = "0.1.1.dev15"
 source = { editable = "packages/web" }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "pydantic" },
     { name = "pygments" },
     { name = "pyxis-harness-core" },
@@ -2565,6 +2566,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = "==0.162.0" },
+    { name = "httpx", specifier = "==0.28.1" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pygments", specifier = "==2.21.0" },
     { name = "pyxis-harness-core", editable = "packages/core" },

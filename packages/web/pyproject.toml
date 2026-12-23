@@ -21,12 +21,14 @@ dependencies = [
     "uvicorn==0.54.0",
     "pygments==2.21.0",
     "pydantic==2.14.1",
+    "httpx==0.28.1",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
 pyxis-harness-http = "pyxis_harness_http:HttpService"
 pyxis-harness-api = "pyxis_harness_api"
 pyxis-harness-web-ui = "pyxis_harness_web_ui:WebUIService"
+pyxis-harness-models = "pyxis_harness_models:ModelRegistry"
 
 [project.entry-points."pyxis_harness.types"]
 page = "pyxis_harness_web_ui:TYPES"
@@ -45,6 +47,7 @@ build-backend = "hatchling.build"
 packages = [
     "pyxis_harness_http",
     "pyxis_harness_sessions",
+    "pyxis_harness_models",
     "pyxis_harness_api",
     "pyxis_harness_web_ui",
 ]

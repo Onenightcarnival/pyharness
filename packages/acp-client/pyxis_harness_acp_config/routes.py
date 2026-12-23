@@ -8,14 +8,6 @@ from pydantic import BaseModel, Field, ValidationError
 from .config import NAME
 
 
-class ModelBody(BaseModel):
-    title: str | None = None
-    protocol: str = "openai-chat"
-    base_url: str | None = None
-    models: list[str] = Field(default_factory=list)
-    api_key: str | None = Field(None, description="A key to store; '' removes the stored one; null keeps it.")
-
-
 class SkillsBody(BaseModel):
     directory: str | None = None
 
@@ -52,14 +44,6 @@ def build_router(service: Any) -> APIRouter:
     @router.get("")
     async def view() -> dict[str, Any]:
         return service.describe()
-
-    @router.put("/models/{name}")
-    async def put_model(name: str, body: ModelBody) -> dict[str, Any]:
-        return await changed(service.set_model(named(name), body.model_dump(exclude={"api_key"}), body.api_key))
-
-    @router.delete("/models/{name}")
-    async def delete_model(name: str) -> dict[str, Any]:
-        return await changed(service.remove_model(name))
 
     @router.put("/mcp/{name}")
     async def put_mcp(name: str, body: dict[str, Any]) -> dict[str, Any]:

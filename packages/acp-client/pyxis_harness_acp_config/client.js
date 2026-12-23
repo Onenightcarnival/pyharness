@@ -7,8 +7,12 @@ window.__PyhModules__.load({
     const L = {
       zh: {
         title: "配置下发",
-        intro: "模型服务、MCP 服务器与技能在这里定义一次，按每个引擎自己的方式下发。改动在引擎下次启动时生效。",
-        models: "模型服务",
+        intro:
+          "模型、MCP 服务器与技能定义一次，按每个引擎自己的方式下发。模型在「设置 → 模型」里配，每个会话在输入框旁选；这里的改动在引擎下次启动时生效。",
+        models: "模型",
+        openModels: "模型设置",
+        noDefault: "未设默认模型",
+        noModels: "还没有配置模型",
         mcp: "MCP 服务器",
         skills: "技能",
         engines: "引擎",
@@ -22,12 +26,6 @@ window.__PyhModules__.load({
         name: "名称",
         nameHint: "小写字母、数字、- 和 _",
         displayName: "显示名",
-        protocol: "协议",
-        baseUrl: "地址",
-        apiKey: "密钥",
-        keySet: "已保存（留空保持不变）",
-        keyNone: "未设置",
-        modelIds: "模型（每行一个，第一个为默认）",
         command: "启动命令",
         args: "参数（每行一个）",
         env: "环境变量（每行 NAME=值）",
@@ -38,9 +36,9 @@ window.__PyhModules__.load({
         directoryHint: "目录下每个带 SKILL.md 的文件夹是一个技能",
         noSkills: "目录里还没有技能",
         none: "还没有",
-        model: "模型",
-        firstModel: "第一个模型服务的第一个模型",
-        modelEnv: "模型的环境变量（每行 NAME=模板；可用 {base_url}、{api_key}、{model}、{service}）",
+        model: "启动时的模型",
+        firstModel: "默认模型",
+        modelEnv: "模型的环境变量（每行 NAME=模板；可用 {base_url}、{api_key}、{model}、{route}）",
         presets: "套用：",
         presetNote: "变量名是各家的惯例，请对照该引擎的文档确认。",
         allOf: "全部",
@@ -61,8 +59,11 @@ window.__PyhModules__.load({
       en: {
         title: "Configuration",
         intro:
-          "Model services, MCP servers and skills are defined here once and given to each engine in its own way. A change reaches an engine at its next start.",
-        models: "Model services",
+          "Models, MCP servers and skills are defined once and given to each engine in its own way. Models are set up in Settings → Models and chosen beside the message box for each session; a change here reaches an engine at its next start.",
+        models: "Models",
+        openModels: "Model settings",
+        noDefault: "No default model",
+        noModels: "No model configured yet",
         mcp: "MCP servers",
         skills: "Skills",
         engines: "Engines",
@@ -76,12 +77,6 @@ window.__PyhModules__.load({
         name: "Name",
         nameHint: "lower-case letters, digits, - and _",
         displayName: "Title",
-        protocol: "Protocol",
-        baseUrl: "Address",
-        apiKey: "Key",
-        keySet: "Saved (leave blank to keep)",
-        keyNone: "Not set",
-        modelIds: "Models (one per line; the first is the default)",
         command: "Command",
         args: "Arguments (one per line)",
         env: "Environment (NAME=value per line)",
@@ -92,9 +87,9 @@ window.__PyhModules__.load({
         directoryHint: "Each folder with a SKILL.md in it is a skill",
         noSkills: "No skill in the directory yet",
         none: "None yet",
-        model: "Model",
-        firstModel: "The first model of the first service",
-        modelEnv: "Environment for the model (NAME=template per line; {base_url}, {api_key}, {model}, {service})",
+        model: "Model it starts with",
+        firstModel: "The default model",
+        modelEnv: "Environment for the model (NAME=template per line; {base_url}, {api_key}, {model}, {route})",
         presets: "Fill in: ",
         presetNote: "The variable names are each vendor's convention; check them against the engine's documentation.",
         allOf: "All",
@@ -234,46 +229,7 @@ window.__PyhModules__.load({
               }),
             );
 
-          function modelForm(name, service) {
-            const s = service || { protocol: "openai-chat", models: [] };
-            const id = text(name, { placeholder: t.nameHint, disabled: Boolean(name) });
-            const title = text(s.title);
-            const protocol = h(
-              "select",
-              { class: "input" },
-              view.protocols.map((p) => h("option", { value: p.id, selected: p.id === s.protocol }, p.title)),
-            );
-            const url = text(s.base_url, { placeholder: "https://…/v1" });
-            const key = text("", {
-              type: "password",
-              placeholder: s.key?.configured ? t.keySet : t.keyNone,
-              autocomplete: "off",
-            });
-            const models = area((s.models || []).join("\n"));
-            return h(
-              "div",
-              { class: "acpCfgForm" },
-              field(t.name, id),
-              field(t.displayName, title),
-              field(t.protocol, protocol),
-              field(t.baseUrl, url),
-              field(t.apiKey, key),
-              field(t.modelIds, models),
-              actions(() =>
-                put(
-                  `/models/${encodeURIComponent(id.value.trim())}`,
-                  {
-                    title: title.value.trim() || null,
-                    protocol: protocol.value,
-                    base_url: url.value.trim() || null,
-                    models: lines(models.value),
-                    api_key: key.value ? key.value : null,
-                  },
-                  t.saved,
-                ),
-              ),
-            );
-          }
+          const openModels = () => import("pyxis-harness/actions.js").then(({ act }) => act("openSettings", "models"));
           function mcpForm(name, server) {
             const s = server || { args: [], env: {}, headers: {}, transport: "http" };
             const id = text(name, { placeholder: t.nameHint, disabled: Boolean(name) });
@@ -342,7 +298,7 @@ window.__PyhModules__.load({
             const args = area((e.args || []).join("\n"));
             const env = area(unpairs(e.env));
             const harness = h("input", { type: "checkbox", checked: Boolean(e.harness), disabled: !own });
-            const specs = Object.entries(view.models).flatMap(([service, s]) => s.models.map((m) => `${service}:${m}`));
+            const specs = view.models.specs;
             const model = h(
               "select",
               { class: "input" },
@@ -517,20 +473,21 @@ window.__PyhModules__.load({
             );
             if (!view) return;
             root.append(
-              group(
-                t.models,
-                "model",
-                Object.entries(view.models).map(([name, s]) =>
-                  row(
-                    "model",
-                    name,
-                    s.title || name,
-                    `${name} · ${s.protocol} · ${s.base_url || "—"} · ${s.models.join(", ") || "—"} · ${t.apiKey}: ${s.key.configured ? "✓" : t.keyNone}`,
-                    modelForm(name, s),
-                    () => del(`/models/${encodeURIComponent(name)}`, name),
+              h(
+                "div",
+                { class: "group" },
+                h("div", { class: "groupHead" }, h("span", { class: "groupTitle" }, t.models)),
+                h(
+                  "div",
+                  { class: "acpCfgRow" },
+                  h(
+                    "div",
+                    { class: "acpCfgMain" },
+                    h("span", { class: "acpCfgName" }, view.models.default || t.noDefault),
+                    h("span", { class: "acpCfgMeta" }, view.models.specs.join(" · ") || t.noModels),
                   ),
+                  button(t.openModels, openModels),
                 ),
-                modelForm,
               ),
               group(
                 t.mcp,

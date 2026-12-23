@@ -25,6 +25,7 @@
 
 | 条目 | 插件 |
 |---|---|
+| `llm` | `pyxis-harness-models`：模型注册表，设置里的模型页与输入框旁的模型菜单 |
 | `agents` | `pyxis-harness-acp-client` |
 | `http`、`api`、`web-ui` | `pyxis-harness-web` 的三个插件 |
 | `acp-config` | `pyxis-harness-acp-config`：配置下发 |
@@ -76,6 +77,7 @@
 | 新建 | 引擎：请求里的 `engine`，缺省 `config.default`，再缺省第一个；`session/new`，`cwd` 为会话的工作目录；返回的 id 即会话 id |
 | 工作目录 | 请求里的 `workspace`（绝对路径的目录）；缺省 `config.workspace`，再缺省 profile 文档目录下的 `default-workspace` |
 | 权限模式 | 会话记录的 `mode` 与智能体的会话模式同名；新建时缺省取智能体的当前模式；运行开始前不一致则 `session/set_mode` |
+| 模型 | 会话记录的 `model`（缺省：`ctx.llm` 的默认模型）对应智能体的会话选项 `model`；运行开始前不一致则 `session/set_config_option`。智能体提供的值里有它（按 `路由:模型`，或模型自己的 id）才设；自有引擎没有它时该轮以 `error` 结束，提示应用配置；其他智能体没有它或没有这个选项时保持自己的模型 |
 | 本代第一次使用上一代的会话 | `session/load`；回放的历史更新不作为运行事件 |
 | 智能体不支持载入，或载入被拒 | 该轮以 `error` 结束，说明原因 |
 | 删除 | 删除该会话在引擎目录下的全部记录 |
@@ -140,7 +142,6 @@
 | 临时会话、agent 预设 | `create_session`、`set_preset`：`ValueError` |
 | 回答提问、手动压缩 | 该轮以 `error` 结束 |
 | 继续失败的轮次 | `retry_run`：`NotContinuable` |
-| 按会话选择模型 | 会话记录的 `model` 不传给智能体 |
 | 每轮记录里的步数与 token 用量 | 智能体不报告：为 0 |
 
 ## 配置

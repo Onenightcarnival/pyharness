@@ -65,18 +65,44 @@ class Graphs:
         for key in [k for k in self._stale if k[0] == cwd]:
             await self.prepare(*key)
 
+    def models(self) -> list[dict[str, str]]:
+        """The models of the registry as a session's choice: ``route:model`` values, the default first."""
+        registry = self.ctx.get("llm", None)
+        if registry is None or not hasattr(registry, "directory"):
+            return []
+        listed = registry.directory()
+        rows = [{"value": m["spec"], "name": m.get("name") or m["spec"]} for g in listed["groups"] for m in g["models"]]
+        return sorted(rows, key=lambda row: row["value"] != listed["default"])
+
     def get(self, context: AgentSessionContext) -> Any:
-        return self._graphs[context.cwd, context.mode]
+        graph = self._graphs[context.cwd, context.mode]
+        return WithModel(graph, context.model) if context.model else graph
 
     def invalidate(self) -> None:
         self._stale = set(self._graphs)
+
+
+class WithModel:
+    """A graph whose runs name a session's model: ``configurable.model_spec``, as the loop reads it."""
+
+    def __init__(self, graph: Any, spec: str) -> None:
+        self._graph = graph
+        self._spec = spec
+
+    def astream(self, payload: Any, config: dict[str, Any] | None = None, **kwargs: Any) -> Any:
+        config = dict(config or {})
+        config["configurable"] = {**(config.get("configurable") or {}), "model_spec": self._spec}
+        return self._graph.astream(payload, config, **kwargs)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._graph, name)
 
 
 class HarnessAgent(AgentServerACP):
     """``AgentServerACP`` over the harness's graphs; each call first prepares the graphs it may ask for."""
 
     def __init__(self, graphs: Graphs) -> None:
-        super().__init__(graphs.get, modes=graphs.modes(), load_sessions=graphs.durable)
+        super().__init__(graphs.get, modes=graphs.modes(), models=graphs.models() or None, load_sessions=graphs.durable)
         self.graphs = graphs
         self.cwds: dict[str, str] = {}
 

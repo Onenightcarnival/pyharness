@@ -13,7 +13,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | entry point | kind | provides | inject | config | contract |
 |---|---|---|---|---|---|
 | `pyxis-harness-acp-client` | service | agents |  | yes | Sessions and runs carried by Agent Client Protocol agents: the engines. |
-| `pyxis-harness-acp-config` | service | acpConfig | http, webui | yes | Model services, MCP servers and skills, defined once and given to each engine in the engine's own way. |
+| `pyxis-harness-acp-config` | service | acpConfig | http, webui | yes | The model routes of the registry, MCP servers and skills, given to each engine in the engine's own way. |
 | `pyxis-harness-acp-server` | service | acpAgent | agentLoop | no | The harness's deepagents loop as an Agent Client Protocol agent, through ``deepagents-acp``. |
 | `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation, on the graphs of ``ctx.agentLoop``. |
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |
@@ -33,10 +33,11 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-http-client` | service | httpClient | tools, prompt, http, webui | yes | HTTP API request tool: targets, saved requests, history, the ``http_*`` tools and the HTTP page. |
 | `pyxis-harness-inspect` | function |  | tools | yes | ``harness_inspect`` tool: read-only view of the running harness. |
 | `pyxis-harness-livechat` | service | livechat | http | yes | The voice assistant's host side: the provider key stays here; the page opens each call with a short-lived token. |
-| `pyxis-harness-llm` | service | llm |  | yes | Chat-model routes; resolves ``route:model`` specs. |
+| `pyxis-harness-llm` | service | llm |  | yes | The model registry of the harness's own engine: it resolves ``route:model`` specs to LangChain chat models. |
 | `pyxis-harness-market` | service | market |  | yes | Plugin markets: package indexes whose plugins are listed, compared with the profile and installed from. |
 | `pyxis-harness-mcp` | service | mcp | tools | yes | MCP servers as tools. |
 | `pyxis-harness-memory` | service | memory | tools, prompt, http | yes | Career memory: store, tools, prompt section, routes and the Memory page module. |
+| `pyxis-harness-models` | service | llm |  | yes | Model routes as data: endpoints, credentials, model catalogs, the default; ``route:model`` specs. |
 | `pyxis-harness-otel` | service | otel | http, webui | yes | Turn traces to an OTLP backend; the Observability settings page. |
 | `pyxis-harness-plugin-manager` | function |  | tools, prompt, agentLoop | yes | ``plugin_manager`` tool, the plugin-authoring skills, the package and plugin-source mounts, the prompt sections. |
 | `pyxis-harness-prompt` | service | prompt |  | no | Ordered system-prompt sections. |
@@ -55,5 +56,5 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `agents`, `market`, `http`, `api`, `web-ui`, `acp-config`, `otel`, `voice`, `livechat` |
+| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `llm`, `agents`, `market`, `http`, `api`, `web-ui`, `acp-config`, `otel`, `voice`, `livechat` |
 | `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `livechat`, `evolve` |

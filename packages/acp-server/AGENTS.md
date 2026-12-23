@@ -81,6 +81,7 @@ pyh acp -p <profile> [--data DIR] [--patch FILE]...
 | 工作目录 | ACP 的 `cwd`；等于默认工作区的根时，用循环的默认工作区 |
 | agent 预设 | 循环的默认预设 |
 | 线程 | ACP 的会话 id 即 LangGraph 的 `thread_id` |
+| 模型 | `models()`：模型注册表（`ctx.llm`）的目录，作为会话选项 `model` 的可选值，默认模型在前；会话选了哪个，它的图就以 `configurable.model_spec` 带上哪个（`WithModel`） |
 
 ## 智能体（`HarnessAgent`）
 

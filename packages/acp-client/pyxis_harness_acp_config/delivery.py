@@ -9,18 +9,11 @@ from .config import Config, Delivery, McpServer
 HARNESS_SKILLS = ("toolkit", "skills")  # under the data directory of a `pyh acp` run: its user skills
 
 
-def key_reference(service: str) -> str:
-    """Name of a model service's key: in the credential store, and in the environment of an engine given it."""
-    return f"ACP_MODEL_{service.upper().replace('-', '_')}_API_KEY"
-
-
-def chosen_model(config: Config, delivery: Delivery) -> tuple[str, str] | None:
-    """The engine's model as ``(service, model)``: the one named, else the first model of the first service."""
-    service, _, model = (delivery.model or "").partition(":")
-    if service in config.models:
-        models = config.models[service].models
-        return (service, model or models[0]) if model or models else None
-    return next(((name, svc.models[0]) for name, svc in config.models.items() if svc.models), None)
+def chosen_model(registry: Any, delivery: Delivery) -> tuple[str, str] | None:
+    """The model an engine starts with, as ``(route, model)``: the one named, else the registry's default."""
+    spec = delivery.model or getattr(registry, "default", None) if registry is not None else None
+    route, _, model = (spec or "").partition(":")
+    return (route, model) if route and model else None
 
 
 def selected(names: list[str] | None, available: list[str]) -> list[str]:
@@ -28,31 +21,48 @@ def selected(names: list[str] | None, available: list[str]) -> list[str]:
     return list(available) if names is None else [name for name in names if name in available]
 
 
-def harness_patch(config: Config, delivery: Delivery) -> list[dict[str, Any]]:
+def harness_routes(registry: Any) -> tuple[dict[str, Any], dict[str, str]]:
     """
-    The patch of a `pyh acp` run that makes the model services and MCP servers its own.
+    The registry's configured routes as another harness's configuration, and the environment that carries their
+    keys: each key by the reference the registry has it under, never in the configuration.
+    """
+    routes: dict[str, Any] = {}
+    env: dict[str, str] = {}
+    for name, route in registry.config.providers.items():
+        data = route.model_dump(mode="json", exclude_none=True, exclude_defaults=True)
+        data.pop("api_key", None)
+        value, found = registry.api_key_for(name, route)
+        reference = found.get("reference") or f"{name.upper().replace('-', '_')}_API_KEY"
+        if value:
+            data["api_key_env"] = reference
+            env[reference] = value
+        routes[name] = data
+    return routes, env
+
+
+def harness_patch(config: Config, delivery: Delivery, registry: Any) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """
+    The patch of a `pyh acp` run that makes the model routes and MCP servers its own, and the environment of
+    that run.
 
     | entry | config                                                                                |
     |-------|---------------------------------------------------------------------------------------|
-    | `llm` | one route per model service, its key by reference; `default`: the engine's model.     |
-    |       | It replaces the profile's routes; without a model service the profile keeps its own   |
+    | `llm` | the registry's routes, keys by reference; `default`: the engine's model. It replaces  |
+    |       | the profile's routes; without a configured route the profile keeps its own            |
     | `mcp` | the engine's MCP servers, added to the profile's                                      |
     """
     ops: list[dict[str, Any]] = []
-    if config.models:
-        providers = {}
-        for name, service in config.models.items():
-            route: dict[str, Any] = {"protocol": service.protocol, "api_key_env": key_reference(name)}
-            route.update({k: v for k, v in (("title", service.title), ("base_url", service.base_url)) if v})
-            route["models"] = [{"id": model} for model in service.models]
-            providers[name] = route
-        chosen = chosen_model(config, delivery)
+    env: dict[str, str] = {}
+    if registry is not None and registry.config.providers:
+        routes, env = harness_routes(registry)
+        kept = registry.config.model_dump(mode="json", exclude_none=True, exclude={"providers", "default"})
+        chosen = chosen_model(registry, delivery)
         default = {"default": f"{chosen[0]}:{chosen[1]}"} if chosen else {}
-        ops.append({"id": "llm", "config": {"providers": providers, **default}})
+        ops.append({"id": "llm", "config": {**kept, "providers": routes, **default}})
     servers = {name: _harness_server(config.mcp[name]) for name in selected(delivery.mcp, list(config.mcp))}
     if servers:
         ops.append({"id": "mcp", "merge": True, "config": {"servers": servers}})
-    return ops
+    return ops, env
 
 
 def _harness_server(server: McpServer) -> dict[str, Any]:
@@ -62,21 +72,22 @@ def _harness_server(server: McpServer) -> dict[str, Any]:
     return {"url": server.url, "transport": transport, "headers": dict(server.headers)}
 
 
-def model_env(config: Config, delivery: Delivery, keys: dict[str, str]) -> dict[str, str]:
+def model_env(delivery: Delivery, registry: Any) -> dict[str, str]:
     """
-    The environment variables of ``delivery.model_env``, filled in for the engine's model.
+    The environment variables of ``delivery.model_env``, filled in for the model the engine starts with.
 
-    A variable whose text comes out empty is left out: a key that is not set, a service without an address.
+    A variable whose text comes out empty is left out: a key that is not set, a route without an address.
     """
-    chosen = chosen_model(config, delivery)
+    chosen = chosen_model(registry, delivery)
     if chosen is None:
         return {}
-    service, model = chosen
+    route, model = chosen
+    described = registry.describe_route(route)
     values = {
-        "{base_url}": config.models[service].base_url or "",
-        "{api_key}": keys.get(service, ""),
+        "{base_url}": described.get("effective_base_url") or "",
+        "{api_key}": registry.api_key_for(route)[0] or "",
         "{model}": model,
-        "{service}": service,
+        "{route}": route,
     }
     out = {}
     for variable, template in delivery.model_env.items():

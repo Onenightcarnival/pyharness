@@ -7,10 +7,12 @@ import json
 import httpx
 import pytest
 import yaml
+from langchain.chat_models.base import _BUILTIN_PROVIDERS
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_llm import CONTINUABLE_CODES, RetryPolicy, failure_code, retry_after_ms
-from pyxis_harness_llm.catalog import translate_options
+from pyxis_harness_models import translate_options
+from pyxis_harness_models.catalog import PACKAGES
 from testkit import scripted
 from testkit.scripted import ScriptedError
 
@@ -276,7 +278,7 @@ async def test_gemini_protocol_lists_models_and_builds_the_client(profile, monke
 
     async with Harness(profile, patch=patch([{"content": "hi"}])) as h, client(h) as c:
         llm = h.get("llm")
-        monkeypatch.setattr("pyxis_harness_llm.service.httpx.AsyncClient", mocked)
+        monkeypatch.setattr("pyxis_harness_models.registry.httpx.AsyncClient", mocked)
         for base in ("https://g.test", "https://g.test/v1beta"):
             found = await llm.list_models("gem", None, protocol="gemini", base_url=base, api_key="k-1")
             assert [m["id"] for m in found["models"]] == ["gemini-9-pro"]
@@ -295,3 +297,7 @@ async def test_gemini_protocol_lists_models_and_builds_the_client(profile, monke
         assert r.json()["route"]["type"] == "google_genai" and r.json()["route"]["protocol"] == "gemini"
         model = llm.resolve("gem:gemini-9-pro")
         assert type(model).__name__ == "ChatGoogleGenerativeAI" and model.base_url == "https://g.test"
+
+
+def test_the_catalog_s_provider_types_are_those_langchain_builds():
+    assert {name: value[0].split(".")[0] for name, value in _BUILTIN_PROVIDERS.items()} == PACKAGES

@@ -1,10 +1,11 @@
-"""Configuration given to ACP engines: model services, MCP servers and skills, each engine in its own way."""
+"""Configuration given to ACP engines: the registry's model routes, MCP servers and skills."""
 
 from __future__ import annotations
 
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -17,7 +18,6 @@ from pyxis_harness_acp_config import (
     acp_servers,
     chosen_model,
     harness_patch,
-    key_reference,
     model_env,
     selected,
 )
@@ -26,12 +26,21 @@ from pyxis_harness_llm import LLMConfig
 from pyxis_harness_mcp.config import Config as McpConfig
 
 STAND_IN = str(Path(__file__).parent / "testkit" / "acp_agent.py")
+ROUTES = {
+    "default": "local:small",
+    "retry": {"max_retries": 3},
+    "providers": {
+        "local": {
+            "protocol": "openai-chat",
+            "title": "Local",
+            "base_url": "http://127.0.0.1:1/v1",
+            "models": [{"id": "small"}, {"id": "large", "context_window": 1000}],
+        },
+        "claude": {"protocol": "anthropic-messages", "models": [{"id": "opus"}]},
+    },
+}
 CONFIG = Config.model_validate(
     {
-        "models": {
-            "local": {"title": "Local", "base_url": "http://127.0.0.1:1/v1", "models": ["small", "large"]},
-            "claude": {"protocol": "anthropic-messages", "models": ["opus"]},
-        },
         "mcp": {
             "files": {"command": "mcp-files", "args": ["--root", "/x"], "env": {"A": "1"}},
             "search": {"url": "https://example.test/mcp", "headers": {"X": "y"}},
@@ -41,32 +50,53 @@ CONFIG = Config.model_validate(
 )
 
 
+def registry(keys: dict[str, str] | None = None, routes: dict | None = None) -> SimpleNamespace:
+    """A model registry as the delivery rules read it: its configuration, its keys, its routes' addresses."""
+    config = LLMConfig.model_validate(ROUTES if routes is None else routes)
+    keys = keys or {}
+
+    def api_key_for(route: str, cfg: object = None) -> tuple[str | None, dict]:
+        reference = f"{route.upper()}_API_KEY"
+        return keys.get(route), {"reference": reference, "configured": route in keys}
+
+    def describe_route(route: str) -> dict:
+        return {"effective_base_url": config.providers[route].base_url or f"https://{route}.example/v1"}
+
+    return SimpleNamespace(
+        config=config, default=config.default, api_key_for=api_key_for, describe_route=describe_route
+    )
+
+
 def events(text: str) -> list[dict]:
     return [json.loads(line[6:]) for line in text.splitlines() if line.startswith("data: ")]
 
 
-def test_an_engine_s_model_is_the_named_one_else_the_first():
-    assert chosen_model(CONFIG, Delivery()) == ("local", "small")
-    assert chosen_model(CONFIG, Delivery(model="local:large")) == ("local", "large")
-    assert chosen_model(CONFIG, Delivery(model="claude")) == ("claude", "opus")
-    assert chosen_model(CONFIG, Delivery(model="gone:x")) == ("local", "small")
-    assert chosen_model(Config(), Delivery()) is None
+def test_an_engine_starts_with_the_named_model_else_the_registry_s_default():
+    assert chosen_model(registry(), Delivery()) == ("local", "small")
+    assert chosen_model(registry(), Delivery(model="claude:opus")) == ("claude", "opus")
+    assert chosen_model(registry(routes={}), Delivery()) is None and chosen_model(None, Delivery(model="a:b")) is None
     assert selected(None, ["a", "b"]) == ["a", "b"] and selected(["b", "z"], ["a", "b"]) == ["b"]
-    assert key_reference("my-local") == "ACP_MODEL_MY_LOCAL_API_KEY"
 
 
 def test_a_harness_engine_gets_a_patch_its_own_plugins_accept():
-    llm, mcp = harness_patch(CONFIG, Delivery(model="local:large", mcp=["files", "search"]))
+    ops, env = harness_patch(
+        CONFIG, Delivery(model="local:large", mcp=["files", "search"]), registry({"local": "sk-1"})
+    )
+    llm, mcp = ops
     assert (llm["id"], llm.get("merge")) == ("llm", None) and (mcp["id"], mcp["merge"]) == ("mcp", True)
     routes = LLMConfig.model_validate(llm["config"])
     assert routes.default == "local:large" and list(routes.providers) == ["local", "claude"]
+    assert routes.retry is not None and routes.retry.max_retries == 3
     local = routes.providers["local"]
     assert (local.protocol, local.base_url, local.api_key_env) == (
         "openai-chat",
         "http://127.0.0.1:1/v1",
-        "ACP_MODEL_LOCAL_API_KEY",
+        "LOCAL_API_KEY",
     )
-    assert [m.id for m in local.models] == ["small", "large"] and local.api_key is None
+    assert [(m.id, m.context_window) for m in local.models] == [("small", None), ("large", 1000)]
+    # A key travels by the environment, under the reference the patch names; a route without one names none.
+    assert env == {"LOCAL_API_KEY": "sk-1"} and "sk-1" not in json.dumps(ops)
+    assert routes.providers["claude"].api_key_env is None
     servers = McpConfig.model_validate(mcp["config"]).servers
     assert (servers["files"].command, servers["files"].args, servers["files"].env) == (
         "mcp-files",
@@ -74,21 +104,23 @@ def test_a_harness_engine_gets_a_patch_its_own_plugins_accept():
         {"A": "1"},
     )
     assert (servers["search"].url, servers["search"].transport) == ("https://example.test/mcp", "streamable_http")
-    # Nothing defined: the engine's profile keeps what it has.
-    assert harness_patch(Config(), Delivery()) == []
-    assert [op["id"] for op in harness_patch(CONFIG, Delivery(mcp=[]))] == ["llm"]
+    # Nothing configured: the engine's profile keeps what it has.
+    assert harness_patch(Config(), Delivery(), registry(routes={})) == ([], {})
+    assert harness_patch(Config(), Delivery(), None) == ([], {})
+    assert [op["id"] for op in harness_patch(CONFIG, Delivery(mcp=[]), registry())[0]] == ["llm"]
 
 
 def test_another_agent_gets_its_model_by_environment_and_its_servers_by_the_protocol():
-    template = {"X_URL": "{base_url}", "X_KEY": "{api_key}", "X_MODEL": "{service}/{model}", "X_FIXED": "1"}
-    env = model_env(CONFIG, Delivery(model="local:large", model_env=template), {"local": "sk-1"})
+    template = {"X_URL": "{base_url}", "X_KEY": "{api_key}", "X_MODEL": "{route}/{model}", "X_FIXED": "1"}
+    env = model_env(Delivery(model="local:large", model_env=template), registry({"local": "sk-1"}))
     assert env == {"X_URL": "http://127.0.0.1:1/v1", "X_KEY": "sk-1", "X_MODEL": "local/large", "X_FIXED": "1"}
-    # A value that is not there leaves its variable out.
-    assert model_env(CONFIG, Delivery(model="claude", model_env=template), {}) == {
+    # A value that is not there leaves its variable out; a route without an address has its type's.
+    assert model_env(Delivery(model="claude:opus", model_env=template), registry()) == {
+        "X_URL": "https://claude.example/v1",
         "X_MODEL": "claude/opus",
         "X_FIXED": "1",
     }
-    assert model_env(Config(), Delivery(model_env=template), {}) == {}
+    assert model_env(Delivery(model_env=template), registry(routes={})) == {}
 
     servers = acp_servers(CONFIG, Delivery(), http=True, sse=False)
     assert [(s.name, type(s).__name__) for s in servers] == [("files", "McpServerStdio"), ("search", "HttpMcpServer")]
@@ -139,38 +171,61 @@ def acp(home):
     return Profile.init("acp", home=str(home))
 
 
-def composed(engines: dict) -> list[dict]:
+def composed(engines: dict, routes: dict | None = None) -> list[dict]:
     return [
         {"id": "http", "merge": True, "config": {"serve": False}},
         {"id": "agents", "merge": True, "config": {"engines": engines}},
+        *([{"id": "llm", "merge": True, "config": routes}] if routes else []),
     ]
+
+
+async def test_the_workbench_has_the_model_settings_and_the_model_menu_of_any_client(acp):
+    async with Harness(acp, patch=composed({})) as h:
+        transport = httpx.ASGITransport(app=h.get("http").app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=60) as c:
+            assert h.get("llm").name == "pyxis-harness-models"
+            assert (await c.get("/api/health")).json()["features"]["models"] is True
+            assert (await c.get("/api/models")).json() == {"default": None, "groups": []}
+            route = {"protocol": "openai-chat", "base_url": "http://127.0.0.1:1/v1", "api_key": "sk-test"}
+            saved = await c.put(
+                "/api/settings/models/local", json={**route, "models": [{"id": "small"}, {"id": "large"}]}
+            )
+            assert saved.status_code == 200 and saved.json()["default"] == "local:small"
+            assert "sk-test" not in saved.text and saved.json()["route"]["api_key"]["configured"] is True
+            listed = (await c.get("/api/models")).json()
+            assert [m["spec"] for g in listed["groups"] for m in g["models"]] == ["local:small", "local:large"]
+            assert (await c.put("/api/settings/models", json={"default": "local:large"})).json()[
+                "default"
+            ] == "local:large"
+            # The Configuration page offers the same models for an engine's start.
+            assert (await c.get("/api/acp-config")).json()["models"] == {
+                "default": "local:large",
+                "specs": ["local:small", "local:large"],
+            }
+            # A test of the route asks its endpoint: here no one listens.
+            probe = await c.post("/api/settings/models/local/test", json={"model": "small"})
+            assert probe.json()["ok"] is False and "Connect" in probe.json()["error"]
+    saved = next(op for op in yaml.safe_load(acp.patch_path.read_text()) if op["id"] == "llm")["config"]
+    assert saved["default"] == "local:large" and "sk-test" not in acp.patch_path.read_text()
 
 
 async def test_what_is_defined_once_reaches_an_engine_when_it_starts(acp, tmp_path):
     theirs = tmp_path / "their-skills"
-    async with Harness(acp, patch=composed({"stand-in": {"command": sys.executable, "args": [STAND_IN]}})) as h:
+    engines = {"stand-in": {"command": sys.executable, "args": [STAND_IN]}}
+    async with Harness(acp, patch=composed(engines, ROUTES)) as h:
+        acp.credentials.set("LOCAL_API_KEY", "sk-test")
         transport = httpx.ASGITransport(app=h.get("http").app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=60) as c:
             view = (await c.get("/api/acp-config")).json()
-            assert (view["models"], view["mcp"], view["skills"]["items"]) == ({}, {}, [])
+            assert (view["mcp"], view["skills"]["items"]) == ({}, [])
             assert [(e["id"], e["provided"], e["delivered"], e["current"]) for e in view["engines"]] == [
                 ("stand-in", True, None, False)
             ]
             skills = Path(view["skills"]["directory"])
             (skills / "review").mkdir(parents=True)
             (skills / "review" / "SKILL.md").write_text("---\ndescription: Review a change\n---", "utf-8")
-
-            model = {
-                "title": "Local",
-                "base_url": "http://127.0.0.1:1/v1",
-                "models": ["small", "large"],
-                "api_key": "sk-test",
-            }
-            view = (await c.put("/api/acp-config/models/local", json=model)).json()
-            assert view["models"]["local"]["key"] == {"configured": True} and "sk-test" not in json.dumps(view)
-            assert acp.credentials.get("ACP_MODEL_LOCAL_API_KEY") == "sk-test"
-            assert (await c.put("/api/acp-config/models/Bad Name", json=model)).status_code == 422
             await c.put("/api/acp-config/mcp/files", json={"command": "mcp-files", "args": ["--root", "/x"]})
+            assert (await c.put("/api/acp-config/mcp/Bad Name", json={"command": "x"})).status_code == 422
             assert (
                 await c.put("/api/acp-config/mcp/both", json={"command": "x", "url": "http://y"})
             ).status_code == 422
@@ -199,25 +254,24 @@ async def test_what_is_defined_once_reaches_an_engine_when_it_starts(acp, tmp_pa
                 ["TEST_KEY", "TEST_MODEL", "TEST_URL"],
                 ["files"],
             )
-            assert engine["delivered"]["skills"]["delivered"] == ["review"]
+            assert (engine["delivered"]["model"], engine["delivered"]["skills"]["delivered"]) == (
+                "local:large",
+                ["review"],
+            )
 
-            # A change waits for the engine's next start; applying starts it over.
-            await c.put("/api/acp-config/engines/stand-in", json={"delivery": {**delivery, "model": "local:small"}})
+            # A change waits for the engine's next start, a change of the models in Settings as well.
+            await c.put("/api/settings/models", json={"default": "local:large"})
             (engine,) = (await c.get("/api/acp-config")).json()["engines"]
             assert engine["current"] is False
+            await c.put("/api/acp-config/engines/stand-in", json={"delivery": {**delivery, "model": "local:small"}})
             (engine,) = (await c.post("/api/acp-config/engines/stand-in/apply")).json()["engines"]
             assert engine["current"] is True and engine["connected"] is True
             sid = (await c.post("/api/sessions", json={})).json()["id"]
             seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "given"})).text)
             assert '"TEST_MODEL": "small"' in "".join(e.get("text", "") for e in seen)
 
-            assert (await c.delete("/api/acp-config/models/local")).json()["models"] == {}
-            assert acp.credentials.get("ACP_MODEL_LOCAL_API_KEY") is None
-
     # The definitions are the profile's: the next generation has them.
-    async with Harness(
-        acp, patch=composed({"stand-in": {"command": sys.executable, "args": [STAND_IN]}}), generation=2
-    ) as h2:
+    async with Harness(acp, patch=composed(engines, ROUTES), generation=2) as h2:
         config = h2.get("acpConfig").config
         assert list(config.mcp) == ["files"] and config.engines["stand-in"].skills_dir == str(theirs)
 
@@ -260,6 +314,17 @@ async def test_engines_are_added_changed_and_removed_from_the_page(acp):
     assert next(op for op in saved if op["id"] == "agents")["config"].get("engines") == {}
 
 
+def own_engine(home: Path, state: Path, patch: Path) -> dict:
+    """The harness's own engine as an engine of the workbench: `pyh acp` on the profile `engine`."""
+    serve = ["acp", "--profile", "engine", "--patch", str(patch), "--data", str(state)]
+    return {
+        "command": sys.executable,
+        "args": ["-m", "pyxis_harness.cli", "--home", str(home), *serve],
+        "env": {"PYH_HOME": str(home), "PYTHONPATH": str(Path(__file__).parent)},
+        "harness": True,
+    }
+
+
 async def test_the_harness_s_own_engine_takes_what_it_is_given_as_a_patch(home, tmp_path):
     Profile.init("engine", template="web", home=str(home))
     acp = Profile.init("acp", home=str(home))
@@ -271,14 +336,7 @@ async def test_the_harness_s_own_engine_takes_what_it_is_given_as_a_patch(home, 
         {"id": "llm", "config": {"default": "scripted:test"}},
     ]
     (tmp_path / "model.yaml").write_text(yaml.safe_dump(model), encoding="utf-8")
-    serve = ["acp", "--profile", "engine", "--patch", str(tmp_path / "model.yaml"), "--data", str(state)]
-    own = {
-        "command": sys.executable,
-        "args": ["-m", "pyxis_harness.cli", "--home", str(home), *serve],
-        "env": {"PYH_HOME": str(home), "PYTHONPATH": str(Path(__file__).parent)},
-        "harness": True,
-    }
-    async with Harness(acp, patch=composed({"own": own})) as h:
+    async with Harness(acp, patch=composed({"own": own_engine(home, state, tmp_path / "model.yaml")})) as h:
         transport = httpx.ASGITransport(app=h.get("http").app)
         async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=120) as c:
             skills = Path((await c.get("/api/acp-config")).json()["skills"]["directory"])
@@ -301,3 +359,37 @@ async def test_the_harness_s_own_engine_takes_what_it_is_given_as_a_patch(home, 
             results = [e for e in seen if e["type"] == "tool_result"]
             assert [(e["status"], "5" in e["content"]) for e in results] == [("success", True)], seen
             assert seen[-1]["outcome"] == "completed"
+
+
+async def test_a_session_s_model_is_the_one_chosen_for_it(home, tmp_path):
+    # The routes are the workbench's; the engine has them by its patch, and each session names its model.
+    Profile.init("engine", template="web", home=str(home))
+    acp = Profile.init("acp", home=str(home))
+    replies = [{"content": "I am {model}"}] * 4
+    scripted = [
+        {"id": "scripted", "name": "testkit.scripted", "after": "llm", "config": {"replies": replies, "stream": True}}
+    ]
+    (tmp_path / "model.yaml").write_text(yaml.safe_dump(scripted), encoding="utf-8")
+    routes = {"default": "scripted:a", "providers": {"scripted": {"models": [{"id": "a"}, {"id": "b"}]}}}
+    own = own_engine(home, Path(acp.data) / "own" / "agent", tmp_path / "model.yaml")
+    async with Harness(acp, patch=composed({"own": own}, routes)) as h:
+        transport = httpx.ASGITransport(app=h.get("http").app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t", timeout=120) as c:
+
+            async def says(session: str) -> str:
+                reply = await c.post(f"/api/sessions/{session}/messages", json={"content": "who"})
+                return "".join(e["text"] for e in events(reply.text) if e["type"] == "token")
+
+            first = (await c.post("/api/sessions", json={})).json()["id"]
+            assert await says(first) == "I am a"  # the default
+            assert (await c.put(f"/api/sessions/{first}/model", json={"model": "scripted:b"})).status_code == 200
+            assert await says(first) == "I am b"
+            second = (await c.post("/api/sessions", json={"model": "scripted:b"})).json()["id"]
+            assert await says(second) == "I am b"
+            turns = (await c.get(f"/api/sessions/{first}")).json()["turns"]
+            assert [turn["model"] for turn in turns] == [None, "scripted:b"]
+            # A model the engine was not started with: the turn says to apply the configuration.
+            await c.put("/api/settings/models/scripted", json={"models": [{"id": "a"}, {"id": "b"}, {"id": "c"}]})
+            await c.put(f"/api/sessions/{first}/model", json={"model": "scripted:c"})
+            seen = events((await c.post(f"/api/sessions/{first}/messages", json={"content": "who"})).text)
+            assert seen[-1]["outcome"] == "error" and "apply the configuration" in seen[-2]["message"]

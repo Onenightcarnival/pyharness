@@ -1,6 +1,7 @@
 """
 ``scripted`` model provider: replies from a list in the entry config; a reply ``{"error": {...}}`` raises.
 ``stream: true`` gives each reply as one streamed chunk, its tool calls as tool-call chunks.
+``{model}`` in a reply's content stands for the model name the provider was asked for.
 """
 
 from __future__ import annotations
@@ -76,7 +77,7 @@ class ScriptedModel(BaseChatModel):
             if reply.get("error"):
                 raise ScriptedError(**reply["error"])
             extra: dict[str, Any] = {"reasoning_content": reply["reasoning"]} if reply.get("reasoning") else {}
-            content: str | list[str | dict[Any, Any]] = reply.get("content", "")
+            content: str | list[str | dict[Any, Any]] = reply.get("content", "").replace("{model}", self.model_name)
             if reply.get("images"):
                 images = [{"type": "image_url", "image_url": {"url": u}} for u in reply["images"]]
                 content = [{"type": "text", "text": content}, *images]

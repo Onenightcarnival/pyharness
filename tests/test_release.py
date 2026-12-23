@@ -124,6 +124,7 @@ def test_the_entry_distribution_installs_every_plugin_and_mounts_them():
         "pyxis-harness-checkpoint-postgres",  # the alternative to checkpoint-sqlite
         "pyxis-harness-acp-client",  # the alternative to agent: sessions and runs by an ACP agent
         "pyxis-harness-acp-config",  # with it in the acp bundle: configuration given to the engines
+        "pyxis-harness-models",  # the model registry without an engine: the acp bundle's `llm`
         "pyxis-harness-acp-server",  # the harness's own loop as that ACP agent
     }
 

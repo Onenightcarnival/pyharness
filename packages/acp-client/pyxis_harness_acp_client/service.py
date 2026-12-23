@@ -154,8 +154,21 @@ class Live:
     prompt: asyncio.Task[Any] | None = None
     permission: Permission | None = None
     mode: str | None = None
+    model: str | None = None  # the value of the agent's `model` option
+    models: list[str] = field(default_factory=list)  # the values that option offers
     loading: bool = False  # updates of a history replay are not run events
     names: dict[str, str] = field(default_factory=dict)
+
+
+def _model_option(answer: Any) -> tuple[str | None, list[str]]:
+    """The agent's session option `model` in an answer to `session/new` or `session/load`: its value, its choices."""
+    for option in getattr(answer, "config_options", None) or []:
+        select = getattr(option, "root", option)
+        if getattr(select, "id", None) != "model":
+            continue
+        values = [value for choice in select.options or [] if isinstance(value := getattr(choice, "value", None), str)]
+        return getattr(select, "current_value", None), values
+    return None, []
 
 
 class Peer:
@@ -454,7 +467,8 @@ class AcpAgentService(SessionService):
         if wanted and not engine.knows(wanted):
             raise ValueError(f"unknown mode {wanted!r}; engine {engine.id} has {self._mode_names(engine)}")
         settings["mode"] = wanted or current
-        self._live[answer.session_id] = Live(engine, mode=current)
+        live = self._live[answer.session_id] = Live(engine, mode=current)
+        live.model, live.models = _model_option(answer)
         self._owner[answer.session_id] = engine.id
         return answer.session_id
 
@@ -494,11 +508,42 @@ class AcpAgentService(SessionService):
                 raise AcpError(f"the agent could not load the session: {exc}") from None
             live.loading = False
             live.mode = engine.learn(answer.modes if answer is not None else None)
+            live.model, live.models = _model_option(answer)
         wanted = record.get("mode")
         if wanted and engine.modes and engine.knows(wanted) and wanted != live.mode:
             await conn.set_session_mode(session_id=session_id, mode_id=wanted)
             live.mode = wanted
+        await self._select_model(live, session_id, record.get("model"))
         return live
+
+    async def _select_model(self, live: Live, session_id: str, spec: str | None) -> None:
+        """
+        Make the agent's `model` option the session's model.
+
+        | the session's model                       | result                                              |
+        |-------------------------------------------|-----------------------------------------------------|
+        | none chosen                               | the registry's default, where there is one          |
+        | a value the agent offers, as `route:model`| set, unless it is the current one                   |
+        | or as the model's own id                  |                                                     |
+        | not offered, by the harness's own engine  | :class:`AcpError`: it was started before the model  |
+        |                                           | was configured                                      |
+        | not offered by another agent; no option   | the agent keeps its own model                       |
+        """
+        registry = self.ctx.get("llm", None)
+        spec = spec or getattr(registry, "default", None)
+        if not spec or not live.models:
+            return
+        value = next((v for v in (spec, spec.partition(":")[2]) if v in live.models), None)
+        if value is None:
+            if live.engine.config.harness:
+                raise AcpError(
+                    f"engine {live.engine.id} does not have the model {spec}; apply the configuration to start "
+                    "it over with the current models"
+                )
+            return
+        if value != live.model:
+            await live.engine.conn.set_config_option(config_id="model", session_id=session_id, value=value)
+            live.model = value
 
     async def _forget(self, record: dict[str, Any]) -> None:
         self._live.pop(record["id"], None)
