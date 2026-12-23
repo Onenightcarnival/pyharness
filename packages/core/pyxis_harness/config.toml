@@ -22,6 +22,10 @@ title = "Creator"
 bundles = ["base"]
 patch = [{ id = "agent-loop", merge = true, config = { default_preset = "creator" } }]
 
+[profile.TEMPLATES.acp]
+title = "ACP"
+bundles = ["acp"]
+
 [profile.TEMPLATES.empty]
 title = "Empty"
 bundles = []

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -319,3 +321,34 @@ def test_an_engine_is_a_command_or_a_service_under_a_directory_name():
     ):
         with pytest.raises(ValueError):
             AcpClientConfig.model_validate(bad)
+
+
+ALONE = """
+import asyncio, json, sys
+from pyxis_harness import Harness, Profile
+
+async def main():
+    profile = Profile.init("acp", home=sys.argv[1])
+    async with Harness(profile, patch=[{"id": "http", "merge": True, "config": {"serve": False}}]) as h:
+        entries = {e["id"]: e["state"] for e in h.loader.snapshot()}
+        session_service = h.get("agents").name
+    engine = {"langchain", "langchain_core", "langgraph", "deepagents"}
+    frameworks = sorted({m.split(".")[0] for m in sys.modules} & engine)
+    print(json.dumps({"entries": entries, "service": session_service, "frameworks": frameworks}))
+
+asyncio.run(main())
+"""
+
+
+def test_the_acp_profile_runs_without_the_harness_s_own_engine(tmp_path):
+    env = {**os.environ, "PYH_HOME": str(tmp_path), "HOME": str(tmp_path)}
+    done = subprocess.run(
+        [sys.executable, "-c", ALONE, str(tmp_path)], capture_output=True, text=True, env=env, check=False
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    report = json.loads(done.stdout.strip().splitlines()[-1])
+    assert report["entries"] == dict.fromkeys(
+        ["agents", "market", "http", "api", "web-ui", "otel", "voice", "livechat"], "active"
+    )
+    # The page's session service is the ACP client's, and no engine framework is imported to give it.
+    assert (report["service"], report["frameworks"]) == ("pyxis-harness-acp-client", [])

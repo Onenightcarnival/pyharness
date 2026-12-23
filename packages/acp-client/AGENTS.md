@@ -4,7 +4,8 @@
 
 | 项 | 值 |
 |---|---|
-| 条目 | `agents`：`{id: agents, name: pyxis-harness-acp-client}`；不在 `base` bundle 的默认组合里 |
+| 条目 | `agents`（`acp` bundle）；不在 `base` bundle 的默认组合里 |
+| bundle | `acp`：ACP 客户端应用的组合；profile 模板 `acp`（`pyh init --template acp`） |
 | 服务 | `AcpAgentService`，`ctx.agents`；`pyxis_harness_sessions.SessionService` 的子类 |
 | 依赖 | `pyxis-harness-core`、`pyxis-harness-web`；不依赖 `pyxis-harness-deepagents` |
 | 协议 | ACP v1，`agent-client-protocol` |
@@ -16,6 +17,19 @@
 | `__init__.py` | 导出 |
 | `service.py` | `AcpAgentService`、`AcpClientConfig`、`EngineConfig`；`Engine`：一个引擎的记录与连接；`Peer`：智能体可以向 harness 提出的请求；`Live`、`Permission` |
 | `transcript.py` | `events_of`：一条 `session/update` 的运行事件；`Transcript`：一次运行的消息 |
+| `bundle.py`、`bundle.yaml` | `acp` bundle |
+
+## `acp` bundle
+
+页面加外部引擎，不含自有引擎：这个组合不导入 LangChain、LangGraph、deepagents。
+
+| 条目 | 插件 |
+|---|---|
+| `agents` | `pyxis-harness-acp-client` |
+| `http`、`api`、`web-ui` | `pyxis-harness-web` 的三个插件 |
+| `market`、`otel`、`voice`、`livechat` | 只依赖内核与页面的插件 |
+
+引擎写在 profile 的 patch 里：`{id: agents, merge: true, config: {engines: {<id>: {command, args, env}}}}`。
 
 ## 引擎
 

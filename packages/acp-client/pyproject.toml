@@ -18,12 +18,19 @@ classifiers = [
 dependencies = [
     "pyxis-harness-core==0.1.1.dev15",
     "pyxis-harness-web==0.1.1.dev15",
+    "pyxis-harness-market==0.1.1.dev15",
+    "pyxis-harness-otel==0.1.1.dev15",
+    "pyxis-harness-voice==0.1.1.dev15",
+    "pyxis-harness-livechat==0.1.1.dev15",
     "agent-client-protocol==1.1.0",
     "pydantic==2.14.1",
 ]
 
 [project.entry-points."pyxis_harness.plugins"]
 pyxis-harness-acp-client = "pyxis_harness_acp_client:AcpAgentService"
+
+[project.entry-points."pyxis_harness.bundles"]
+acp = "pyxis_harness_acp_client:BUNDLE"
 
 [project.urls]
 Homepage = "https://github.com/Onenightcarnival/pyharness"

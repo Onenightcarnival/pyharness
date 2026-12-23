@@ -1900,6 +1900,10 @@ dependencies = [
     { name = "agent-client-protocol" },
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-livechat" },
+    { name = "pyxis-harness-market" },
+    { name = "pyxis-harness-otel" },
+    { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web" },
 ]
 
@@ -1908,6 +1912,10 @@ requires-dist = [
     { name = "agent-client-protocol", specifier = "==1.1.0" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-livechat", editable = "packages/livechat" },
+    { name = "pyxis-harness-market", editable = "packages/market" },
+    { name = "pyxis-harness-otel", editable = "packages/otel" },
+    { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
