@@ -9,12 +9,12 @@ resolution-markers = [
 [manifest]
 members = [
     "pyxis-harness",
-    "pyxis-harness-agent-acp",
+    "pyxis-harness-acp-client",
+    "pyxis-harness-acp-server",
     "pyxis-harness-bun",
     "pyxis-harness-config-center",
     "pyxis-harness-core",
     "pyxis-harness-deepagents",
-    "pyxis-harness-deepagents-acp",
     "pyxis-harness-evolve",
     "pyxis-harness-gateway",
     "pyxis-harness-html",
@@ -1834,12 +1834,12 @@ name = "pyxis-harness"
 version = "0.1.1.dev15"
 source = { editable = "packages/meta" }
 dependencies = [
-    { name = "pyxis-harness-agent-acp" },
+    { name = "pyxis-harness-acp-client" },
+    { name = "pyxis-harness-acp-server" },
     { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-deepagents" },
-    { name = "pyxis-harness-deepagents-acp" },
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
     { name = "pyxis-harness-html" },
@@ -1864,12 +1864,12 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
+    { name = "pyxis-harness-acp-client", editable = "packages/acp-client" },
+    { name = "pyxis-harness-acp-server", editable = "packages/acp-server" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
-    { name = "pyxis-harness-deepagents-acp", editable = "packages/deepagents-acp" },
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
     { name = "pyxis-harness-html", editable = "packages/html" },
@@ -1893,9 +1893,9 @@ requires-dist = [
 ]
 
 [[package]]
-name = "pyxis-harness-agent-acp"
+name = "pyxis-harness-acp-client"
 version = "0.1.1.dev15"
-source = { editable = "packages/agent-acp" }
+source = { editable = "packages/acp-client" }
 dependencies = [
     { name = "agent-client-protocol" },
     { name = "pydantic" },
@@ -1906,6 +1906,29 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "agent-client-protocol", specifier = "==1.1.0" },
+    { name = "pydantic", specifier = "==2.14.1" },
+    { name = "pyxis-harness-core", editable = "packages/core" },
+    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
+]
+
+[[package]]
+name = "pyxis-harness-acp-server"
+version = "0.1.1.dev15"
+source = { editable = "packages/acp-server" }
+dependencies = [
+    { name = "agent-client-protocol" },
+    { name = "deepagents-acp" },
+    { name = "langgraph" },
+    { name = "pydantic" },
+    { name = "pyxis-harness-core" },
+    { name = "pyxis-harness-deepagents" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "agent-client-protocol", specifier = "==1.1.0" },
+    { name = "deepagents-acp", specifier = "==0.1.1" },
+    { name = "langgraph", specifier = "==1.3.6" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
@@ -2015,29 +2038,6 @@ requires-dist = [
     { name = "psycopg-pool", specifier = "==3.3.3" },
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
-]
-
-[[package]]
-name = "pyxis-harness-deepagents-acp"
-version = "0.1.1.dev15"
-source = { editable = "packages/deepagents-acp" }
-dependencies = [
-    { name = "agent-client-protocol" },
-    { name = "deepagents-acp" },
-    { name = "langgraph" },
-    { name = "pydantic" },
-    { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-deepagents" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "agent-client-protocol", specifier = "==1.1.0" },
-    { name = "deepagents-acp", specifier = "==0.1.1" },
-    { name = "langgraph", specifier = "==1.3.6" },
-    { name = "pydantic", specifier = "==2.14.1" },
-    { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
 ]
 
 [[package]]
@@ -2284,12 +2284,12 @@ version = "0.1.1.dev15"
 source = { virtual = "." }
 dependencies = [
     { name = "pyxis-harness" },
-    { name = "pyxis-harness-agent-acp" },
+    { name = "pyxis-harness-acp-client" },
+    { name = "pyxis-harness-acp-server" },
     { name = "pyxis-harness-bun" },
     { name = "pyxis-harness-config-center" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-deepagents" },
-    { name = "pyxis-harness-deepagents-acp" },
     { name = "pyxis-harness-evolve" },
     { name = "pyxis-harness-gateway" },
     { name = "pyxis-harness-html" },
@@ -2325,12 +2325,12 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "pyxis-harness", editable = "packages/meta" },
-    { name = "pyxis-harness-agent-acp", editable = "packages/agent-acp" },
+    { name = "pyxis-harness-acp-client", editable = "packages/acp-client" },
+    { name = "pyxis-harness-acp-server", editable = "packages/acp-server" },
     { name = "pyxis-harness-bun", editable = "packages/bun" },
     { name = "pyxis-harness-config-center", editable = "packages/config-center" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
-    { name = "pyxis-harness-deepagents-acp", editable = "packages/deepagents-acp" },
     { name = "pyxis-harness-evolve", editable = "packages/evolve" },
     { name = "pyxis-harness-gateway", editable = "packages/gateway" },
     { name = "pyxis-harness-html", editable = "packages/html" },

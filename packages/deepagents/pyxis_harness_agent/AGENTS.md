@@ -74,7 +74,7 @@
 | `_forget(record)` | 删除检查点里的线程 | 会话删除时引擎一侧的清理 |
 | `_build()`、`_require_graph()` | 构建默认图；图未就绪时报错 | 就绪与否 |
 
-`pyxis-harness-agent-acp` 是这样的子类：事件来自一个 ACP 智能体。
+`pyxis-harness-acp-client` 是这样的子类：事件来自一个 ACP 智能体。
 
 ## 运行事件
 

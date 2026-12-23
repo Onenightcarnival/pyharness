@@ -1,10 +1,10 @@
-# pyxis-harness-deepagents-acp
+# pyxis-harness-acp-server
 
 把 harness 的 deepagents 循环作为 Agent Client Protocol（ACP）智能体提供，经 `deepagents-acp`。
 
 | 项 | 值 |
 |---|---|
-| 条目 | `deepagents-acp`；不在 `base` bundle 的默认组合里 |
+| 条目 | `acp-server`；不在 `base` bundle 的默认组合里 |
 | 服务 | `DeepAgentsAcp`，`ctx.acpAgent` |
 | 注入 | `agentLoop` |
 | 可选 | `workspace`：默认工作区的根目录；`checkpointer`：会话能否再次载入 |
@@ -78,4 +78,4 @@
 
 图内的东西照常生效：模型路由、工具管线及其事件、压缩、技能、审批门的配置。
 
-不变量：`tests/test_agent_acp.py`。
+不变量：`tests/test_acp.py`。

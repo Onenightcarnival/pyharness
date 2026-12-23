@@ -11,8 +11,8 @@ import httpx
 import pytest
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_agent_acp import Transcript, events_of
-from pyxis_harness_deepagents_acp import pipe
+from pyxis_harness_acp_client import Transcript, events_of
+from pyxis_harness_acp_server import pipe
 from testkit import scripted, tools as testtools
 
 
@@ -25,8 +25,8 @@ def patch(replies, by_generation=None):
         {"id": "testtools", "name": "testkit.tools", "after": "tools"},
         {"id": "http", "config": {"serve": False}},
         # The agent behind the protocol, and the run service that is its client.
-        {"id": "deepagents-acp", "name": "pyxis-harness-deepagents-acp", "after": "agent-loop"},
-        {"id": "agents", "name": "pyxis-harness-agent-acp"},
+        {"id": "acp-server", "name": "pyxis-harness-acp-server", "after": "agent-loop"},
+        {"id": "agents", "name": "pyxis-harness-acp-client"},
     ]
 
 
@@ -100,7 +100,7 @@ async def test_a_message_runs_through_the_protocol_and_the_session_outlasts_a_re
     replies = [called("shout", "c1", text="hi"), {"content": "done: HI"}]
     later = {2: [{"content": "still here"}]}
     async with Harness(profile, patch=patch(replies, later)) as h, client(h) as c:
-        assert h.get("agents").name == "pyxis-harness-agent-acp" and h.get("acpAgent") is not None
+        assert h.get("agents").name == "pyxis-harness-acp-client" and h.get("acpAgent") is not None
         session = (await c.post("/api/sessions", json={"mode": "workspace-write"})).json()
         sid = session["id"]
         assert (session["mode"], session["preset"], session["temporary"]) == ("workspace-write", "standard", False)
@@ -217,7 +217,7 @@ async def test_the_agent_can_be_a_process_of_its_own(profile):
     process = {"command": sys.executable, "args": [stand_in], "env": {"ACP_TEST_MARK": "m1"}}
     entries = [
         {"id": "http", "config": {"serve": False}},
-        {"id": "agents", "name": "pyxis-harness-agent-acp", "config": process},
+        {"id": "agents", "name": "pyxis-harness-acp-client", "config": process},
     ]
     async with Harness(profile, patch=entries) as h, client(h) as c:
         assert h.get("acpAgent", None) is None

@@ -1,13 +1,13 @@
-# pyxis-harness-agent-acp
+# pyxis-harness-acp-client
 
 会话与运行：由一个 Agent Client Protocol（ACP）智能体承载，本包是它的客户端。
 
 | 项 | 值 |
 |---|---|
-| 条目 | 取代 `agents` 条目的插件：`{id: agents, name: pyxis-harness-agent-acp}`；不在 `base` bundle 的默认组合里 |
+| 条目 | 取代 `agents` 条目的插件：`{id: agents, name: pyxis-harness-acp-client}`；不在 `base` bundle 的默认组合里 |
 | 服务 | `AcpAgentService`，`ctx.agents`；`pyxis_harness_agent.AgentService` 的子类 |
 | 注入 | `store` |
-| 智能体 | `config.command` 启动的进程，否则本进程里的 `ctx.acpAgent`（`pyxis-harness-deepagents-acp`） |
+| 智能体 | `config.command` 启动的进程，否则本进程里的 `ctx.acpAgent`（`pyxis-harness-acp-server`） |
 | 协议 | ACP v1，`agent-client-protocol` |
 
 ## 文件
@@ -126,4 +126,4 @@
 | `args` | `[]` | 命令的参数 |
 | `env` | `{}` | 加给智能体进程的环境变量 |
 
-不变量：`tests/test_agent_acp.py`。
+不变量：`tests/test_acp.py`。

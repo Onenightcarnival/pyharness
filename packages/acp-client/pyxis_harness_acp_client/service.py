@@ -127,7 +127,7 @@ class AcpAgentService(AgentService):
     """
 
     key = "agents"
-    name = "pyxis-harness-agent-acp"
+    name = "pyxis-harness-acp-client"
     inject: ClassVar[list[str]] = ["store"]
     Config = AcpAgentConfig
 

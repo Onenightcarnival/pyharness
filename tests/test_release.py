@@ -122,8 +122,8 @@ def test_the_entry_distribution_installs_every_plugin_and_mounts_them():
     mounted = {op.name for op in load_bundle("base").ops}
     assert plugins - mounted == {
         "pyxis-harness-checkpoint-postgres",  # the alternative to checkpoint-sqlite
-        "pyxis-harness-agent-acp",  # the alternative to agent: sessions and runs by an ACP agent
-        "pyxis-harness-deepagents-acp",  # the harness's own loop as that ACP agent
+        "pyxis-harness-acp-client",  # the alternative to agent: sessions and runs by an ACP agent
+        "pyxis-harness-acp-server",  # the harness's own loop as that ACP agent
     }
 
 

@@ -115,7 +115,7 @@ class DeepAgentsAcp(Service):
     """
 
     key = "acpAgent"
-    name = "pyxis-harness-deepagents-acp"
+    name = "pyxis-harness-acp-server"
     inject: ClassVar[list[str]] = ["agentLoop"]
 
     def __init__(self, ctx: Any, config: Any) -> None:
