@@ -101,10 +101,16 @@ def test_a_manifest_with_retired_bundle_names_composes_the_same_harness(tmp_path
     assert tree["agent-loop"]["config"]["default_preset"] == "creator"
     assert tree["web-tools"]["config"] == {"agent_tools": False}
     # The names stay out of the listing and of the switch.
-    assert [b["bundle"] for b in old.installed_bundles()] == ["base"] and old.shipped_bundles() == ["base"]
+    assert [b["bundle"] for b in old.installed_bundles()] == ["base"] and old.shipped_bundles() == ["acp", "base"]
     with pytest.raises(ConfigError, match="ships with the harness"):
         old.set_bundle_enabled("base", False)
     assert old.set_bundle_enabled("base", True) is False
+    # The harness's other application is not this profile's to switch on; a profile without one chooses.
+    with pytest.raises(ConfigError, match="another application"):
+        old.set_bundle_enabled("acp", True)
+    empty = Profile.init("blank", template="empty", home=str(tmp_path / "old"))
+    assert {b["bundle"] for b in empty.installed_bundles()} == {"acp", "base"}
+    assert empty.set_bundle_enabled("acp", True) and [b["bundle"] for b in empty.installed_bundles()] == ["acp"]
 
 
 def test_the_creator_template_is_the_base_bundle_with_a_default_preset(tmp_path):

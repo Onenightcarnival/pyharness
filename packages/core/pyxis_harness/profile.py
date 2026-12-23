@@ -244,14 +244,23 @@ class Profile(ProfileDir):
     def set_bundle_enabled(self, bundle: str, enabled: bool) -> bool:
         """
         Add ``bundle`` to the manifest's ``bundles`` or take it out; returns whether the manifest changed.
-        A bundle shipped with the harness stays on: disabling it raises :class:`ConfigError`.
+
+        A bundle shipped with the harness is one of its applications. It stays on: disabling it raises
+        :class:`ConfigError`. A profile runs one of them: enabling a second raises too.
         """
-        if not enabled and bundle in self.shipped_bundles():
+        shipped = self.shipped_bundles()
+        if not enabled and bundle in shipped:
             raise ConfigError(f"bundle {bundle!r} ships with the harness and cannot be disabled")
         data = self.manifest()
         bundles = [str(b) for b in data.get("bundles", [])]
         if enabled == (bundle in bundles):
             return False
+        running = [b for b in bundles if b in shipped]
+        if enabled and bundle in shipped and running:
+            raise ConfigError(
+                f"bundle {bundle!r} is another application of the harness; this profile runs {running[0]!r}. "
+                f"A profile of its own: pyh init -p <name> --template {bundle}"
+            )
         if enabled:
             bundles.append(bundle)
         else:
@@ -281,7 +290,8 @@ class Profile(ProfileDir):
     def installed_bundles(self) -> list[dict[str, Any]]:
         """
         Bundles of the profile's packages and of the harness: ``enabled``, ``installed`` (``profile`` /
-        ``environment``), ``origin``, ``title``, ``description``. Retired names are left out.
+        ``environment``), ``origin``, ``title``, ``description``. Retired names are left out, and so are the
+        harness's other applications once the profile runs one of them.
 
         | ``origin`` of a profile's package | the project declares it with          |
         |-----------------------------------|---------------------------------------|
@@ -308,8 +318,9 @@ class Profile(ProfileDir):
                             **self.bundle_meta(ep.name),
                         }
                     )
+        running = bool(enabled & set(self.shipped_bundles()))
         for ep in metadata.entry_points(group=BUNDLE_GROUP):
-            if ep.name in seen or ep.name in RETIRED:
+            if ep.name in seen or ep.name in RETIRED or (running and ep.name not in enabled):
                 continue
             seen.add(ep.name)
             dist = ep.dist

@@ -28,12 +28,27 @@ def build_settings_router(ctx: Any) -> APIRouter:
             "max_parallel_tool_calls": getattr(loop, "max_parallel_tool_calls", None),
         }
 
+    def engines() -> dict[str, Any]:
+        """The engines of a session service that carries several; none of one that is its own engine."""
+        agents = ctx.get("agents", None)
+        if not hasattr(agents, "list_engines"):
+            return {"engines": [], "default_engine": None}
+        return {"engines": agents.list_engines(), "default_engine": agents.default_engine()}
+
     @router.get("/agent")
     async def agent_options() -> dict[str, Any]:
         loop = ctx.get("agentLoop", None)
         if loop is None or not hasattr(loop, "presets"):
-            return {"presets": [], "modes": [], "default_preset": None, "default_mode": None, **limits()}
+            return {
+                "presets": [],
+                "modes": [],
+                "default_preset": None,
+                "default_mode": None,
+                **engines(),
+                **limits(),
+            }
         return {
+            **engines(),
             "presets": loop.presets(),
             "modes": loop.modes(),
             "default_preset": loop.config.default_preset,

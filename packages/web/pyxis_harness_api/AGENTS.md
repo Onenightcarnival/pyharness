@@ -40,7 +40,7 @@
 
 | 方法 | 路径 | 请求 | 应答 | 处理函数 |
 |---|---|---|---|---|
-| GET | `/health` | | generation、重启状态、模型、工作区 | `health` |
+| GET | `/health` | | generation、重启状态、模型、工作区；`features`：这个组合向页面提供什么（`models`、`workspaces`、`temporary`） | `health` |
 | GET | `/plugins` | | Loader 条目、已安装的 bundle（用户 bundle 带 `origin`） | `plugins` |
 | POST | `/plugins/install` | `{"path"}` | 安装一个 bundle 目录；排定重启 | `install_plugin` |
 | POST | `/plugins/install` | `{"package", "index_url"?}` | 安装一个 PyPI 包；排定重启 | `install_plugin` |
@@ -58,7 +58,7 @@
 | 方法 | 路径 | 请求 | 应答 | 处理函数 |
 |---|---|---|---|---|
 | GET | `/sessions` | | 会话列表；临时会话带 `temporary: true` | `list_sessions` |
-| POST | `/sessions` | `{"title"?, "model"?, "workspace"?, "mode"?, "preset"?, "temporary"?}` | 会话；`temporary: true`：临时会话，不带 `workspace`、`mode`、`preset` | `create_session` |
+| POST | `/sessions` | `{"title"?, "model"?, "workspace"?, "mode"?, "preset"?, "engine"?, "temporary"?}` | 会话；`temporary: true`：临时会话，不带 `workspace`、`mode`、`preset` ；`engine`：带几个引擎的会话服务里承载会话的那个 | `create_session` |
 | PUT | `/sessions/{id}` | `{"title"}` | 重命名会话 | `rename_session` |
 | PUT | `/sessions/{id}/model` | `{"model"}` | 为会话选择 `route:model` | `set_session_model` |
 | PUT | `/sessions/{id}/mode` | `{"mode"}` | 权限模式；下一次运行起 | `set_session_mode` |
@@ -100,7 +100,7 @@
 
 | 方法 | 路径 | 请求 | 应答 | 处理函数 |
 |---|---|---|---|---|
-| GET | `/agent` | | 预设、模式、新会话的默认值、审批时限 `approval_timeout` | `agent_options` |
+| GET | `/agent` | | 预设、模式、新会话的默认值、审批时限 `approval_timeout`；`engines`、`default_engine`：会话服务带几个引擎时（`list_engines()`），每个引擎的 `id`、`title`、`modes` | `agent_options` |
 | PUT | `/settings/agent` | `{"default_preset"?, "default_mode"?, "approval_timeout"?, "max_steps"?, "max_parallel_tool_calls"?}` | 新会话的默认值；审批时限（秒，`null`：不超时）；每轮步数上限（`null`：不限）；并行工具调用数；立即生效；持久化 | `put_agent_defaults` |
 
 ## 随消息发送的引用（`references.py`）

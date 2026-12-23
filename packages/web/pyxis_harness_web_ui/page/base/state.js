@@ -15,5 +15,6 @@ export const state = {
   sessionWorkspace: null,
   sessionMode: null,
   sessionPreset: null,
+  sessionEngine: null,
   sessionTemporary: false,
 };

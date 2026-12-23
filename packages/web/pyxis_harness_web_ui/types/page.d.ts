@@ -34,6 +34,7 @@ declare module "pyxis-harness" {
     restart_pending?: boolean;
     supervised?: boolean;
     workspace?: { path: string; [field: string]: unknown };
+    features?: { models?: boolean; workspaces?: boolean; temporary?: boolean };
     [field: string]: unknown;
   }
   export interface ModelDirectory {
@@ -46,6 +47,16 @@ declare module "pyxis-harness" {
     modes: { id: string; title?: string; [field: string]: unknown }[];
     default_preset: string;
     default_mode: string;
+    /** The engines of a session service that carries several: each names its own permission modes. */
+    engines?: {
+      id: string;
+      title: string;
+      kind?: string;
+      connected?: boolean;
+      default?: boolean;
+      modes?: { id: string; title?: string; [field: string]: unknown }[];
+    }[];
+    default_engine?: string | null;
     [field: string]: unknown;
   }
   export interface PluginEntries {

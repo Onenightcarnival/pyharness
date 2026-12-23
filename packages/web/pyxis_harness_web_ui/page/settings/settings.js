@@ -7,6 +7,7 @@ import { localize, T, zh } from "../base/i18n.js";
 import { panelUnpinned, setPanelPinned } from "../base/pins.js";
 import { savePrefs, uiPrefs } from "../base/prefs.js";
 import { BUILT_IN, seatList } from "../base/seats.js";
+import { offers } from "../base/session.js";
 import { mountEntry, onSlot, slotGet, slotList } from "../base/slots.js";
 import { state } from "../base/state.js";
 import { setTheme, storedTheme } from "../base/theme.js";
@@ -14,6 +15,8 @@ import { settingsMarkup } from "./markup.js";
 import { loadModels } from "./settings-models.js";
 
 const settingsUi = { tab: "general", open: false };
+/** Built-in tabs a harness may be without: tab -> whether it is. */
+const MISSING = { models: () => !offers("models"), presets: () => !state.agent?.presets?.length };
 function closeSettings() {
   settingsUi.open = false;
   $("settingsModal").hidden = true;
@@ -48,6 +51,10 @@ async function showSettings(tab) {
       else b.removeAttribute("aria-current");
     });
   if (!state.agent) await loadAgentOptions();
+  for (const [name, missing] of Object.entries(MISSING)) {
+    $("settingsNav").querySelector(`[data-tab="${name}"]`).hidden = missing();
+    if (missing() && settingsUi.tab === name) return showSettings("general");
+  }
   const content = $("settingsContent");
   if (settingsUi.tab === "models") await loadModels();
   else if (settingsUi.tab === "general") {

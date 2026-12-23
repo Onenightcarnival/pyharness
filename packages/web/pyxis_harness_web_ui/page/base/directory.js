@@ -5,7 +5,7 @@ import { state } from "./state.js";
 
 export async function loadDirectory() {
   try {
-    state.directory = await json("/models");
+    state.directory = state.health?.features?.models === false ? null : await json("/models");
   } catch {
     state.directory = null;
   }

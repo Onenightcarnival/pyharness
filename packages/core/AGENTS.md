@@ -181,7 +181,7 @@ bundle 的两种来源：
 
 | 来源 | `installed` | 启用、停用、卸载 |
 |---|---|---|
-| harness 自身（`base`） | `environment` | 始终启用：`set_bundle_enabled(name, False)` 抛 `ConfigError`；不可卸载 |
+| harness 自身的应用（`base`、`acp`） | `environment` | 一个 profile 运行其中一个，由模板在创建时定下；它始终启用：`set_bundle_enabled(name, False)` 抛 `ConfigError`；再启用另一个同样抛出；不可卸载。`installed_bundles()` 在 profile 已运行其一时不列另一个 |
 | 装进 profile 的包：项目里 harness 之外的依赖 | `profile` | `profile.yaml` 的 `bundles` 列表；可卸载 |
 
 `installed_bundles()` 的 `origin`：装进 profile 的包在项目里的声明方式。
@@ -201,6 +201,7 @@ profile 模板（`pyh init --template`，`config.toml` 的 `profile.TEMPLATES`�
 |---|---|---|
 | `web` | `base` | 空 |
 | `creator` | `base` | `agent-loop` 的 `default_preset: creator` |
+| `acp` | `acp` | 空 |
 | `empty` | 无 | 空 |
 
 已并入 `base` 的 bundle 名（`config.toml` 的 `profile.RETIRED`）：manifest 中出现时不作为 bundle 加载，各自换成一段 patch。

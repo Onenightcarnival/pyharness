@@ -227,6 +227,7 @@ async function ensureSession(title) {
           workspace: state.sessionWorkspace,
           mode: state.sessionMode,
           preset: state.sessionPreset,
+          engine: state.sessionEngine,
           temporary: !!state.sessionTemporary,
         }),
       }),

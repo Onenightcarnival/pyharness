@@ -424,6 +424,8 @@ async def test_a_turn_pauses_at_the_step_limit_and_continues(profile):
                 "modes": 0,
                 "default_preset": "standard",
                 "default_mode": "auto-review",
+                "engines": [],
+                "default_engine": None,
                 "approval_timeout": None,
                 "max_steps": 2,
                 "max_parallel_tool_calls": 10,

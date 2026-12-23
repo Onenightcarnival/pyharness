@@ -86,7 +86,7 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `conversation/` | `conversation.js`、`markup.js` | 当前会话换了之后对话区的重绘；随视图显隐；重启提示 |
 | `conversation/` | `transcript.js`、`turns.js`、`streaming.js`、`approvals.js` | 消息、工具行、历史；轮次分组与用量行；事件流；审批与提问卡片 |
 | `conversation/` | `composer.js`、`composer-menu.js`、`slash.js` | 输入区：附件、选区、发送、停靠槽；`/` 与 `@` 菜单；内置斜杠命令 |
-| `conversation/` | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设的标签；会话统计；轨迹视图；改动卡片与改动标签 |
+| `conversation/` | `models.js`、`session-chips.js`、`stats.js`、`trajectory.js`、`changes.js` | 模型选择；工作区、权限模式、预设、引擎的标签；会话统计；轨迹视图；改动卡片与改动标签 |
 | `rightbar/` | `rightbar.js`、`markup.js`、`tabs.js` | 每个会话的标签布局；内置标签与文件渲染器的登记 |
 | `rightbar/` | `guide.js`、`files.js`、`preview.js`、`pdf.js`、`info.js` | 标签：起始页、文件树、文件预览、PDF、会话信息 |
 | `settings/` | `settings.js`、`markup.js`、`settings-models.js` | 设置对话框；模型路由与重试策略 |
@@ -141,6 +141,21 @@ Web UI 页面，以及供插件使用的客户端模块注册表。
 | `cancelRun()` | `conversation/` | 取消当前会话正在运行的回合 |
 
 插件的 `ctx.on`、`ctx.rightbar`、`ctx.commands` 与 `require("pyxis-harness")` 建立在同一组事件、动作与基础模块上。
+
+## 随组合而变
+
+页面只请求、只显示这个组合有的东西：`/api/health` 的 `features` 与 `/api/agent`。
+
+| 组合里没有 | 页面 |
+|---|---|
+| 模型注册表（`features.models` 为假） | 不请求 `/models`；模型选择与设置的模型页不显示 |
+| 工作区服务（`features.workspaces` 为假） | 不请求 `/workspaces`；工作区标签与右栏的文件标签不显示 |
+| 临时会话（`features.temporary` 为假） | 「临时对话」不显示 |
+| 预设（`/agent` 的 `presets` 为空） | 预设标签与设置的预设页不显示 |
+
+| 组合里有 | 页面 |
+|---|---|
+| 引擎（`/agent` 的 `engines`） | 新会话的引擎标签：从中选一个，会话建立后不可改；权限模式菜单列该引擎自己的模式 |
 
 ## 公开约定
 

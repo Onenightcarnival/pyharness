@@ -21,12 +21,16 @@ export async function refreshSessions() {
   try {
     [state.sessions, state.workspaces] = await Promise.all([
       json("/sessions"),
-      json("/workspaces").catch(() => state.workspaces),
+      offers("workspaces") ? json("/workspaces").catch(() => state.workspaces) : state.workspaces,
     ]);
   } catch {
     return;
   }
   emit("sessions");
+}
+/** Whether the harness has a feature of ``health.features``; one it does not report is taken as there. */
+export function offers(feature) {
+  return state.health?.features?.[feature] !== false;
 }
 export function newSession() {
   Object.assign(state, {
@@ -37,6 +41,7 @@ export function newSession() {
     sessionModel: null,
     sessionMode: null,
     sessionPreset: null,
+    sessionEngine: null,
     sessionTemporary: false,
     view: "chat",
     panel: null,
@@ -100,6 +105,9 @@ export function currentWorkspace() {
 }
 export function currentMode() {
   return (state.session ? state.session.mode : state.sessionMode) || state.agent?.default_mode || "";
+}
+export function currentEngine() {
+  return (state.session ? state.session.engine : state.sessionEngine) || state.agent?.default_engine || "";
 }
 export function currentPreset() {
   return (state.session ? state.session.preset : state.sessionPreset) || state.agent?.default_preset || "";

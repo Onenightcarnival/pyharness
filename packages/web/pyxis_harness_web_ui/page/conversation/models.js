@@ -11,6 +11,7 @@ import { renderStats } from "./stats.js";
 export function renderModelChip() {
   const chip = $("modelChip");
   const spec = currentSpec();
+  chip.hidden = !spec && !state.directory?.groups?.length; // an engine that chooses its own model
   if (!spec) {
     chip.innerHTML = `<span class="label">${esc(T.selectModel)}</span>${icon("chev-down", "ico chev")}`;
     chip.title = "";

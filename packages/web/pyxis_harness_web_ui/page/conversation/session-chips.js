@@ -1,14 +1,16 @@
-import { loadAgentOptions, modeLabel, presetLabel } from "../base/agent.js";
+import { engineLabel, loadAgentOptions, modeLabel, modesOf, presetLabel } from "../base/agent.js";
 import { json } from "../base/api.js";
 import { chooseDirectory, confirmDialog } from "../base/dialogs.js";
 import { $, dismiss, esc, icon, menuRow, toast } from "../base/dom.js";
 import { on } from "../base/events.js";
 import { T } from "../base/i18n.js";
 import {
+  currentEngine,
   currentMode,
   currentPreset,
   currentWorkspace,
   isTemporary,
+  offers,
   setSession,
   useWorkspace,
 } from "../base/session.js";
@@ -40,16 +42,25 @@ export function renderSessionChips() {
   mc.title = `${T.mode_}: ${T.modeDesc[mode] || ""}`;
   mc.hidden = !mode || chat;
   mc.querySelector(".lead").innerHTML = `<use href="#i-${MODE_ICON[mode] || "shield"}"/>`;
+  const engine = currentEngine();
+  const he = $("heroEngine");
+  he.querySelector(".label").textContent = engineLabel(engine);
+  he.title = `${T.engine_}: ${engineLabel(engine)}`;
+  he.hidden = !engine;
   const ht = $("heroTemporary");
   ht.setAttribute("aria-pressed", String(!!state.sessionTemporary));
   ht.title = T.temporaryHint;
+  ht.hidden = !offers("temporary");
   const temporary = state.session?.temporary
     ? `<span class="tag" data-tone="warning" title="${esc(T.temporaryHint)}">${icon("eye-off")}${esc(T.temporaryChat)}</span>`
     : "";
   $("crumbTags").innerHTML = !state.session
     ? ""
     : temporary ||
-      `<span class="tag" data-tone="outline" title="${esc(ws)}">${icon("folder")}${esc(name)}</span><span class="tag" data-tone="outline">${icon("mode")}${esc(presetLabel(preset))}</span>`;
+      (ws ? `<span class="tag" data-tone="outline" title="${esc(ws)}">${icon("folder")}${esc(name)}</span>` : "") +
+        (engine
+          ? `<span class="tag" data-tone="outline">${icon("cpu")}${esc(engineLabel(engine))}</span>`
+          : `<span class="tag" data-tone="outline">${icon("mode")}${esc(presetLabel(preset))}</span>`);
 }
 function toggleTemporary() {
   state.sessionTemporary = !state.sessionTemporary;
@@ -96,12 +107,12 @@ function openChipMenu(anchor, html, onPick) {
   (chipMenu.querySelector('[aria-checked="true"]') || chipMenu.querySelector(".menuRow"))?.focus();
 }
 async function openModeMenu(anchor) {
-  if (!state.agent) await loadAgentOptions();
+  if (!state.agent || currentEngine()) await loadAgentOptions(); // an engine names its modes once it is connected
   const cur = currentMode();
   openChipMenu(
     anchor,
     `<div class="menuGroup">${esc(T.mode_)}</div>` +
-      (state.agent?.modes || [])
+      modesOf(currentEngine())
         .map((m) =>
           menuRow(m.id, modeLabel(m.id), T.modeDesc[m.id] || m.description, m.id === cur, "", MODE_ICON[m.id]),
         )
@@ -157,6 +168,35 @@ async function openPresetMenu(anchor) {
     },
   );
 }
+async function openEngineMenu(anchor) {
+  if (state.session) {
+    toast(T.fixedForSession);
+    return;
+  }
+  await loadAgentOptions();
+  const cur = currentEngine();
+  openChipMenu(
+    anchor,
+    `<div class="menuGroup">${esc(T.engine_)}</div>` +
+      (state.agent?.engines || [])
+        .map((e) =>
+          menuRow(
+            e.id,
+            e.title,
+            "",
+            e.id === cur,
+            e.default ? `<span class="sub">${esc(T.defaultTag)}</span>` : "",
+            "cpu",
+          ),
+        )
+        .join(""),
+    async (id) => {
+      closeChipMenu();
+      Object.assign(state, { sessionEngine: id, sessionMode: null }); // a mode belongs to its engine
+      renderSessionChips();
+    },
+  );
+}
 async function openWorkspaceMenu(anchor) {
   if (state.session) {
     toast(T.fixedForSession);
@@ -199,6 +239,7 @@ export function wire() {
     heroWorkspace: openWorkspaceMenu,
     modeChip: openModeMenu,
     heroPreset: openPresetMenu,
+    heroEngine: openEngineMenu,
     heroTemporary: toggleTemporary,
   };
   for (const [id, fn] of Object.entries(MENUS)) {

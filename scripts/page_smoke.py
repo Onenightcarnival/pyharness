@@ -15,6 +15,8 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
+import httpx
+
 from pyxis_harness_html.browser import Launch, Tab, find_browser, open_tab
 
 WINDOW = "--window-size=1440,900"
@@ -72,6 +74,10 @@ class Page:
         self.url = url.rstrip("/") + "/"
         self.errors: list[str] = []
         self.session = ""
+        self.features: dict[str, bool] = {}  # what the instance's composition offers the page
+
+    def offers(self, feature: str) -> bool:
+        return self.features.get(feature) is not False
 
     async def open(self) -> None:
         self.tab.on("Runtime.exceptionThrown", self._thrown)
@@ -215,6 +221,10 @@ async def approval(page: Page) -> str:
 
 
 async def files(page: Page) -> str:
+    if not page.offers("workspaces"):
+        if await page.run("document.querySelectorAll('#rbTabs [data-tab=\"files\"]').length"):
+            raise Failure("a file tab without a workspace service")
+        return "no workspace service: no file tabs"
     await page.call(COMMAND, "/files")
     row = f'#rbBody .fileRow[data-path$="{FILE}"]'
     await page.wait(f"!document.getElementById('rightbar').hidden && !!document.querySelector('{row}')", VIEW, FILE)
@@ -282,12 +292,17 @@ async def pins(page: Page) -> str:
 
 
 async def menus(page: Page) -> str:
-    await page.click("#modelChip")
-    await page.wait("!!document.querySelector('.menu:not([data-dismiss]) [data-manage]')", VIEW, "the model menu")
-    await page.click(".menu:not([data-dismiss]) [data-manage]")
-    models = "document.querySelector('#settingsNav [data-tab=\"models\"]').getAttribute('aria-current') === 'page'"
-    await page.wait(f"!document.getElementById('settingsModal').hidden && {models}", VIEW, "Settings on the models tab")
-    await page.click("#settingsClose")
+    if page.offers("models"):
+        await page.click("#modelChip")
+        await page.wait("!!document.querySelector('.menu:not([data-dismiss]) [data-manage]')", VIEW, "the model menu")
+        await page.click(".menu:not([data-dismiss]) [data-manage]")
+        tab = "document.querySelector('#settingsNav [data-tab=\"models\"]').getAttribute('aria-current') === 'page'"
+        await page.wait(
+            f"!document.getElementById('settingsModal').hidden && {tab}", VIEW, "Settings on the models tab"
+        )
+        await page.click("#settingsClose")
+    elif not await page.run("document.getElementById('modelChip').hidden"):
+        raise Failure("a model menu without a model registry")
     await page.click("#modeChip")
     await page.wait(
         "!!document.querySelector('.menu:not([data-dismiss]) [data-pick]')", VIEW, "the permission mode menu"
@@ -306,7 +321,8 @@ async def menus(page: Page) -> str:
     )
     if empty != ["", 0]:
         raise Failure(f"the new session shows {empty}")
-    return "model menu to Settings, Settings closes menus, /new"
+    models = "model menu to Settings" if page.offers("models") else "no model registry: no model menu"
+    return f"{models}, Settings closes menus, /new"
 
 
 async def actions(page: Page) -> str:
@@ -491,6 +507,9 @@ async def main(url: str) -> None:
     | `sidebar`    | it collapses to a rail and back, follows a drag of its border, leaves a macOS window whole |
     | `seats`      | each region a plugin offers takes its seat and gives it back              |
     | `console`    | the page logged no error and raised nothing; the session is deleted      |
+
+    A step follows what the instance's composition offers (`features` of `/api/health`): without a workspace
+    service `files` passes when there is no file tab, without a model registry `menus` when there is no model menu.
     """
     executable = find_browser()
     if executable is None:
@@ -498,6 +517,8 @@ async def main(url: str) -> None:
     failed = 0
     async with open_tab(Launch(executable, (WINDOW,))) as tab:
         page = Page(tab, url)
+        async with httpx.AsyncClient(trust_env=False, timeout=10) as client:
+            page.features = (await client.get(page.url + "api/health")).json().get("features") or {}
         try:
             await page.open()
         except Failure as exc:

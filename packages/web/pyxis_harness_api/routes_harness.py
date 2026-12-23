@@ -30,6 +30,12 @@ def build_harness_router(ctx: Any) -> APIRouter:
             "workspace": {"name": workspace.root.name or str(workspace.root), "path": str(workspace.root)}
             if workspace is not None
             else None,
+            # What this composition offers the page; the page asks only for what is there.
+            "features": {
+                "models": llm is not None,
+                "workspaces": workspace is not None,
+                "temporary": ctx.get("temporary", None) is not None,
+            },
         }
 
     def plugin_profile() -> Any:

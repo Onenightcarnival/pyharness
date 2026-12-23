@@ -1,4 +1,6 @@
+import { on } from "../base/events.js";
 import { T } from "../base/i18n.js";
+import { offers } from "../base/session.js";
 import { onSlot, slotRegister } from "../base/slots.js";
 import { filesTab } from "./files.js";
 import { guideTab } from "./guide.js";
@@ -22,7 +24,7 @@ export function wire() {
     }
   });
   slotRegister("web-ui", { slot: "rightbar.tabs", key: "guide", label: T.start, icon: "compass" }, guideTab);
-  slotRegister(
+  const files = slotRegister(
     "web-ui",
     {
       slot: "rightbar.tabs",
@@ -34,7 +36,7 @@ export function wire() {
     },
     filesTab,
   );
-  slotRegister(
+  const preview = slotRegister(
     "web-ui",
     {
       slot: "rightbar.tabs",
@@ -60,4 +62,10 @@ export function wire() {
     },
     infoTab,
   );
+  // The file tabs are the workspace service's: a harness without one has none.
+  on("health", () => {
+    if (offers("workspaces")) return;
+    files();
+    preview();
+  });
 }
