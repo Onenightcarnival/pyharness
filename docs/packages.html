@@ -133,7 +133,6 @@
 
   <header>
     <h1>PyxisHarness 架构</h1>
-    <span class="draft">草案</span>
   </header>
 
   <section class="bar top">
@@ -180,20 +179,20 @@
       <div class="row">
         <div class="layer">界面</div>
         <div class="cells" style="grid-template-rows: 1fr auto;">
-          <div class="blk" data-apps="A C">
+          <div class="blk" data-apps="A B C">
             <div class="hd"><span class="pkg">pyxis-harness-web</span>
-              <span class="tags"><span class="tg a">A</span><span class="tg c">C</span></span></div>
-            <div class="chips"><span class="chip">http</span><span class="chip">api</span><span class="chip">web-ui</span><span class="chip opt">会话与运行</span></div>
+              <span class="tags"><span class="tg a">A</span><span class="tg part">B</span><span class="tg c">C</span></span></div>
+            <div class="chips"><span class="chip">http</span><span class="chip">api</span><span class="chip">web-ui</span><span class="chip">sessions</span></div>
           </div>
           <div class="blk" data-apps="B">
             <div class="hd"><span class="pkg">pyxis-harness-acp-server</span>
               <span class="tags"><span class="tg b">B</span></span></div>
-            <div class="chips"><span class="chip">deepagents-acp</span></div>
+            <div class="chips"><span class="chip opt">pyh acp</span></div>
           </div>
-          <div class="blk strip" data-apps="A C">
+          <div class="blk strip" data-apps="A B C">
             <span class="role">页面插件</span>
             <span class="chips"><span class="chip">market</span><span class="chip">otel</span><span class="chip">voice</span><span class="chip">livechat</span></span>
-            <span class="tags"><span class="tg a">A</span><span class="tg c">C</span></span>
+            <span class="tags"><span class="tg a">A</span><span class="tg part">B</span><span class="tg c">C</span></span>
           </div>
         </div>
       </div>
@@ -213,7 +212,7 @@
           <div class="blk" data-apps="C">
             <div class="hd"><span class="pkg">pyxis-harness-acp-client</span>
               <span class="tags"><span class="tg c">C</span></span></div>
-            <div class="chips"><span class="chip">agent-acp</span></div>
+            <div class="chips"><span class="chip opt">acp bundle</span></div>
           </div>
         </div>
       </div>
@@ -224,12 +223,12 @@
           <div class="blk" data-apps="A B">
             <div class="hd"><span class="role">检查点</span>
               <span class="tags"><span class="tg a">A</span><span class="tg b">B</span></span></div>
-            <div class="chips"><span class="chip">checkpoint-sqlite</span><span class="chip">checkpoint-memory</span><span class="chip opt">checkpoint-postgres</span></div>
+            <div class="chips"><span class="chip">checkpoint-sqlite</span><span class="chip">checkpoint-memory</span><span class="chip">checkpoint-postgres</span></div>
           </div>
           <div class="blk" data-apps="C">
             <div class="hd"><span class="pkg" style="font-weight: 500;">data/&lt;引擎&gt;/</span>
               <span class="tags"><span class="tg c">C</span></span></div>
-            <div class="chips"><span class="chip opt">会话索引</span><span class="chip opt">显示日志</span></div>
+            <div class="chips"><span class="chip opt">sessions</span><span class="chip opt">turns</span><span class="chip opt">transcripts</span></div>
           </div>
         </div>
       </div>
@@ -276,8 +275,9 @@
   <footer>
     <div class="key">
       <span><i class="k1"></i>包</span>
-      <span><i class="k2"></i>并入的现有包</span>
+      <span><i class="k2"></i>包内的模块</span>
       <span><i class="k3"></i>进程外</span>
+      <span><span class="tg part">B</span>已加载，不监听</span>
     </div>
     <span class="count">40 → 27</span>
   </footer>

@@ -1,8 +1,29 @@
 # 插件
 
+## 发行包与应用
+
+一个发行包带一个或几个插件；模块名、插件名、条目互不因合并而变。图：[packages.html](packages.html)。
+
+| 发行包 | 插件 |
+|---|---|
+| `pyxis-harness-core`、`pyxis-harness-launcher`、`pyxis-harness-bun` | 底座：内核、启动器与 supervisor、JS 运行时 |
+| `pyxis-harness-web` | `http`、`api`、`web-ui`；库模块 `pyxis_harness_sessions`：页面所依赖的会话与运行 |
+| `pyxis-harness-deepagents` | 自有引擎：`llm`、`tools`、`prompt`、`workspace`、`agent-loop-deepagents`、`agent`、`compaction`、`ask-user`、`auto-review`、`checkpoint-sqlite`、`checkpoint-memory`、`checkpoint-postgres` |
+| `pyxis-harness-acp-client`、`pyxis-harness-acp-server` | ACP 的两端 |
+| 其余各包 | 一个能力插件 |
+| `pyxis-harness` | 入口：依赖以上全部，带 `base` bundle |
+
+| 应用 | 组合 | 启动 |
+|---|---|---|
+| Web 应用：页面 + 自有引擎 | `base` bundle；profile 模板 `web` | `pyh run` |
+| ACP 服务端：自有引擎，无页面 | 某个 profile 的组合，HTTP 不监听，加 `acp-server` | `pyh acp -p <profile>` |
+| ACP 客户端应用：页面 + 外部引擎 | `acp` bundle；profile 模板 `acp` | `pyh init -p acp --template acp`，`pyh run -p acp` |
+
+依赖方向：`pyxis-harness-web` 只依赖内核；两个引擎的包依赖 `pyxis-harness-web`。`acp` 组合不导入 LangChain、LangGraph、deepagents。
+
 ## 内核插件
 
-| 包 | 条目 id | 服务 | 职责 |
+| 插件 | 条目 id | 服务 | 职责 |
 |---|---|---|---|
 | `pyxis-harness-core` | — | `loader`、`lifecycle`、`profile`、`events` | 内核：容器、事件、组合、Loader、worker、supervisor、预检、CLI |
 | `pyxis-harness-llm` | `llm` | `llm` | 模型提供方注册表；`resolve("provider:model")`；内置 `echo`；插件用 `publish(routes)` 发布路由（可解析、进模型菜单，不进配置、不出现在「设置 → 模型」、不被保存）；自定义端点协议（OpenAI Chat / Responses、Anthropic Messages、Gemini）；失败代码（`failure_code(exc)`）与重试策略（`retry_policy(spec)`：路由自己的，否则全局的，否则不重试） |
@@ -16,8 +37,8 @@
 | `pyxis-harness-workspace` | `workspace` | `workspace`、`backend` | 工作区注册表：默认工作区、每会话工作区、最近列表、目录浏览；deepagents `FilesystemBackend` / `LocalShellBackend`；`/api/workspaces` 下的路由：注册表、目录、搜索、文件的读与写 |
 | `pyxis-harness-agent-loop-deepagents` | `agent-loop` | `agentLoop` | deepagents 图，按工作区 × 权限模式 × 预设构建；`add_subagent`、`add_middleware`、`add_skills`、`add_preset`、`add_mode` |
 | `pyxis-harness-agent` | `agents` | `agents` | 会话、后台运行、审批、重启续跑；每轮记录（stats + 轨迹）写入 store，`turns(session_id)`；失败轮次记下失败代码，`failure(session_id)` 与 `retry_run(session_id)`（从失败的那一步继续，不加消息） |
-| `pyxis-harness-acp-client` | 取代 `agents` | `agents` | 会话与运行由一个 Agent Client Protocol 智能体承载：`pyxis-harness-agent` 的会话记录、每轮记录与回合事件不变，运行事件来自智能体的 `session/update`，审批是它的权限请求；智能体为 `config.command` 启动的进程，或本进程里的 `ctx.acpAgent`。随 harness 安装，默认组合不启用 |
-| `pyxis-harness-acp-server` | `deepagents-acp` | `acpAgent` | 把 harness 的 deepagents 图经 `deepagents-acp` 作为 ACP 智能体提供，进程内对接；图内的模型路由、工具管线、压缩、技能照常生效。随 harness 安装，默认组合不启用 |
+| `pyxis-harness-acp-client` | `agents`（`acp` bundle） | `agents` | 会话与运行由 Agent Client Protocol 智能体承载：`pyxis_harness_sessions.SessionService` 的子类，每个智能体是一个引擎（启动的进程，或本 harness 的一个服务），用到时才连接；运行事件来自 `session/update`，审批是它的权限请求；每个引擎在 `data/<引擎>/` 下以文件保存会话、每轮记录与对话记录。不依赖自有引擎 |
+| `pyxis-harness-acp-server` | `acp-server` | `acpAgent` | 把 harness 的 deepagents 图经 `deepagents-acp` 作为 ACP 智能体提供：进程内（`connect()`），或独立进程（`pyh acp`，经标准输入输出）；图内的模型路由、工具管线、压缩、技能照常生效。默认组合不启用 |
 | `pyxis-harness-auto-review` | `auto-review` | — | 权限模式「自动审查」（`auto-review`）：带审批门的工具调用先由模型按固定的三档风险策略审查，放行的直接执行，拒绝或审查失败的照常弹出审批；结论记在 AI 消息上并作为 `tool_review` 运行事件发布；`/api/settings/review` 与设置 → 通用里的块：审查模型 |
 | `pyxis-harness-compaction` | `compaction` | `compaction` | 上下文压缩：模型调用前，上下文达到阈值（`threshold_ratio` × 窗口）时把较早的历史换成一份结构化检查点（保留 `retain_ratio` × 窗口的最近内容）；`/compact` 手动压缩整段历史；度量取最近一次模型回复的用量加之后消息的估算；窗口取模型声明的 `context_window`，否则 `default_context_window`；`/api/settings/compaction` 与设置 → 通用里的块：压缩设置 |
 | `pyxis-harness-workspace-changes` | `workspace-changes` | `workspaceChanges` | 每轮改动的文件：轮次起止各做一次 git 工作树快照（私有对象目录，不碰仓库），摘要写入 `done` 事件与 store；逐文件 diff |
