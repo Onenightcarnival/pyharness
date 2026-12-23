@@ -4,9 +4,9 @@
 
 | 项 | 值 |
 |---|---|
-| 条目 | `workspace-changes`（`base` bundle） |
+| 条目 | `workspace-changes`（`base` 与 `acp` 两个 bundle）；不依赖任何引擎：快照取自工作树，不取自工具调用 |
 | 服务 | `WorkspaceChangesService`，`ctx.workspaceChanges` |
-| 注入 | `agents`、`workspace`、`store` |
+| 注入 | `agents`、`workspace` |
 | 数据 | 摘要：会话所在的 store（`ctx.agents.store_for`）；diff：仅在本进程内 |
 
 ## 文件

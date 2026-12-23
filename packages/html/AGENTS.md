@@ -105,7 +105,7 @@
 
 ## 改字（`source.py`）
 
-`POST /api/html/text`：把页面上一个文本节点的改动写进 HTML 文件的源码；经 `pyxis-harness-workspace` 的 `files` 判定位置并写入。
+`POST /api/html/text`：把页面上一个文本节点的改动写进 HTML 文件的源码；经 `pyxis_harness_workspaces`（`pyxis-harness-web`）的 `files` 判定位置并写入。
 
 | 结果 | 条件 |
 |---|---|

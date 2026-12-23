@@ -7,7 +7,7 @@
 | 发行包 | 插件 |
 |---|---|
 | `pyxis-harness-core`、`pyxis-harness-launcher`、`pyxis-harness-bun` | 底座：内核、启动器与 supervisor、JS 运行时 |
-| `pyxis-harness-web` | `http`、`api`、`web-ui`、`models`（与引擎无关的模型注册表）、`mcp-servers`（与引擎无关的 MCP 服务器注册表）；库模块 `pyxis_harness_sessions`：页面所依赖的会话与运行 |
+| `pyxis-harness-web` | `http`、`api`、`web-ui`、`models`（与引擎无关的模型注册表）、`mcp-servers`（与引擎无关的 MCP 服务器注册表）、`workspaces`（与引擎无关的工作区注册表与文件路由）；库模块 `pyxis_harness_sessions`：页面所依赖的会话与运行 |
 | `pyxis-harness-deepagents` | 自有引擎：`llm`、`tools`、`prompt`、`workspace`、`agent-loop-deepagents`、`agent`、`compaction`、`ask-user`、`auto-review`、`checkpoint-sqlite`、`checkpoint-memory`、`checkpoint-postgres` |
 | `pyxis-harness-acp-client` | ACP 客户端应用：`acp-client`（会话与运行由 ACP 智能体承载）、`acp-config`（配置下发）；`acp` bundle |
 | `pyxis-harness-acp-server` | 自有引擎作为 ACP 智能体 |
@@ -42,6 +42,7 @@
 | `pyxis-harness-acp-config` | `acp-config`（`acp` bundle） | `acpConfig` | 配置下发：模型注册表的路由、MCP 服务器、技能，按各引擎的方式交给它。自有引擎（`pyh acp`）：一份 profile 补丁加环境变量里的密钥，技能复制进它的用户技能；其余智能体：环境变量模板、`session/new` 的 `mcpServers`、技能复制进它读的目录。页面「配置下发」，接口 `/api/acp-config` |
 | `pyxis-harness-models` | `llm`（`acp` bundle） | `llm` | 模型注册表里与引擎无关的部分：路由、凭据、模型目录、默认模型、设置的 HTTP 路由、按线路协议直接探测。`pyxis-harness-llm` 是它的子类，另加 LangChain 模型的构造 |
 | `pyxis-harness-mcp-servers` | `mcp`（`acp` bundle） | `mcp` | MCP 服务器注册表里与引擎无关的部分：服务器列表、凭据模板、设置的 HTTP 路由、以 MCP 客户端做连接测试。`pyxis-harness-mcp` 是它的子类，另加工具的连接与注册 |
+| `pyxis-harness-workspaces` | `workspace`（`acp` bundle） | `workspace` | 工作区里与引擎无关的部分：默认工作区、每会话工作区、最近列表、系统文件夹对话框与目录浏览、文件的列出、搜索、读、写的 HTTP 路由。`pyxis-harness-workspace` 是它的子类，另加 deepagents backend 与权限规则 |
 | `pyxis-harness-acp-server` | `acp-server` | `acpAgent` | 把 harness 的 deepagents 图经 `deepagents-acp` 作为 ACP 智能体提供：进程内（`connect()`），或独立进程（`pyh acp`，经标准输入输出）；图内的模型路由、工具管线、压缩、技能照常生效。默认组合不启用 |
 | `pyxis-harness-auto-review` | `auto-review` | — | 权限模式「自动审查」（`auto-review`）：带审批门的工具调用先由模型按固定的三档风险策略审查，放行的直接执行，拒绝或审查失败的照常弹出审批；结论记在 AI 消息上并作为 `tool_review` 运行事件发布；`/api/settings/review` 与设置 → 通用里的块：审查模型 |
 | `pyxis-harness-compaction` | `compaction` | `compaction` | 上下文压缩：模型调用前，上下文达到阈值（`threshold_ratio` × 窗口）时把较早的历史换成一份结构化检查点（保留 `retain_ratio` × 窗口的最近内容）；`/compact` 手动压缩整段历史；度量取最近一次模型回复的用量加之后消息的估算；窗口取模型声明的 `context_window`，否则 `default_context_window`；`/api/settings/compaction` 与设置 → 通用里的块：压缩设置 |

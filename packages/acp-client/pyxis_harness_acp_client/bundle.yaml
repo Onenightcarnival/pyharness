@@ -7,6 +7,12 @@ patch:
   # Sessions and runs: ctx.agents. The engines come from the profile patch: engines.<id>.command / args / env.
   - id: agents
     name: pyxis-harness-acp-client
+  # Workspaces and their files: ctx.workspace. A session's workspace is the working directory its engine is given.
+  - id: workspace
+    name: pyxis-harness-workspaces
+  # Changed files per turn, from git work-tree snapshots: ctx.workspaceChanges.
+  - id: workspace-changes
+    name: pyxis-harness-workspace-changes
   # Plugin markets: ctx.market, the Market page.
   - id: market
     name: pyxis-harness-market

@@ -14,7 +14,7 @@ import pytest
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_web_ui import INDEX, PAGE, PAGE_API, PAGE_TYPES, TYPES, VENDOR, PrefsStore
-from pyxis_harness_workspace import files
+from pyxis_harness_workspaces import files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
 UI_PLUGIN = {"id": "uiplugin", "name": "testkit.uiplugin", "after": "web-ui", "config": {"greeting": "hello"}}

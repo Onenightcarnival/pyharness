@@ -16,7 +16,7 @@ from pyxis_harness_html import HtmlError, Launch, find_browser, open_tab, previe
 from pyxis_harness_html.files import virtual_path, workspace_file
 from pyxis_harness_html.render import load
 from pyxis_harness_html.standalone import single_file
-from pyxis_harness_workspace import Workspace, files
+from pyxis_harness_workspaces import Workspace, files
 
 HTTP_OFF = {"id": "http", "config": {"serve": False}}
 # Arguments the browser needs where the tests run, e.g. `--no-sandbox` inside a container.

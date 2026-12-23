@@ -1907,6 +1907,7 @@ dependencies = [
     { name = "pyxis-harness-otel" },
     { name = "pyxis-harness-voice" },
     { name = "pyxis-harness-web" },
+    { name = "pyxis-harness-workspace-changes" },
     { name = "pyyaml" },
 ]
 
@@ -1922,6 +1923,7 @@ requires-dist = [
     { name = "pyxis-harness-otel", editable = "packages/otel" },
     { name = "pyxis-harness-voice", editable = "packages/voice" },
     { name = "pyxis-harness-web", editable = "packages/web" },
+    { name = "pyxis-harness-workspace-changes", editable = "packages/workspace-changes" },
     { name = "pyyaml", specifier = "==6.0.3" },
 ]
 
@@ -2121,6 +2123,7 @@ dependencies = [
     { name = "pydantic" },
     { name = "pyxis-harness-core" },
     { name = "pyxis-harness-deepagents" },
+    { name = "pyxis-harness-web" },
     { name = "websockets" },
 ]
 
@@ -2132,6 +2135,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.14.1" },
     { name = "pyxis-harness-core", editable = "packages/core" },
     { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
     { name = "websockets", specifier = "==17.3" },
 ]
 
@@ -2606,13 +2610,13 @@ version = "0.1.1.dev15"
 source = { editable = "packages/workspace-changes" }
 dependencies = [
     { name = "pyxis-harness-core" },
-    { name = "pyxis-harness-deepagents" },
+    { name = "pyxis-harness-web" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "pyxis-harness-core", editable = "packages/core" },
-    { name = "pyxis-harness-deepagents", editable = "packages/deepagents" },
+    { name = "pyxis-harness-web", editable = "packages/web" },
 ]
 
 [[package]]

@@ -6,6 +6,8 @@ A stand-in ACP agent over standard input and output: ``python acp_agent.py``.
 | anything             | answers ``echo: <text>`` and the value of ``ACP_TEST_MARK``            |
 | ``tool``             | a tool call that asks for permission first; runs or fails by the answer |
 | ``given``            | answers what it was started and opened with: ``TEST_*`` of the environment, MCP server names |
+| ``where``            | answers the working directory its session was opened with             |
+| ``write``            | writes ``written.txt`` into that directory                             |
 | ``wait``             | holds the turn until ``session/cancel``                                |
 """
 
@@ -15,6 +17,7 @@ import asyncio
 import json
 import os
 import uuid
+from pathlib import Path
 from typing import Any
 
 from acp import PROTOCOL_VERSION, run_agent
@@ -41,6 +44,7 @@ class StandIn:
         self.client: Any = None
         self.cancelled: dict[str, asyncio.Event] = {}
         self.servers: dict[str, list[str]] = {}
+        self.cwds: dict[str, str] = {}
 
     def on_connect(self, conn: Any) -> None:
         self.client = conn
@@ -52,6 +56,7 @@ class StandIn:
         session_id = uuid.uuid4().hex
         self.cancelled[session_id] = asyncio.Event()
         self.servers[session_id] = [server.name for server in mcp_servers or []]
+        self.cwds[session_id] = cwd
         return NewSessionResponse(session_id=session_id)
 
     async def cancel(self, session_id: str, **_: Any) -> None:
@@ -65,6 +70,10 @@ class StandIn:
             given = {key: value for key, value in sorted(os.environ.items()) if key.startswith("TEST_")}
             report = json.dumps({"env": given, "mcp": self.servers.get(session_id, [])})
             await say(session_id, AgentMessageChunk(content=block(report)))
+        if "where" in text:
+            await say(session_id, AgentMessageChunk(content=block(self.cwds[session_id])))
+        if "write" in text:
+            Path(self.cwds[session_id], "written.txt").write_text("by the engine\n", encoding="utf-8")
         if "tool" in text:
             await say(session_id, ToolCallStart(tool_call_id="t1", title="wipe", raw_input={"what": text}))
             answer = await self.client.request_permission(

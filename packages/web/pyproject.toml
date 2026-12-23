@@ -32,6 +32,7 @@ pyxis-harness-api = "pyxis_harness_api"
 pyxis-harness-web-ui = "pyxis_harness_web_ui:WebUIService"
 pyxis-harness-models = "pyxis_harness_models:ModelRegistry"
 pyxis-harness-mcp-servers = "pyxis_harness_mcp_servers:McpRegistry"
+pyxis-harness-workspaces = "pyxis_harness_workspaces"
 
 [project.entry-points."pyxis_harness.types"]
 page = "pyxis_harness_web_ui:TYPES"
@@ -52,6 +53,7 @@ packages = [
     "pyxis_harness_sessions",
     "pyxis_harness_models",
     "pyxis_harness_mcp_servers",
+    "pyxis_harness_workspaces",
     "pyxis_harness_api",
     "pyxis_harness_web_ui",
 ]

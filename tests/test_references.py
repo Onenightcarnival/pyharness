@@ -9,8 +9,8 @@ import httpx
 from pyxis_harness import Harness, Profile
 from pyxis_harness_api.references import expand, note_edits, point, tokens
 from pyxis_harness_sessions import attachments
-from pyxis_harness_workspace import Workspace
-from pyxis_harness_workspace.files import search
+from pyxis_harness_workspaces import Workspace
+from pyxis_harness_workspaces.files import search
 from test_agent import scripted_patch, sse_events
 from testkit import scripted
 

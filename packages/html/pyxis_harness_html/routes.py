@@ -7,7 +7,7 @@ from urllib.parse import quote
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 from pydantic import BaseModel, Field
 
-from pyxis_harness_workspace import files as workspace_files
+from pyxis_harness_workspaces import files as workspace_files
 
 from . import preview, source
 from .errors import HtmlError, NoBrowser

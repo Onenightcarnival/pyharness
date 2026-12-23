@@ -448,7 +448,12 @@ class AcpAgentService(SessionService):
         if engine not in self.engines:
             raise ValueError(f"unknown engine {engine!r}; configured: {', '.join(self.engines) or 'none'}")
         workspace = settings.get("workspace")
-        if workspace:
+        workspaces = self.ctx.get("workspace", None)
+        if workspaces is not None and hasattr(workspaces, "open"):
+            opened = workspaces.open(workspace)
+            workspace = None if opened is workspaces.default else str(opened.root)
+            await workspaces.remember(workspace)
+        elif workspace:
             root = Path(workspace).expanduser()
             if not root.is_absolute() or not root.is_dir():
                 raise ValueError(f"workspace {workspace!r} is not an absolute path of a directory")

@@ -51,11 +51,12 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 | `pyxis-harness-web-tools` | service | web | tools | yes | Plugin that provides one service under ``key``. |
 | `pyxis-harness-web-ui` | service | webui | http | yes | The Web UI page and the client-module registry. |
 | `pyxis-harness-workspace` | function |  | tools | yes | Workspace provider: ``ctx.workspace`` (workspace registry), ``ctx.backend`` (default deepagents backend) and the HTTP routes of workspaces and their files. |
-| `pyxis-harness-workspace-changes` | service | workspaceChanges | agents, workspace, store | yes | Per-turn changed-file summaries and diffs. |
+| `pyxis-harness-workspace-changes` | service | workspaceChanges | agents, workspace | yes | Per-turn changed-file summaries and diffs. |
+| `pyxis-harness-workspaces` | function |  |  | yes | Workspaces without an engine: ``ctx.workspace`` (workspace registry) and the HTTP routes of workspaces and files. |
 
 ## Bundles
 
 | bundle | title | description | entries (patch op ids) |
 |---|---|---|---|
-| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `llm`, `agents`, `market`, `http`, `api`, `web-ui`, `mcp`, `config-center`, `acp-config`, `otel`, `voice`, `livechat` |
+| `acp` | ACP | Sessions and runs carried by Agent Client Protocol agents, with the HTTP API and the Web UI. Without the harness's own engine. | `llm`, `agents`, `workspace`, `workspace-changes`, `market`, `http`, `api`, `web-ui`, `mcp`, `config-center`, `acp-config`, `otel`, `voice`, `livechat` |
 | `base` | Base | The harness itself. The kernel services, the agent loop, persistence, the HTTP API and Web UI, the toolkit pages and the web tools. | `llm`, `tools`, `prompt`, `mcp`, `web-tools`, `ask-user`, `checkpoint`, `checkpoint-temporary`, `workspace`, `agent-loop`, `agents`, `auto-review`, `compaction`, `workspace-changes`, `inspect`, `plugin-manager`, `market`, `dev-context`, `http`, `api`, `web-ui`, `memory`, `rdb`, `s3`, `config-center`, `otel`, `subscriptions`, `gateway`, `http-client`, `terminal`, `html`, `voice`, `livechat`, `evolve` |

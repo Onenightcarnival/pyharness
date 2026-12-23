@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from . import files
+from pyxis_harness_workspaces import DEFAULT_WORKSPACE, Dialog, WorkspaceError, dialogs, files, picker
+
 from .config import Config
-from .picker import Dialog, dialogs
 from .plugin import apply, doc, inject, name
 from .registry import Workspaces
-from .workspace import DEFAULT_WORKSPACE, Workspace, WorkspaceError
+from .workspace import Workspace
 
 __all__ = [
     "DEFAULT_WORKSPACE",
@@ -20,4 +20,5 @@ __all__ = [
     "files",
     "inject",
     "name",
+    "picker",
 ]

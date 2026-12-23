@@ -1,21 +1,11 @@
 from __future__ import annotations
 
-from typing import Literal
+from pydantic import Field
 
-from pydantic import BaseModel, Field
+from pyxis_harness_workspaces import Config as WorkspacesConfig
 
 
-class Config(BaseModel):
-    virtual_mode: bool = True
+class Config(WorkspacesConfig):
     shell: bool = Field(False, description="`execute` tool on a local, unsandboxed shell.")
     shell_approval: bool = True
     shell_timeout: int = 120
-    recent_limit: int = Field(20, description="Workspaces remembered for the picker.")
-    picker: Literal["auto", "native", "browse"] = Field(
-        "auto", description="Directory picker: the OS dialog when available, else the in-app browser."
-    )
-    picker_command: list[str] | None = Field(
-        None,
-        description="Command printing the chosen directory (empty output: cancelled); replaces the platform dialog.",
-    )
-    picker_timeout: int = Field(600, description="Seconds to wait for the OS dialog.")

@@ -31,7 +31,7 @@ class WorkspaceChangesService(Service):
 
     key = "workspaceChanges"
     name = "pyxis-harness-workspace-changes"
-    inject: ClassVar[list[str]] = ["agents", "workspace", "store"]
+    inject: ClassVar[list[str]] = ["agents", "workspace"]
     Config = Config
 
     def __init__(self, ctx: Any, config: Config) -> None:

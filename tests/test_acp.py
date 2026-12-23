@@ -310,6 +310,76 @@ async def test_each_engine_keeps_its_sessions_in_its_own_directory(profile):
         assert [s["id"] for s in (await c.get("/api/sessions")).json()] == [own["id"]]
 
 
+def work_tree(directory: Path) -> None:
+    subprocess.run(["git", "init", "-q"], cwd=directory, check=True, capture_output=True)
+
+
+async def test_a_session_s_workspace_is_the_directory_its_engine_works_in(home, tmp_path):
+    # Application C has workspaces without the harness's own engine: the registry, the file routes, changes per turn.
+    acp = Profile.init("acp", home=str(home))
+    stand_in = str(Path(__file__).parent / "testkit" / "acp_agent.py")
+    entries = [
+        {"id": "http", "merge": True, "config": {"serve": False}},
+        {
+            "id": "agents",
+            "merge": True,
+            "config": {"engines": {"stand-in": {"command": sys.executable, "args": [stand_in]}}},
+        },
+    ]
+    project = tmp_path / "project"
+    (project / "src").mkdir(parents=True)
+    (project / "src" / "a.py").write_text("x = 1\n", encoding="utf-8")
+    work_tree(project)
+    async with Harness(acp, patch=entries) as h, client(h) as c:
+        assert (await c.get("/api/health")).json()["features"]["workspaces"] is True
+        default = (await c.get("/api/workspaces")).json()["default"]["root"]
+        assert Path(default) == (Path(acp.documents) / "default-workspace").resolve()
+
+        plain = (await c.post("/api/sessions", json={})).json()
+        placed = (await c.post("/api/sessions", json={"workspace": str(project)})).json()
+        assert (plain["workspace"], placed["workspace"]) == (None, str(project.resolve()))
+        assert (await c.post("/api/sessions", json={"workspace": str(home)})).status_code == 422  # the harness home
+        for session, cwd in ((plain, default), (placed, str(project.resolve()))):
+            seen = events((await c.post(f"/api/sessions/{session['id']}/messages", json={"content": "where"})).text)
+            assert [e["text"] for e in seen if e["type"] == "token"][-1] == cwd
+
+        # A workspace a session was opened in is remembered: files under the profile's data, no store.
+        recent = (await c.get("/api/workspaces")).json()["recent"]
+        assert [(w["root"], w["default"]) for w in recent] == [(default, True), (str(project.resolve()), False)]
+        assert len(list((Path(acp.data) / "workspaces").glob("*.json"))) == 1
+        renamed = await c.put("/api/workspaces", json={"path": str(project), "name": "The project"})
+        assert renamed.status_code == 200
+        assert (await c.get("/api/workspaces")).json()["recent"][1]["name"] == "The project"
+
+        # The files of a workspace: listed, read, searched and written through the same routes as with the own engine.
+        root = {"root": str(project)}
+        listed = (await c.get("/api/workspaces/files", params={"path": "/", **root})).json()
+        assert [(e["name"], e["dir"], e["hidden"]) for e in listed["entries"]] == [
+            (".git", True, True),
+            ("src", True, False),
+        ]
+        read = (await c.get("/api/workspaces/file", params={"path": "/src/a.py", **root})).json()
+        assert read["text"] == "x = 1\n"
+        found = (await c.get("/api/workspaces/search", params={"q": "a.py", **root})).json()["entries"]
+        assert [e["path"] for e in found] == ["/src/a.py"]
+        saved = await c.put(
+            "/api/workspaces/file", json={"path": "/src/a.py", "text": "x = 2\n", **root, "version": read["version"]}
+        )
+        assert saved.status_code == 200 and (project / "src" / "a.py").read_text(encoding="utf-8") == "x = 2\n"
+        assert (await c.get("/api/workspaces/file", params={"path": "/../cwd", **root})).status_code == 422
+
+        # What the engine changed in a turn of a git work tree, whatever engine it is: snapshots around the turn.
+        seen = events((await c.post(f"/api/sessions/{placed['id']}/messages", json={"content": "write"})).text)
+        changes = seen[-1]["extras"]["changes"]
+        assert [(f["display"], f["status"]) for f in changes["files"]] == [("written.txt", "A")]
+        assert (await c.get(f"/api/sessions/{placed['id']}/changes")).json()["changes"][0]["run_id"] == changes[
+            "run_id"
+        ]
+
+        assert (await c.delete("/api/workspaces", params={"path": str(project)})).json() == {"forgotten": True}
+        assert not (Path(acp.data) / "workspaces").exists()
+
+
 def test_an_engine_is_a_command_or_a_service_under_a_directory_name():
     good = {"engines": {"a-1": {"command": "x"}, "b_2": {"service": "acpAgent"}}, "default": "b_2"}
     assert list(AcpClientConfig.model_validate(good).engines) == ["a-1", "b_2"]
@@ -342,14 +412,16 @@ asyncio.run(main())
 
 
 def test_the_acp_profile_runs_without_the_harness_s_own_engine(tmp_path):
-    env = {**os.environ, "PYH_HOME": str(tmp_path), "HOME": str(tmp_path)}
+    harness_home, user_home = tmp_path / "pyh", tmp_path / "user"  # the documents lie outside the harness home
+    env = {**os.environ, "PYH_HOME": str(harness_home), "HOME": str(user_home)}
     done = subprocess.run(
-        [sys.executable, "-c", ALONE, str(tmp_path)], capture_output=True, text=True, env=env, check=False
+        [sys.executable, "-c", ALONE, str(harness_home)], capture_output=True, text=True, env=env, check=False
     )
     assert done.returncode == 0, done.stderr[-2000:]
     report = json.loads(done.stdout.strip().splitlines()[-1])
-    mounted = ["llm", "agents", "market", "http", "api", "web-ui", "mcp", "config-center", "acp-config"]
-    assert report["entries"] == dict.fromkeys([*mounted, "otel", "voice", "livechat"], "active")
+    session = ["llm", "agents", "workspace", "workspace-changes"]
+    page = ["market", "http", "api", "web-ui", "mcp", "config-center", "acp-config"]
+    assert report["entries"] == dict.fromkeys([*session, *page, "otel", "voice", "livechat"], "active")
     # The page's session service is the ACP client's, and no engine framework is imported to give it.
     assert (report["service"], report["frameworks"]) == ("pyxis-harness-acp-client", [])
 

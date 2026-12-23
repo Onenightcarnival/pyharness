@@ -11,7 +11,7 @@ import pytest
 import yaml
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_workspace import WorkspaceError, picker, registry
+from pyxis_harness_workspaces import WorkspaceError, picker, registry
 from testkit import scripted
 
 

@@ -27,6 +27,8 @@
 |---|---|
 | `llm` | `pyxis-harness-models`：模型注册表，设置里的模型页与输入框旁的模型菜单 |
 | `agents` | `pyxis-harness-acp-client` |
+| `workspace` | `pyxis-harness-workspaces`：工作区注册表与文件路由；侧栏的工作区、右栏的文件页签 |
+| `workspace-changes` | `pyxis-harness-workspace-changes`：每轮改动的文件 |
 | `http`、`api`、`web-ui` | `pyxis-harness-web` 的三个插件 |
 | `mcp` | `pyxis-harness-mcp-servers`：MCP 服务器注册表 |
 | `config-center` | `pyxis-harness-config-center`：MCP 页与技能页 |
@@ -78,7 +80,7 @@
 | 操作 | ACP |
 |---|---|
 | 新建 | 引擎：请求里的 `engine`，缺省 `config.default`，再缺省第一个；`session/new`，`cwd` 为会话的工作目录；返回的 id 即会话 id |
-| 工作目录 | 请求里的 `workspace`（绝对路径的目录）；缺省 `config.workspace`，再缺省 profile 文档目录下的 `default-workspace` |
+| 工作目录 | 有 `ctx.workspace` 时：请求里的 `workspace` 经 `open` 校验并记住，缺省为默认工作区；`cwd` 为该工作区的根。没有时：请求里的 `workspace`（绝对路径的目录），缺省 `config.workspace`，再缺省 profile 文档目录下的 `default-workspace` |
 | 权限模式 | 会话记录的 `mode` 与智能体的会话模式同名；新建时缺省取智能体的当前模式；运行开始前不一致则 `session/set_mode` |
 | 模型 | 会话记录的 `model`（缺省：`ctx.llm` 的默认模型）对应智能体的会话选项 `model`；运行开始前不一致则 `session/set_config_option`。智能体提供的值里有它（按 `路由:模型`，或模型自己的 id）才设；自有引擎没有它时该轮以 `error` 结束，提示应用配置；其他智能体没有它或没有这个选项时保持自己的模型 |
 | 本代第一次使用上一代的会话 | `session/load`；回放的历史更新不作为运行事件 |
