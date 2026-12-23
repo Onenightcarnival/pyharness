@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import sys
 from pathlib import Path
 from typing import Any, ClassVar
 
 from acp import run_agent
 from acp.schema import SessionMode, SessionModeState
+from acp.stdio import stdio_streams
 from deepagents_acp.server import AgentServerACP, AgentSessionContext
 
 from pyxis_harness import Service
@@ -112,6 +114,7 @@ class DeepAgentsAcp(Service):
     | member      | contract                                                                         |
     |-------------|----------------------------------------------------------------------------------|
     | `connect()` | one end of an in-process link to a new agent; the caller is its ACP client       |
+    | `serve()`   | an agent on this process's standard streams, until its client closes them        |
     """
 
     key = "acpAgent"
@@ -133,6 +136,22 @@ class DeepAgentsAcp(Service):
         task = asyncio.get_running_loop().create_task(run_agent(agent, ours))
         self._agents.append((ours, task))
         return theirs
+
+    async def serve(self, stdout: Any = None) -> None:
+        """
+        Serve one client over the standard streams of this process; returns when the client closes them.
+
+        ``stdout``: the stream that carries the protocol, when ``sys.stdout`` has been pointed elsewhere to keep
+        what the process prints out of it.
+        """
+        current = sys.stdout
+        sys.stdout = stdout or current
+        try:
+            reader, writer = await stdio_streams()
+        finally:
+            sys.stdout = current
+        agent = HarnessAgent(self.graphs)  # ty: ignore[abstract-class-instantiation]
+        await run_agent(agent, writer, reader)
 
     async def stop(self) -> None:
         agents, self._agents = self._agents, []

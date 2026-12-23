@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 import pytest
+import yaml
 
 from pyxis_harness import Harness, Profile
 from pyxis_harness_acp_client import AcpClientConfig, Transcript, events_of
@@ -352,3 +353,74 @@ def test_the_acp_profile_runs_without_the_harness_s_own_engine(tmp_path):
     )
     # The page's session service is the ACP client's, and no engine framework is imported to give it.
     assert (report["service"], report["frameworks"]) == ("pyxis-harness-acp-client", [])
+
+
+async def test_the_harness_s_own_engine_is_an_engine_as_a_process_of_its_own(home, tmp_path):
+    # Application B: `pyh acp` serves a profile's own engine on its standard streams.
+    Profile.init("engine", template="web", home=str(home))
+    acp = Profile.init("acp", home=str(home))
+    state = Path(acp.data) / "own" / "agent"
+
+    def engine(name: str, replies: list[dict]) -> dict:
+        model = [
+            {
+                "id": "scripted",
+                "name": "testkit.scripted",
+                "after": "llm",
+                "config": {"replies": replies, "stream": True},
+            },
+            {"id": "llm", "config": {"default": "scripted:test"}},
+            {"id": "testtools", "name": "testkit.tools", "after": "tools"},
+        ]
+        (tmp_path / name).write_text(yaml.safe_dump(model), encoding="utf-8")
+        serve = ["acp", "--profile", "engine", "--patch", str(tmp_path / name), "--data", str(state)]
+        return {
+            "command": sys.executable,
+            "args": ["-m", "pyxis_harness.cli", "--home", str(home), *serve],
+            "env": {"PYH_HOME": str(home), "PYTHONPATH": str(Path(__file__).parent)},
+        }
+
+    def composed(name: str, replies: list[dict]) -> list[dict]:
+        return [
+            {"id": "http", "merge": True, "config": {"serve": False}},
+            {"id": "agents", "merge": True, "config": {"engines": {"own": engine(name, replies)}}},
+        ]
+
+    first = [
+        called("shout", "c1", text="hi"),
+        {"content": "done: HI"},
+        called("danger", "d1", target="db"),
+        {"content": "gone"},
+    ]
+    async with Harness(acp, patch=composed("first.yaml", first)) as h, client(h) as c:
+        session = (await c.post("/api/sessions", json={"mode": "workspace-write"})).json()
+        sid = session["id"]
+        assert (session["engine"], session["mode"]) == ("own", "workspace-write")
+        modes = h.get("agents").list_engines()[0]["modes"]
+        assert {"read-only", "workspace-write", "full-access"} <= {m["id"] for m in modes}
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "shout hi"})).text)
+        assert [e["type"] for e in seen] == ["tool_call", "tool_result", "token", "done"]
+        assert (seen[1]["content"], seen[2]["text"], seen[3]["outcome"]) == ("HI", "done: HI", "completed")
+
+        seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "drop it"})).text)
+        assert [e["type"] for e in seen] == ["tool_call", "interrupt", "done"]
+        approved = await c.post(f"/api/sessions/{sid}/approvals", json={"decisions": [{"type": "approve"}]})
+        seen = events(approved.text)
+        assert [e["type"] for e in seen] == ["tool_result", "token", "done"] and seen[0]["content"] == "destroyed db"
+        # The engine's own state is in the directory it was given; the harness's records beside it.
+        assert (state / "checkpoints.sqlite").is_file() and (
+            Path(acp.data) / "own" / "sessions" / f"{sid}.json"
+        ).is_file()
+
+    # Another process of the engine loads the session from its checkpoints and goes on in it.
+    async with (
+        Harness(acp, patch=composed("second.yaml", [{"content": "still here"}]), generation=2) as h2,
+        client(h2) as c2,
+    ):
+        seen = events((await c2.post(f"/api/sessions/{sid}/messages", json={"content": "again"})).text)
+        assert [(e["type"], e.get("text") or e.get("outcome")) for e in seen] == [
+            ("token", "still here"),
+            ("done", "completed"),
+        ]
+        roles = [m["role"] for m in (await c2.get(f"/api/sessions/{sid}")).json()["messages"]]
+        assert roles == ["human", "ai", "tool", "ai", "human", "ai", "tool", "ai", "human", "ai"]

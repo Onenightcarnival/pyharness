@@ -23,7 +23,7 @@ commands of the launcher:
   upgrade    move the profile to this launcher's version of the harness (or --to VERSION)
 
 every other command runs inside the profile's environment (`pyh <command> --help`):
-  init, plugin, exec, preflight, dump-config, restart
+  init, plugin, exec, acp, preflight, dump-config, restart
 """
 
 

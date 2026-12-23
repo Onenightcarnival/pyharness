@@ -23,7 +23,37 @@
 | 成员 | 契约 |
 |---|---|
 | `connect()` | 新建一个智能体并返回通道的另一端；调用方是它的 ACP 客户端 |
+| `serve(stdout?)` | 在本进程的标准输入输出上服务一个客户端，直到对方关闭；`stdout`：`sys.stdout` 已被指向别处时承载协议的那个流 |
 | 停止（`app/stopping`） | 关闭每条通道，结束各智能体的任务 |
+
+## 独立进程：`pyh acp`
+
+一个 profile 的自有引擎作为 ACP 智能体，供一个客户端使用：编辑器，或 `pyxis-harness-acp-client` 的一个引擎。
+
+```bash
+pyh acp -p <profile> [--data DIR] [--patch FILE]...
+```
+
+| 项 | 契约 |
+|---|---|
+| 组合 | 该 profile 的组合；HTTP 服务器不监听；没有 `acp-server` 条目时补上 |
+| 标准输出 | 只有协议；进程打印的内容去标准错误（Windows 上不改道） |
+| `--data` | 这次运行的数据目录：检查点与各插件的数据放在这里，与 profile 自己的分开 |
+| 模型、工具、插件、密钥 | 该 profile 的 |
+| 结束 | 客户端关闭标准输入输出 |
+| 监督 | 无：不重启，不接受需要重启才生效的变更 |
+
+作为 ACP 客户端应用的一个引擎：
+
+```yaml
+- id: agents
+  merge: true
+  config:
+    engines:
+      deepagents:
+        command: pyh
+        args: [acp, -p, web, --data, "${data_dir}/deepagents/agent"]
+```
 
 ## 通道（`pipe.py`）
 

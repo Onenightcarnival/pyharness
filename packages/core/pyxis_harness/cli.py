@@ -19,6 +19,7 @@ from .profile import Profile
 from .worker import run_generation, setup_logging
 
 HEADLESS = "headless run: no one answers approvals"  # reason of a call rejected by `pyh exec --approvals reject`
+ACP_ENTRY, ACP_PLUGIN, ACP_SERVICE = "acp-server", "pyxis-harness-acp-server", "acpAgent"  # what `pyh acp` serves
 
 
 def _profile(args: argparse.Namespace, *, must_exist: bool = True) -> Profile:
@@ -169,6 +170,39 @@ def cmd_exec(args: argparse.Namespace) -> int:
     return asyncio.run(main())
 
 
+def cmd_acp(args: argparse.Namespace) -> int:
+    """
+    The profile's own engine as an Agent Client Protocol agent on the standard streams, for one client.
+
+    | item                 | rule                                                                           |
+    |----------------------|--------------------------------------------------------------------------------|
+    | composition          | the profile's, with the HTTP server not listening and the ACP entry added      |
+    | standard output      | the protocol only: what the process prints goes to standard error              |
+    | ``--data``           | the profile's data directory for this run: an engine's state apart from the profile's own |
+    | end                  | the client closes the streams                                                  |
+    """
+    setup_logging(args.log_level or "WARNING")
+    protocol = sys.stdout
+    if os.name != "nt":
+        sys.stdout = sys.stderr
+    profile = _profile(args)
+    if args.data:
+        profile.data = Path(args.data).expanduser().resolve()
+        profile.data.mkdir(parents=True, exist_ok=True)
+    patch: list[dict[str, Any]] = []
+    if args.http_entry and _has_entry(profile, args.http_entry):
+        patch.append({"id": args.http_entry, "merge": True, "config": {"serve": False}})
+    if not _has_entry(profile, ACP_ENTRY):
+        patch.append({"id": ACP_ENTRY, "name": ACP_PLUGIN})
+
+    async def main() -> int:
+        async with Harness(profile, patch=patch, extra_patches=args.patch) as harness:
+            await harness.get(ACP_SERVICE).serve(protocol)
+        return 0
+
+    return asyncio.run(main())
+
+
 def _approval_requests(interrupts: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
     """Action requests of the pending approval; ``None`` unless that approval is the only pending interrupt."""
     if len(interrupts) != 1 or not isinstance(interrupts[0].get("value"), dict):
@@ -245,6 +279,13 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--log-level", default=None)
     p.set_defaults(func=cmd_exec)
+
+    p = with_profile(sub.add_parser("acp", help="serve the profile's engine as an ACP agent on the standard streams"))
+    p.add_argument("--patch", action="append", default=[])
+    p.add_argument("--data", default=None, help="data directory of this run (default: the profile's)")
+    p.add_argument("--http-entry", default="http", help="entry whose server does not listen; '' leaves it")
+    p.add_argument("--log-level", default=None)
+    p.set_defaults(func=cmd_acp)
     return parser
 
 
