@@ -388,8 +388,15 @@ async def test_a_session_s_model_is_the_one_chosen_for_it(home, tmp_path):
             assert await says(second) == "I am b"
             turns = (await c.get(f"/api/sessions/{first}")).json()["turns"]
             assert [turn["model"] for turn in turns] == [None, "scripted:b"]
-            # A model the engine was not started with: the turn says to apply the configuration.
-            await c.put("/api/settings/models/scripted", json={"models": [{"id": "a"}, {"id": "b"}, {"id": "c"}]})
+            # A model added in Settings afterwards: the engine is started over with it when a session next
+            # needs the engine, and the session goes on from its checkpoints.
+            h.get("llm").update(providers={"scripted": {"models": [{"id": "a"}, {"id": "b"}, {"id": "c"}]}})
+            (engine,) = (await c.get("/api/acp-config")).json()["engines"]
+            assert engine["current"] is False
             await c.put(f"/api/sessions/{first}/model", json={"model": "scripted:c"})
-            seen = events((await c.post(f"/api/sessions/{first}/messages", json={"content": "who"})).text)
-            assert seen[-1]["outcome"] == "error" and "apply the configuration" in seen[-2]["message"]
+            assert await says(first) == "I am c"
+            (engine,) = (await c.get("/api/acp-config")).json()["engines"]
+            assert engine["current"] is True
+            assert await says(second) == "I am b"  # the other session was loaded again too
+            roles = [m["role"] for m in (await c.get(f"/api/sessions/{first}")).json()["messages"]]
+            assert roles == ["human", "ai"] * 3

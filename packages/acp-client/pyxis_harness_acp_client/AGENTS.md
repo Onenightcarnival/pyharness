@@ -55,6 +55,7 @@
 | `remove_engine(id)` | 删除 profile 自己的引擎；数据目录保留 |
 | `restart_engine(id)` | 结束引擎进程，下次用到时以当时的配置再启动；它有会话正在运行一轮时抛 `SessionBusy` |
 | `connect_engine(id)` | 立即启动 |
+| 配置变了之后 | 会话下一次用到引擎时，它得到的配置已不是当前的（`ctx.acpConfig.is_current`）：能再次载入会话的引擎自动重新启动，会话随后 `session/load`；它有别的会话正在运行一轮时不动，照旧运行到手动应用 |
 | 停止 | 关闭每条连接；进程随之结束 |
 
 ## 数据

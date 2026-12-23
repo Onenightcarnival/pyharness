@@ -120,6 +120,11 @@ class AcpConfigService(Service):
             return None
         return Path(args[args.index("--data") + 1]).expanduser().joinpath(*HARNESS_SKILLS)
 
+    def is_current(self, engine: str) -> bool:
+        """Whether the engine, as it was last started, has what it would be given now."""
+        given = self.delivered.get(engine)
+        return given is None or given["fingerprint"] == self.fingerprint()
+
     def session_servers(self, engine: str, *, harness: bool, http: bool, sse: bool) -> list[Any]:
         """The MCP servers a session of the engine is opened with; a `pyh acp` engine has them by its patch."""
         if harness:

@@ -455,8 +455,28 @@ class AcpAgentService(SessionService):
             workspace = str(root.resolve())
         return {**settings, "engine": engine, "workspace": workspace or None}
 
+    async def _renew(self, engine: Engine) -> None:
+        """
+        Start the engine over when what it was given is no longer current: a model added in Settings, an MCP
+        server, a skill. Only an engine that loads its sessions again, and only while none of its other
+        sessions runs a turn; otherwise it goes on as it is until it is applied by hand.
+        """
+        service = self.ctx.get("acpConfig", None)
+        if service is None or engine.conn is None or not engine.loads or service.is_current(engine.id):
+            return
+        held = {sid: live for sid, live in self._live.items() if live.engine is engine}
+        if any(live.prompt is not None and not live.prompt.done() for live in held.values()):
+            return
+        async with engine.lock:
+            for sid in held:
+                self._live.pop(sid)
+            await engine.stack.aclose()
+            engine.stack = contextlib.AsyncExitStack()
+            engine.conn = None
+
     async def _new_session_id(self, settings: dict[str, Any]) -> str:
         engine = self.engines[settings["engine"]]
+        await self._renew(engine)
         conn = await self._connect(engine)
         try:
             answer = await conn.new_session(cwd=self._cwd(settings["workspace"]), mcp_servers=self._servers(engine))
@@ -493,6 +513,7 @@ class AcpAgentService(SessionService):
         engine = self.engines.get(record.get("engine") or "")
         if engine is None:
             raise AcpError(f"the session's engine {record.get('engine')!r} is not configured")
+        await self._renew(engine)
         conn = await self._connect(engine)
         live = self._live.get(session_id)
         if live is None:
