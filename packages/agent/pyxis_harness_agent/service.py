@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import time
 import uuid
+from collections.abc import AsyncGenerator
 from string import Template
 from typing import Any, ClassVar
 
@@ -24,7 +26,7 @@ from .messages import (
     serialize_message,
     user_content,
 )
-from .runs import TURNS, NotContinuable, RestartPending, RunHandle, SessionBusy, Turn, TurnRecorder
+from .runs import TURNS, NotContinuable, RestartPending, RunHandle, RunInput, SessionBusy, Turn, TurnRecorder
 
 NAMESPACE = ("pyharness", "sessions")
 APPROVALS = ("pyharness", "approvals")  # session id -> {"deadline"}: tool approvals that wait under a time limit
@@ -215,7 +217,7 @@ class AgentService(Service):
             preset = loop.preset(preset)[0]
         now = time.time()
         record = {
-            "id": uuid.uuid4().hex,
+            "id": await self._new_session_id(workspace, mode, preset, temporary),
             "title": (title or "")[: self.config.title_chars] or None,
             "created_at": now,
             "updated_at": now,
@@ -228,6 +230,12 @@ class AgentService(Service):
         }
         await self._store(record).aput(NAMESPACE, record["id"], record)
         return record
+
+    async def _new_session_id(
+        self, workspace: str | None, mode: str | None, preset: str | None, temporary: bool
+    ) -> str:
+        """Id of a session about to be created; an engine that names its own sessions gives theirs."""
+        return uuid.uuid4().hex
 
     def _store(self, record: dict[str, Any]) -> Any:
         return self.ctx.get("temporary").store if record.get("temporary") else self.ctx.store
@@ -412,13 +420,17 @@ class AgentService(Service):
         for item in await store.asearch((*TURNS, session_id), limit=10000):
             await store.adelete((*TURNS, session_id), item.key)
         self._turn_seq.pop(session_id, None)
+        await self._forget(record)
+        self._runs.pop(session_id, None)
+        return True
+
+    async def _forget(self, record: dict[str, Any]) -> None:
+        """Remove what the engine keeps of a deleted session: its checkpointed thread."""
         checkpointer = (
             self.ctx.get("temporary").checkpointer if record.get("temporary") else self.ctx.get("checkpointer", None)
         )
         if checkpointer is not None and hasattr(checkpointer, "adelete_thread"):
-            await checkpointer.adelete_thread(session_id)
-        self._runs.pop(session_id, None)
-        return True
+            await checkpointer.adelete_thread(record["id"])
 
     # ------------------------------------------------------------------ runs
     def start_run(
@@ -455,29 +467,49 @@ class AgentService(Service):
             raise SessionBusy(f"session {session_id} already has a running turn")
         if not self.ctx.lifecycle.accepting_work:
             raise RestartPending("restart pending: configuration change; retry later")
-        if kind == "retry":
-            payload: Any = None
-        elif decisions is not None:
-            payload = Command(resume={"decisions": decisions})
-            kind = kind or "approval"
-        elif resume is not None:
-            payload = Command(resume=resume)
-            kind = kind or "answer"
-        elif marker is not None:
-            payload = {"messages": [HumanMessage(content=content or "", additional_kwargs={"pyharness": marker})]}
-            kind = kind or "message"
-        else:
-            payload = {"messages": [HumanMessage(content=user_content(content or "", images))]}
-            kind = kind or "message"
+        if kind is None:
+            kind = "approval" if decisions is not None else "answer" if resume is not None else "message"
+        run = RunInput(kind=kind, content=content, images=images, decisions=decisions, resume=resume, marker=marker)
         handle = RunHandle(session_id, kind, content)
         self._runs[session_id] = handle
-        task = asyncio.get_running_loop().create_task(self._drive(handle, payload, model))
+        task = asyncio.get_running_loop().create_task(self._drive(handle, run, model))
         handle.task = task
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return handle
 
-    async def _drive(self, handle: RunHandle, payload: Any, model: str | None = None) -> None:
+    @staticmethod
+    def _payload(run: RunInput) -> Any:
+        """A run's input to the graph."""
+        if run.kind == "retry":
+            return None
+        if run.decisions is not None:
+            return Command(resume={"decisions": run.decisions})
+        if run.resume is not None:
+            return Command(resume=run.resume)
+        if run.marker is not None:
+            return {"messages": [HumanMessage(content=run.content or "", additional_kwargs={"pyharness": run.marker})]}
+        return {"messages": [HumanMessage(content=user_content(run.content or "", run.images))]}
+
+    async def _events(
+        self, handle: RunHandle, run: RunInput, record: dict[str, Any] | None, model: str | None
+    ) -> AsyncGenerator[dict[str, Any]]:
+        """
+        The run events of one run, as the engine produces them: here, the session's graph.
+
+        An engine other than the graph replaces this method; sessions, turn records, bus events and the run's
+        hold stay with :meth:`_drive`.
+        """
+        graph = await self.graph_for(record)
+        async for mode, chunk in graph.astream(
+            self._payload(run), self._config(handle.session_id, model), stream_mode=["messages", "updates"]
+        ):
+            if mode == "updates" and handle.recorder is not None:
+                handle.recorder.observe_update(chunk)
+            for event in self._translate(mode, chunk):
+                yield event
+
+    async def _drive(self, handle: RunHandle, run: RunInput, model: str | None = None) -> None:
         session_id = handle.session_id
         lifecycle = self.ctx.lifecycle
         turn = Turn(session_id=session_id, run_id=handle.id, kind=handle.kind, input=handle.input)
@@ -490,15 +522,11 @@ class AgentService(Service):
                 if model is None:
                     model = (record or {}).get("model") or None
                 turn.model = model
-                graph = await self.graph_for(record)
                 await self._disarm(session_id)
                 await self.ctx.parallel("agent/turn-start", turn)
-                async for mode, chunk in graph.astream(
-                    payload, self._config(session_id, model), stream_mode=["messages", "updates"]
-                ):
-                    if mode == "updates":
-                        recorder.observe_update(chunk)
-                    for event in self._translate(mode, chunk):
+                # Closed here, also when the run is cancelled: an engine ends its own work in its `finally`.
+                async with contextlib.aclosing(self._events(handle, run, record, model)) as events:
+                    async for event in events:
                         recorder.observe_event(event)
                         await handle.publish(event)
                 interrupts = await self.pending(session_id)

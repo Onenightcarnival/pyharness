@@ -28,6 +28,29 @@ class RestartPending(RuntimeError):
     """A restart is pending; new runs are refused."""
 
 
+@dataclass(frozen=True)
+class RunInput:
+    """
+    What a run starts from.
+
+    | field       | meaning                                                                  |
+    |-------------|--------------------------------------------------------------------------|
+    | `kind`      | `message`, `approval`, `answer`, `continuation`, `compact`, `retry`      |
+    | `content`   | the user's message, or the text of a message written by the harness      |
+    | `images`    | data URLs attached to the user's message                                 |
+    | `decisions` | answers to the pending approvals                                         |
+    | `resume`    | ``{interrupt_id: value}`` resuming other interrupts                      |
+    | `marker`    | tag of a message written by the harness                                  |
+    """
+
+    kind: str
+    content: str | None = None
+    images: list[str] | None = None
+    decisions: list[dict[str, Any]] | None = None
+    resume: dict[str, Any] | None = None
+    marker: dict[str, Any] | None = None
+
+
 @dataclass
 class Turn:
     session_id: str
