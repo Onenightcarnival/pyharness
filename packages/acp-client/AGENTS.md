@@ -1,13 +1,12 @@
 # pyxis-harness-acp-client
 
-会话与运行：由一个 Agent Client Protocol（ACP）智能体承载，本包是它的客户端。
+会话与运行：由 Agent Client Protocol（ACP）智能体承载。每个智能体是一个引擎，本包是它们的客户端。
 
 | 项 | 值 |
 |---|---|
-| 条目 | 取代 `agents` 条目的插件：`{id: agents, name: pyxis-harness-acp-client}`；不在 `base` bundle 的默认组合里 |
-| 服务 | `AcpAgentService`，`ctx.agents`；`pyxis_harness_agent.AgentService` 的子类 |
-| 注入 | `store` |
-| 智能体 | `config.command` 启动的进程，否则本进程里的 `ctx.acpAgent`（`pyxis-harness-acp-server`） |
+| 条目 | `agents`：`{id: agents, name: pyxis-harness-acp-client}`；不在 `base` bundle 的默认组合里 |
+| 服务 | `AcpAgentService`，`ctx.agents`；`pyxis_harness_sessions.SessionService` 的子类 |
+| 依赖 | `pyxis-harness-core`、`pyxis-harness-web`；不依赖 `pyxis-harness-deepagents` |
 | 协议 | ACP v1，`agent-client-protocol` |
 
 ## 文件
@@ -15,41 +14,49 @@
 | 文件 | 内容 |
 |---|---|
 | `__init__.py` | 导出 |
-| `service.py` | `AcpAgentService`、`AcpAgentConfig`；`Peer`：智能体可以向 harness 提出的请求；`Live`、`Permission` |
+| `service.py` | `AcpAgentService`、`AcpClientConfig`、`EngineConfig`；`Engine`：一个引擎的记录与连接；`Peer`：智能体可以向 harness 提出的请求；`Live`、`Permission` |
 | `transcript.py` | `events_of`：一条 `session/update` 的运行事件；`Transcript`：一次运行的消息 |
 
-## 与 `AgentService` 的分工
-
-| 留在 `AgentService` | 本包替换 |
-|---|---|
-| 会话记录（`ctx.store`）、标题、模型、模式字段 | 会话 id：智能体 `session/new` 给出的 id |
-| `RunHandle`、订阅与回放、`busy`、`current_run` | 运行事件的来源：`_events` |
-| 每轮记录与轨迹（`TurnRecorder`） | `messages()`：取自本包记下的对话 |
-| `agent/turn-start`、`agent/turn-end`、`agent/session-delete` | `pending()`：等待中的权限请求 |
-| lifecycle 的 hold、重启后的续跑消息 | `cancel()` 之后智能体一侧的收尾 |
-| 审批时限 | |
-
-## 连接
+## 引擎
 
 | 项 | 契约 |
 |---|---|
-| 时机 | `app/ready` |
-| `config.command` | 以它启动进程，经其标准输入输出通信；`args` 为参数 |
+| 配置 | `config.engines`：引擎 id → `EngineConfig` |
+| id | 小写字母、数字、`-`、`_`；同时是它的数据目录名 |
+| `command` | 以它启动进程，经其标准输入输出通信；`args` 为参数 |
 | 进程的环境 | `HOME`、`LOGNAME`、`PATH`、`SHELL`、`TERM`、`USER`（Windows 上为其对应的一组），加上 `env`；harness 进程的其余环境变量不传入 |
-| 未配置 `command` | `ctx.acpAgent.connect()`：本进程里的智能体，经内存里的一对消息通道 |
-| `initialize` | 协议版本、客户端信息；不声明文件与终端能力 |
+| `service` | 本 harness 里某个服务的 `connect()` 给出通道：进程内的智能体（如 `acpAgent`） |
+| `command` 与 `service` | 二选一 |
+| 连接 | 某个会话第一次用到该引擎时建立，随后 `initialize`：协议版本、客户端信息；不声明文件与终端能力 |
 | `loads` | 智能体声明了 `loadSession`：上一代的会话可以再次载入 |
-| 停止 | 关闭连接；进程随之结束 |
+| 会话模式 | 取自智能体在 `session/new`、`session/load` 的应答；此前未知 |
+| 引擎自己的状态 | 归引擎：其位置由它的参数或环境变量指定，协议里没有这一项 |
+| `list_engines()` | 每个引擎：`id`、`title`、`kind`（`process`、`service`）、`connected`、`default`、`modes` |
+| 停止 | 关闭每条连接；进程随之结束 |
+
+## 数据
+
+每个引擎一个目录：`<data>/<引擎 id>/`；`<data>` 为 `config.data`，缺省是 profile 的数据目录。
+
+| 路径 | 内容 |
+|---|---|
+| `sessions/<会话 id>.json` | 会话记录；`engine` 字段是引擎 id |
+| `turns/<会话 id>/<运行 id>.json` | 每轮记录：统计与轨迹 |
+| `transcripts/<会话 id>/<运行 id>.json` | 对话记录：`{at, messages}`，这次运行的消息 |
+| `approvals/<会话 id>.json` | 审批时限 |
+
+存放：`pyxis_harness_sessions.FileRecords`。这里只有 harness 一侧的记录；智能体的会话状态在它自己那里。
 
 ## 会话
 
 | 操作 | ACP |
 |---|---|
-| 新建 | `session/new`，`cwd` 为会话工作区的根目录；返回的 id 即会话 id |
+| 新建 | 引擎：请求里的 `engine`，缺省 `config.default`，再缺省第一个；`session/new`，`cwd` 为会话的工作目录；返回的 id 即会话 id |
+| 工作目录 | 请求里的 `workspace`（绝对路径的目录）；缺省 `config.workspace`，再缺省 profile 文档目录下的 `default-workspace` |
+| 权限模式 | 会话记录的 `mode` 与智能体的会话模式同名；新建时缺省取智能体的当前模式；运行开始前不一致则 `session/set_mode` |
 | 本代第一次使用上一代的会话 | `session/load`；回放的历史更新不作为运行事件 |
 | 智能体不支持载入，或载入被拒 | 该轮以 `error` 结束，说明原因 |
-| 权限模式 | 会话记录的 `mode` 与智能体的会话模式同名；运行开始前不一致则 `session/set_mode` |
-| 删除 | 删除会话记录、每轮记录、对话记录；智能体保存的线程由 `AgentService` 的 `_forget` 处理 |
+| 删除 | 删除该会话在引擎目录下的全部记录 |
 
 ## 运行
 
@@ -100,9 +107,7 @@
 
 | 项 | 契约 |
 |---|---|
-| 位置 | `ctx.store`，命名空间 `("pyharness", "acp-transcripts", session_id)`，key 为 run id |
-| 一条记录 | `{at, messages}`：这次运行的消息 |
-| 消息的形状 | 同 `pyxis_harness_agent.serialize_message`：`human`、`ai`（`content`、`reasoning`、`tool_calls`）、`tool` |
+| 消息的形状 | 页面读的那一种：`human`、`ai`（`content`、`reasoning`、`tool_calls`）、`tool` |
 | `ai` 消息的分段 | 一个工具结果之后的文本另起一条 |
 | `messages()` | 各次运行的消息按 `at` 相接 |
 
@@ -110,20 +115,21 @@
 
 | 项 | 行为 |
 |---|---|
-| 临时会话 | `create_session(temporary=True)`：`ValueError` |
-| agent 预设 | `set_preset`：`ValueError` |
-| 回答提问、手动压缩、继续失败的轮次 | 该轮以 `error` 结束；`retry_run`：`NotContinuable` |
+| 临时会话、agent 预设 | `create_session`、`set_preset`：`ValueError` |
+| 回答提问、手动压缩 | 该轮以 `error` 结束 |
+| 继续失败的轮次 | `retry_run`：`NotContinuable` |
 | 按会话选择模型 | 会话记录的 `model` 不传给智能体 |
-| 每轮记录里的步数与 token 用量 | 取自图的更新，这里没有：为 0 |
+| 每轮记录里的步数与 token 用量 | 智能体不报告：为 0 |
 
 ## 配置
 
-`AgentConfig` 的字段之外：
+`SessionConfig` 的字段之外：
 
 | 字段 | 默认 | 含义 |
 |---|---|---|
-| `command` | 空 | 要启动的 ACP 智能体的可执行文件；空：用 `ctx.acpAgent` |
-| `args` | `[]` | 命令的参数 |
-| `env` | `{}` | 加给智能体进程的环境变量 |
+| `engines` | `{}` | 引擎 id → `{title?, command?, args?, env?, service?}` |
+| `default` | 第一个引擎 | 新会话未指明时的引擎 |
+| `workspace` | profile 文档目录下的 `default-workspace` | 新会话未指明时的工作目录 |
+| `data` | profile 的数据目录 | 各引擎数据目录所在的目录 |
 
 不变量：`tests/test_acp.py`。

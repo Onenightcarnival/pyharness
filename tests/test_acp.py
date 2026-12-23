@@ -11,7 +11,7 @@ import httpx
 import pytest
 
 from pyxis_harness import Harness, Profile
-from pyxis_harness_acp_client import Transcript, events_of
+from pyxis_harness_acp_client import AcpClientConfig, Transcript, events_of
 from pyxis_harness_acp_server import pipe
 from testkit import scripted, tools as testtools
 
@@ -26,7 +26,11 @@ def patch(replies, by_generation=None):
         {"id": "http", "config": {"serve": False}},
         # The agent behind the protocol, and the run service that is its client.
         {"id": "acp-server", "name": "pyxis-harness-acp-server", "after": "agent-loop"},
-        {"id": "agents", "name": "pyxis-harness-acp-client"},
+        {
+            "id": "agents",
+            "name": "pyxis-harness-acp-client",
+            "config": {"engines": {"harness": {"service": "acpAgent"}}},
+        },
     ]
 
 
@@ -103,7 +107,8 @@ async def test_a_message_runs_through_the_protocol_and_the_session_outlasts_a_re
         assert h.get("agents").name == "pyxis-harness-acp-client" and h.get("acpAgent") is not None
         session = (await c.post("/api/sessions", json={"mode": "workspace-write"})).json()
         sid = session["id"]
-        assert (session["mode"], session["preset"], session["temporary"]) == ("workspace-write", "standard", False)
+        assert (session["mode"], session["preset"], session["temporary"]) == ("workspace-write", None, False)
+        assert session["engine"] == "harness"
         seen = events((await c.post(f"/api/sessions/{sid}/messages", json={"content": "shout hi"})).text)
         kinds = [e["type"] for e in seen if e["type"] != "context"]
         assert kinds == ["tool_call", "tool_result", "token", "done"], kinds
@@ -214,7 +219,8 @@ async def test_a_cancelled_run_ends_the_agent_s_prompt(profile):
 
 async def test_the_agent_can_be_a_process_of_its_own(profile):
     stand_in = str(Path(__file__).parent / "testkit" / "acp_agent.py")
-    process = {"command": sys.executable, "args": [stand_in], "env": {"ACP_TEST_MARK": "m1"}}
+    engine = {"command": sys.executable, "args": [stand_in], "env": {"ACP_TEST_MARK": "m1"}}
+    process = {"engines": {"stand-in": engine}}
     entries = [
         {"id": "http", "config": {"serve": False}},
         {"id": "agents", "name": "pyxis-harness-acp-client", "config": process},
@@ -256,3 +262,60 @@ async def test_the_agent_can_be_a_process_of_its_own(profile):
     async with Harness(profile, patch=entries, generation=2) as h2, client(h2) as c2:
         seen = events((await c2.post(f"/api/sessions/{sid}/messages", json={"content": "still?"})).text)
         assert seen[-1]["outcome"] == "error" and "does not restore sessions" in seen[-2]["message"]
+
+
+async def test_each_engine_keeps_its_sessions_in_its_own_directory(profile):
+    stand_in = str(Path(__file__).parent / "testkit" / "acp_agent.py")
+    engines = {
+        "harness": {"service": "acpAgent", "title": "The harness"},
+        "stand-in": {"command": sys.executable, "args": [stand_in]},
+    }
+    entries = [*patch([{"content": "from the graph"}])[:-1]]
+    entries.append({"id": "agents", "name": "pyxis-harness-acp-client", "config": {"engines": engines}})
+    async with Harness(profile, patch=entries) as h, client(h) as c:
+        agents = h.get("agents")
+        assert [(e["id"], e["title"], e["kind"], e["connected"], e["default"]) for e in agents.list_engines()] == [
+            ("harness", "The harness", "service", False, True),
+            ("stand-in", "stand-in", "process", False, False),
+        ]
+        own = (await c.post("/api/sessions", json={})).json()
+        other = (await c.post("/api/sessions", json={"engine": "stand-in"})).json()
+        assert (own["engine"], other["engine"]) == ("harness", "stand-in")
+        assert (await c.post("/api/sessions", json={"engine": "nope"})).status_code == 422
+        # An engine is connected when a session first needs it, and then names its session modes.
+        listed = {e["id"]: e for e in agents.list_engines()}
+        assert listed["harness"]["connected"] and listed["stand-in"]["connected"]
+        assert "workspace-write" in [m["id"] for m in listed["harness"]["modes"]] and listed["stand-in"]["modes"] == []
+        assert own["mode"] in [m["id"] for m in listed["harness"]["modes"]] and other["mode"] is None
+
+        seen = events((await c.post(f"/api/sessions/{own['id']}/messages", json={"content": "one"})).text)
+        assert [e["text"] for e in seen if e["type"] == "token"] == ["from the graph"]
+        seen = events((await c.post(f"/api/sessions/{other['id']}/messages", json={"content": "two"})).text)
+        assert [e["text"] for e in seen if e["type"] == "token"] == ["echo: two "]
+        assert {s["id"] for s in (await c.get("/api/sessions")).json()} == {own["id"], other["id"]}
+
+        data = Path(profile.data)
+        for session, engine in ((own, "harness"), (other, "stand-in")):
+            home = data / engine
+            assert (home / "sessions" / f"{session['id']}.json").is_file()
+            assert len(list((home / "transcripts" / session["id"]).glob("*.json"))) == 1
+            assert len(list((home / "turns" / session["id"]).glob("*.json"))) == 1
+        assert not (data / "harness" / "sessions" / f"{other['id']}.json").exists()
+
+        assert (await c.delete(f"/api/sessions/{other['id']}")).status_code == 200
+        assert not (data / "stand-in" / "sessions").exists() and not (data / "stand-in" / "transcripts").exists()
+        assert [s["id"] for s in (await c.get("/api/sessions")).json()] == [own["id"]]
+
+
+def test_an_engine_is_a_command_or_a_service_under_a_directory_name():
+    good = {"engines": {"a-1": {"command": "x"}, "b_2": {"service": "acpAgent"}}, "default": "b_2"}
+    assert list(AcpClientConfig.model_validate(good).engines) == ["a-1", "b_2"]
+    for bad in (
+        {"engines": {"a": {}}},
+        {"engines": {"a": {"command": "x", "service": "y"}}},
+        {"engines": {"A": {"command": "x"}}},
+        {"engines": {"../a": {"command": "x"}}},
+        {"engines": {"a": {"command": "x"}}, "default": "b"},
+    ):
+        with pytest.raises(ValueError):
+            AcpClientConfig.model_validate(bad)

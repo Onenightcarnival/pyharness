@@ -161,15 +161,17 @@ class AgentService(SessionService):
         return {"configurable": configurable, "recursion_limit": limit}
 
     # ------------------------------------------------------------------ sessions
-    async def _admit(
-        self, workspace: str | None, mode: str | None, preset: str | None, temporary: bool
-    ) -> tuple[str | None, str | None, str | None]:
+    async def _admit(self, settings: dict[str, Any]) -> dict[str, Any]:
         """
         ``workspace`` (root directory), ``mode`` and ``preset`` validated and defaulted by their services.
 
         ``temporary``: a chat without workspace, permission mode or preset. Its thread and records live in
         ``ctx.temporary``; it is deleted on request, ``temporary_ttl`` after its last turn, and with the process.
         """
+        workspace, mode, preset = settings["workspace"], settings["mode"], settings["preset"]
+        temporary = bool(settings["temporary"])
+        if settings.get("engine"):
+            raise ValueError("this harness has one engine; a session does not choose it")
         if temporary and self.ctx.get("temporary", None) is None:
             raise ValueError("temporary sessions need the `temporary` service (entry checkpoint-temporary)")
         if temporary and (workspace or mode or preset):
@@ -183,7 +185,7 @@ class AgentService(SessionService):
         if not temporary and loop is not None and hasattr(loop, "mode"):
             mode = loop.mode(mode)
             preset = loop.preset(preset)[0]
-        return workspace, mode, preset
+        return {**settings, "workspace": workspace, "mode": mode, "preset": preset}
 
     async def set_mode(self, session_id: str, mode: str | None) -> dict[str, Any] | None:
         """Switch the permission mode; takes effect on the next run. A temporary session has none."""

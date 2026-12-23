@@ -12,7 +12,7 @@ services the entry waits for; `config` says whether the entry accepts `config`.
 
 | entry point | kind | provides | inject | config | contract |
 |---|---|---|---|---|---|
-| `pyxis-harness-acp-client` | service | agents | store | yes | Sessions and runs carried by an Agent Client Protocol agent. |
+| `pyxis-harness-acp-client` | service | agents |  | yes | Sessions and runs carried by Agent Client Protocol agents: the engines. |
 | `pyxis-harness-acp-server` | service | acpAgent | agentLoop | no | The harness's deepagents loop as an Agent Client Protocol agent, through ``deepagents-acp``. |
 | `pyxis-harness-agent` | service | agents | agentLoop, store | yes | Sessions, runs, approvals, post-restart continuation, on the graphs of ``ctx.agentLoop``. |
 | `pyxis-harness-agent-loop-deepagents` | service | agentLoop | llm, tools, prompt, checkpointer | yes | deepagents graph built from the services of other plugins. |

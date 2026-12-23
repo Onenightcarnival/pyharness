@@ -4,7 +4,7 @@
 
 | 项 | 值 |
 |---|---|
-| 条目 | `acp-server`；不在 `base` bundle 的默认组合里 |
+| 条目 | `acp-server`；不在 `base` bundle 的默认组合里；`pyxis-harness-acp-client` 以引擎 `{service: acpAgent}` 接它 |
 | 服务 | `DeepAgentsAcp`，`ctx.acpAgent` |
 | 注入 | `agentLoop` |
 | 可选 | `workspace`：默认工作区的根目录；`checkpointer`：会话能否再次载入 |

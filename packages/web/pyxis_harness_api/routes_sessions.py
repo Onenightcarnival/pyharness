@@ -64,6 +64,7 @@ def build_sessions_router(ctx: Any) -> APIRouter:
                 mode=body.mode,
                 preset=body.preset,
                 temporary=body.temporary,
+                engine=body.engine,
             )
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None

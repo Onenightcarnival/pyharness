@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import re
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
@@ -18,23 +19,52 @@ from acp.schema import (
     RequestPermissionResponse,
     TextContentBlock,
 )
-from pydantic import Field
+from pydantic import BaseModel, Field, model_validator
 
 import pyxis_harness
-from pyxis_harness_agent import AgentConfig, AgentService
-from pyxis_harness_sessions import NotContinuable, RunHandle, RunInput
+from pyxis_harness_sessions import NAMESPACE, FileRecords, Records, RunHandle, RunInput, SessionConfig, SessionService
 
 from .transcript import Transcript, events_of
 
-TRANSCRIPTS = ("pyharness", "acp-transcripts")  # + (session_id,): one record per run, its messages
+TRANSCRIPTS = ("pyharness", "transcripts")  # + (session_id,): one record per run, its messages
 CANCEL_GRACE = 10.0  # seconds a cancelled prompt has to settle
 ALLOW, REJECT = ("allow_once", "allow_always"), ("reject_once", "reject_always")
+ENGINE_ID = re.compile(r"^[a-z0-9][a-z0-9_-]*$")  # an engine's id is the name of its data directory
+DEFAULT_WORKSPACE = "default-workspace"
 
 
-class AcpAgentConfig(AgentConfig):
-    command: str | None = Field(None, description="Executable of an ACP agent to spawn; none: the `acpAgent` service.")
+class EngineConfig(BaseModel):
+    """One ACP agent the harness can give sessions to: a process to spawn, or a service of this harness."""
+
+    title: str | None = Field(None, description="Name shown for the engine; none: its id.")
+    command: str | None = Field(None, description="Executable of the ACP agent; it speaks over its standard streams.")
     args: list[str] = Field(default_factory=list, description="Arguments of the command.")
-    env: dict[str, str] = Field(default_factory=dict, description="Environment of the agent's process.")
+    env: dict[str, str] = Field(default_factory=dict, description="Added to the environment of the agent's process.")
+    service: str | None = Field(
+        None, description="Service of this harness whose `connect()` gives the link to an agent in this process."
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self) -> EngineConfig:
+        if bool(self.command) == bool(self.service):
+            raise ValueError("an engine is either a `command` to spawn or a `service` of this harness")
+        return self
+
+
+class AcpClientConfig(SessionConfig):
+    engines: dict[str, EngineConfig] = Field(default_factory=dict, description="The ACP agents, by engine id.")
+    default: str | None = Field(None, description="Engine of a new session that names none; none: the first.")
+    workspace: str | None = Field(None, description="Working directory of a session that names none.")
+    data: str | None = Field(None, description="Directory of the engines' data directories; none: the profile's.")
+
+    @model_validator(mode="after")
+    def _ids(self) -> AcpClientConfig:
+        for engine in self.engines:
+            if not ENGINE_ID.match(engine):
+                raise ValueError(f"engine id {engine!r}: lower-case letters, digits, `-` and `_`")
+        if self.default is not None and self.default not in self.engines:
+            raise ValueError(f"default engine {self.default!r} is not one of the engines")
+        return self
 
 
 class AcpError(RuntimeError):
@@ -67,9 +97,44 @@ class Permission:
 
 
 @dataclass
-class Live:
-    """One session of the agent as this connection holds it."""
+class Engine:
+    """One configured agent: its records, and its connection once a session needs it."""
 
+    id: str
+    config: EngineConfig
+    records: FileRecords
+    conn: Any = None
+    loads: bool = False  # the agent restores a session it created in an earlier generation
+    modes: list[dict[str, Any]] = field(default_factory=list)  # session modes, as the agent last named them
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    stack: contextlib.AsyncExitStack = field(default_factory=contextlib.AsyncExitStack)
+
+    def describe(self, default: bool) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "title": self.config.title or self.id,
+            "kind": "process" if self.config.command else "service",
+            "connected": self.conn is not None,
+            "default": default,
+            "modes": list(self.modes),
+        }
+
+    def learn(self, state: Any) -> str | None:
+        """Take the session modes an answer of the agent names; returns the current one."""
+        if state is None:
+            return None
+        self.modes = [{"id": m.id, "title": m.name, "description": m.description or ""} for m in state.available_modes]
+        return state.current_mode_id
+
+    def knows(self, mode: str) -> bool:
+        return not self.modes or any(m["id"] == mode for m in self.modes)
+
+
+@dataclass
+class Live:
+    """One session of an agent as its connection holds it."""
+
+    engine: Engine
     inbox: asyncio.Queue[tuple[str, Any]] = field(default_factory=asyncio.Queue)
     prompt: asyncio.Task[Any] | None = None
     permission: Permission | None = None
@@ -103,156 +168,228 @@ class Peer:
         return await asked.answer
 
 
-class AcpAgentService(AgentService):
+class AcpAgentService(SessionService):
     """
-    Sessions and runs carried by an Agent Client Protocol agent.
+    Sessions and runs carried by Agent Client Protocol agents: the engines.
 
-    The session records, turn records, bus events, holds and the run handle are :class:`AgentService`'s; the
-    run events come from the agent's ``session/update`` notifications instead of a graph.
-
-    | of :class:`AgentService`      | here                                                                   |
+    | of :class:`SessionService`    | here                                                                   |
     |-------------------------------|------------------------------------------------------------------------|
+    | ``records``                   | files under the engine's data directory: ``<data>/<engine>/``          |
+    | a session's engine            | ``engine`` of its record; a new session names one, else the default    |
     | a session's id                | the agent's session id (``session/new``)                               |
     | a run from a message          | one ``session/prompt``; text and images                                |
     | a run from approval decisions | the answer to the waiting ``session/request_permission``; its prompt goes on |
-    | `pending()`                   | the permission request that waits                                      |
-    | `messages()`                  | the transcript recorded from the runs                                  |
-    | `cancel()`                    | ``session/cancel``, then the prompt's end                              |
+    | ``pending()``                 | the permission request that waits                                      |
+    | ``messages()``                | the transcript recorded from the runs                                  |
+    | ``cancel()``                  | ``session/cancel``, then the prompt's end                              |
     | a session's permission mode   | the agent's session mode of the same id                                |
     | agent presets, temporary sessions, answers to questions, manual compaction, continuing a failed turn | refused |
 
-    | agent                 | connection                                                       |
+    | engine                | connection, made when a session first needs it                   |
     |-----------------------|------------------------------------------------------------------|
-    | `config.command`      | a process spawned with it, over its standard streams             |
-    | otherwise             | ``ctx.acpAgent.connect()``: an agent in this process             |
+    | ``command``           | a process spawned with it, over its standard streams             |
+    | ``service``           | that service's ``connect()``: an agent in this process           |
     """
 
-    key = "agents"
     name = "pyxis-harness-acp-client"
-    inject: ClassVar[list[str]] = ["store"]
-    Config = AcpAgentConfig
+    inject: ClassVar[list[str]] = []
+    Config = AcpClientConfig
 
-    def __init__(self, ctx: Any, config: AcpAgentConfig) -> None:
+    def __init__(self, ctx: Any, config: AcpClientConfig) -> None:
         super().__init__(ctx, config)
-        self.conn: Any = None
-        self.loads = False  # the agent restores a session it created in an earlier generation
-        self.modes: set[str] = set()
+        self.engines: dict[str, Engine] = {}
         self._live: dict[str, Live] = {}
-        self._exit = contextlib.AsyncExitStack()
+        self._owner: dict[str, str] = {}  # session id -> engine id
 
-    # ------------------------------------------------------------------ connection
+    # ------------------------------------------------------------------ engines
     async def _build(self) -> None:
-        peer: Any = Peer(self._live)  # the methods the agent is told it may call
-        config: AcpAgentConfig = self.config
-        if config.command:
-            spawned = spawn_agent_process(peer, config.command, *config.args, env=config.env or None)
-            self.conn, _process = await self._exit.enter_async_context(spawned)
-        else:
-            self.conn = connect_to_agent(peer, self.ctx.get("acpAgent").connect())
-            self._exit.push_async_callback(self.conn.close)
-        client = Implementation(name="pyxis-harness", title="PyxisHarness", version=pyxis_harness.__version__)
-        answer = await self.conn.initialize(
-            protocol_version=PROTOCOL_VERSION, client_capabilities=ClientCapabilities(), client_info=client
-        )
-        self.loads = bool(answer.agent_capabilities and answer.agent_capabilities.load_session)
+        root = self._data()
+        self.engines = {
+            engine: Engine(engine, config, FileRecords(root / engine)) for engine, config in self.config.engines.items()
+        }
+
+    def _data(self) -> Path:
+        if self.config.data:
+            return Path(self.config.data).expanduser()
+        profile = self.ctx.get("profile", None)
+        return Path(profile.data) if profile is not None and hasattr(profile, "data") else Path.cwd() / "data"
+
+    def _require_ready(self) -> None:
+        if not self.engines:
+            raise RuntimeError("no ACP engine: none is configured, or the harness is not ready yet")
+
+    def default_engine(self) -> str | None:
+        return self.config.default or next(iter(self.engines), None)
+
+    def list_engines(self) -> list[dict[str, Any]]:
+        """The engines: ``id``, ``title``, ``kind``, ``connected``, ``default``, ``modes`` (once it has named them)."""
+        default = self.default_engine()
+        return [engine.describe(engine.id == default) for engine in self.engines.values()]
+
+    async def _connect(self, engine: Engine) -> Any:
+        """The connection to the engine's agent; made, and the agent initialized, on first use."""
+        async with engine.lock:
+            if engine.conn is not None:
+                return engine.conn
+            peer: Any = Peer(self._live)  # the methods the agent is told it may call
+            config = engine.config
+            try:
+                if config.command:
+                    spawned = spawn_agent_process(peer, config.command, *config.args, env=config.env or None)
+                    conn, _process = await engine.stack.enter_async_context(spawned)
+                else:
+                    conn = connect_to_agent(peer, self.ctx.get(config.service or "").connect())
+                    engine.stack.push_async_callback(conn.close)
+                client = Implementation(name="pyxis-harness", title="PyxisHarness", version=pyxis_harness.__version__)
+                answer = await conn.initialize(
+                    protocol_version=PROTOCOL_VERSION, client_capabilities=ClientCapabilities(), client_info=client
+                )
+            except Exception as exc:
+                await engine.stack.aclose()
+                engine.stack = contextlib.AsyncExitStack()
+                raise AcpError(f"engine {engine.id}: could not start its agent: {exc}") from exc
+            engine.loads = bool(answer.agent_capabilities and answer.agent_capabilities.load_session)
+            engine.conn = conn
+            return conn
 
     async def stop(self) -> None:
         await super().stop()
-        await self._exit.aclose()
-        self.conn = None
+        for engine in self.engines.values():
+            await engine.stack.aclose()
+            engine.conn = None
 
-    def _require_graph(self) -> Any:
-        if self.conn is None:
-            raise RuntimeError("the ACP agent is not connected before app/ready")
-        return self.conn
-
-    def invalidate_graphs(self) -> None:
+    async def _engine_of(self, session_id: str) -> Engine | None:
+        known = self._owner.get(session_id)
+        if known in self.engines:
+            return self.engines[known]
+        for engine in self.engines.values():
+            if await engine.records.aget(NAMESPACE, session_id) is not None:
+                self._owner[session_id] = engine.id
+                return engine
         return None
 
-    def _cwd(self, workspace: str | None) -> str:
-        workspaces = self.ctx.get("workspace", None)
-        if workspaces is None or not hasattr(workspaces, "open"):
-            return workspace or str(Path.cwd())
-        return str(workspaces.open(workspace).root)
+    # ------------------------------------------------------------------ records
+    @property
+    def records(self) -> Records:
+        engine = self.default_engine()
+        if engine is None:
+            raise RuntimeError("no ACP engine is configured")
+        return self.engines[engine].records
+
+    def _stores(self) -> list[Records]:
+        return [engine.records for engine in self.engines.values()]
+
+    def _store(self, record: dict[str, Any]) -> Records:
+        return self.engines[record["engine"]].records
+
+    async def store_for(self, session_id: str) -> Records:
+        engine = await self._engine_of(session_id)
+        return engine.records if engine is not None else self.records
 
     # ------------------------------------------------------------------ sessions
-    async def is_temporary(self, session_id: str) -> bool:
-        return False
+    def _cwd(self, workspace: str | None) -> str:
+        workspaces = self.ctx.get("workspace", None)
+        if workspaces is not None and hasattr(workspaces, "open"):
+            return str(workspaces.open(workspace).root)
+        if workspace:
+            return workspace
+        if self.config.workspace:
+            return str(Path(self.config.workspace).expanduser())
+        profile = self.ctx.get("profile", None)
+        documents = getattr(profile, "documents", None)
+        root = Path(documents) / DEFAULT_WORKSPACE if documents is not None else Path.cwd()
+        root.mkdir(parents=True, exist_ok=True)
+        return str(root)
 
-    async def create_session(self, *args: Any, temporary: bool = False, **kwargs: Any) -> dict[str, Any]:
-        if temporary:
-            raise ValueError("an ACP agent has no temporary sessions")
-        return await super().create_session(*args, **kwargs)
+    async def _admit(self, settings: dict[str, Any]) -> dict[str, Any]:
+        if settings.get("temporary"):
+            raise ValueError("an ACP engine has no temporary sessions")
+        if settings.get("preset"):
+            raise ValueError("an ACP engine has no agent presets")
+        engine = settings.get("engine") or self.default_engine()
+        if engine not in self.engines:
+            raise ValueError(f"unknown engine {engine!r}; configured: {', '.join(self.engines) or 'none'}")
+        workspace = settings.get("workspace")
+        if workspace:
+            root = Path(workspace).expanduser()
+            if not root.is_absolute() or not root.is_dir():
+                raise ValueError(f"workspace {workspace!r} is not an absolute path of a directory")
+            workspace = str(root.resolve())
+        return {**settings, "engine": engine, "workspace": workspace or None}
+
+    async def _new_session_id(self, settings: dict[str, Any]) -> str:
+        engine = self.engines[settings["engine"]]
+        conn = await self._connect(engine)
+        try:
+            answer = await conn.new_session(cwd=self._cwd(settings["workspace"]), mcp_servers=[])
+        except RequestError as exc:
+            raise ValueError(f"engine {engine.id} did not open a session: {exc}") from None
+        current = engine.learn(answer.modes)
+        wanted = settings.get("mode")
+        if wanted and not engine.knows(wanted):
+            raise ValueError(f"unknown mode {wanted!r}; engine {engine.id} has {self._mode_names(engine)}")
+        settings["mode"] = wanted or current
+        self._live[answer.session_id] = Live(engine, mode=current)
+        self._owner[answer.session_id] = engine.id
+        return answer.session_id
+
+    @staticmethod
+    def _mode_names(engine: Engine) -> str:
+        return ", ".join(m["id"] for m in engine.modes) or "none"
 
     async def set_mode(self, session_id: str, mode: str | None) -> dict[str, Any] | None:
-        """Switch the permission mode: one of the agent's session modes; the next run sets it there."""
-        loop = self.ctx.get("agentLoop", None)
-        if loop is not None and hasattr(loop, "mode"):
-            mode = loop.mode(mode)
-        elif mode and self.modes and mode not in self.modes:
-            raise ValueError(f"unknown mode {mode!r}; the agent has {', '.join(sorted(self.modes))}")
+        """Switch the permission mode: one of the engine's session modes; the next run sets it there."""
+        engine = await self._engine_of(session_id)
+        if mode and engine is not None and not engine.knows(mode):
+            raise ValueError(f"unknown mode {mode!r}; engine {engine.id} has {self._mode_names(engine)}")
         return await self._set(session_id, "mode", mode)
 
     async def set_preset(self, session_id: str, preset: str | None) -> dict[str, Any] | None:
-        """Refused: an ACP agent has no agent presets."""
-        raise ValueError("an ACP agent has no agent presets")
-
-    async def _new_session_id(
-        self, workspace: str | None, mode: str | None, preset: str | None, temporary: bool
-    ) -> str:
-        answer = await self._require_graph().new_session(cwd=self._cwd(workspace), mcp_servers=[])
-        state = answer.modes
-        self.modes = {m.id for m in state.available_modes} if state else set()
-        self._live[answer.session_id] = Live(mode=state.current_mode_id if state else None)
-        return answer.session_id
+        """Refused: an ACP engine has no agent presets."""
+        raise ValueError("an ACP engine has no agent presets")
 
     async def _open(self, record: dict[str, Any]) -> Live:
-        """The session as this connection holds it, loaded again after a restart, in the record's mode."""
+        """The session as its engine's connection holds it, loaded again after a restart, in the record's mode."""
         session_id = record["id"]
+        engine = self.engines.get(record.get("engine") or "")
+        if engine is None:
+            raise AcpError(f"the session's engine {record.get('engine')!r} is not configured")
+        conn = await self._connect(engine)
         live = self._live.get(session_id)
         if live is None:
-            if not self.loads:
+            if not engine.loads:
                 raise AcpError("the agent does not restore sessions of an earlier generation")
-            live = self._live[session_id] = Live(loading=True)
+            live = self._live[session_id] = Live(engine, loading=True)
             try:
-                answer = await self.conn.load_session(
+                answer = await conn.load_session(
                     cwd=self._cwd(record.get("workspace")), session_id=session_id, mcp_servers=[]
                 )
             except RequestError as exc:
                 del self._live[session_id]
                 raise AcpError(f"the agent could not load the session: {exc}") from None
             live.loading = False
-            state = answer.modes if answer is not None else None
-            self.modes = {m.id for m in state.available_modes} if state else self.modes
-            live.mode = state.current_mode_id if state else None
+            live.mode = engine.learn(answer.modes if answer is not None else None)
         wanted = record.get("mode")
-        if wanted and wanted in self.modes and wanted != live.mode:
-            await self.conn.set_session_mode(session_id=session_id, mode_id=wanted)
+        if wanted and engine.modes and engine.knows(wanted) and wanted != live.mode:
+            await conn.set_session_mode(session_id=session_id, mode_id=wanted)
             live.mode = wanted
         return live
 
     async def _forget(self, record: dict[str, Any]) -> None:
-        await super()._forget(record)
         self._live.pop(record["id"], None)
-        store = await self.store_for(record["id"])
+        self._owner.pop(record["id"], None)
+        store = self._store(record)
         for item in await store.asearch((*TRANSCRIPTS, record["id"]), limit=10000):
             await store.adelete((*TRANSCRIPTS, record["id"]), item.key)
 
     async def messages(self, session_id: str) -> list[dict[str, Any]]:
-        items = await self.ctx.store.asearch((*TRANSCRIPTS, session_id), limit=10000)
+        items = await (await self.store_for(session_id)).asearch((*TRANSCRIPTS, session_id), limit=10000)
         runs = sorted((dict(i.value) for i in items), key=lambda r: r.get("at", 0))
         return [message for run in runs for message in run.get("messages", [])]
 
     async def pending(self, session_id: str) -> list[dict[str, Any]]:
         live = self._live.get(session_id)
         return [live.permission.interrupt()] if live is not None and live.permission is not None else []
-
-    async def failure(self, session_id: str) -> dict[str, Any] | None:
-        failed = await super().failure(session_id)
-        return {**failed, "continuable": False} if failed else None
-
-    async def retry_run(self, session_id: str, *, model: str | None = None) -> RunHandle:
-        raise NotContinuable("a turn of an ACP agent is not continued; send a new message")
 
     # ------------------------------------------------------------------ runs
     async def _events(
@@ -280,7 +417,7 @@ class AcpAgentService(AgentService):
                 head, _, data = url.partition(",")
                 blocks.append(ImageContentBlock(data=data, mime_type=head.removeprefix("data:").split(";")[0]))
             prompt = live.prompt = asyncio.get_running_loop().create_task(
-                self.conn.prompt(prompt=blocks, session_id=session_id)
+                live.engine.conn.prompt(prompt=blocks, session_id=session_id)
             )
             prompt.add_done_callback(lambda task, inbox=live.inbox: inbox.put_nowait(("end", task)))
         over = False  # the prompt ended, or it waits for the user: nothing is left to cancel
@@ -307,7 +444,7 @@ class AcpAgentService(AgentService):
                 await self._abort(session_id, live)
             if transcript.messages:
                 record = {"at": started, "messages": transcript.messages}
-                await self.ctx.store.aput((*TRANSCRIPTS, session_id), handle.id, record)
+                await live.engine.records.aput((*TRANSCRIPTS, session_id), handle.id, record)
 
     @staticmethod
     def _tail(live: Live, transcript: Transcript) -> list[dict[str, Any]]:
@@ -354,7 +491,7 @@ class AcpAgentService(AgentService):
         prompt, live.prompt = live.prompt, None
         asked, live.permission = live.permission, None
         with contextlib.suppress(Exception):
-            await self.conn.cancel(session_id=session_id)
+            await live.engine.conn.cancel(session_id=session_id)
         if asked is not None:
             asked.decide(None)
         if prompt is not None and not prompt.done():

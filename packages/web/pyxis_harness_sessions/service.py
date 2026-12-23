@@ -57,7 +57,7 @@ class SessionService(Service):
     | ``_build()``, ``_require_ready()``        | the engine is brought up at ``app/ready``; a run needs it up   |
     | ``_events(handle, run, record, model)``   | the run events of one run                                      |
     | ``messages(id)``, ``pending(id)``         | a session's history and its pending interrupts                 |
-    | ``_admit(...)``, ``_new_session_id(...)`` | validation of a new session's settings; its id                 |
+    | ``_admit(settings)``, ``_new_session_id(settings)`` | validation of a new session's settings; its id       |
     | ``_forget(record)``                       | what the engine keeps of a deleted session                     |
     | ``continuable``, ``_resumable(id)``       | failure codes a turn can be continued from; whether it can now |
     | ``_failure_code(exc)``                    | the code of a run's failure                                    |
@@ -114,18 +114,22 @@ class SessionService(Service):
     async def pending(self, session_id: str) -> list[dict[str, Any]]:
         raise NotImplementedError
 
-    async def _admit(
-        self, workspace: str | None, mode: str | None, preset: str | None, temporary: bool
-    ) -> tuple[str | None, str | None, str | None]:
-        """Workspace, permission mode and preset of a session about to be created: validated and defaulted."""
-        if temporary:
+    async def _admit(self, settings: dict[str, Any]) -> dict[str, Any]:
+        """
+        The settings of a session about to be created, validated and defaulted: ``workspace``, ``mode``,
+        ``preset``, ``temporary``, ``engine``.
+        """
+        if settings.get("temporary"):
             raise ValueError("this engine has no temporary sessions")
-        return workspace, mode, preset
+        if settings.get("engine"):
+            raise ValueError("this session service has one engine; a session does not choose it")
+        return settings
 
-    async def _new_session_id(
-        self, workspace: str | None, mode: str | None, preset: str | None, temporary: bool
-    ) -> str:
-        """Id of a session about to be created; an engine that names its own sessions gives theirs."""
+    async def _new_session_id(self, settings: dict[str, Any]) -> str:
+        """
+        Id of a session about to be created; an engine that names its own sessions gives theirs, and may
+        complete ``settings`` with what it learns in doing so.
+        """
         return uuid.uuid4().hex
 
     async def _forget(self, record: dict[str, Any]) -> None:
@@ -170,24 +174,29 @@ class SessionService(Service):
         mode: str | None = None,
         preset: str | None = None,
         temporary: bool = False,
+        engine: str | None = None,
     ) -> dict[str, Any]:
         """
         New session; ``workspace`` (root directory), ``mode`` and ``preset`` are validated and defaulted by the
-        engine, which also says whether it has ``temporary`` sessions.
+        engine, which also says whether it has ``temporary`` sessions and, where there are several, which
+        ``engine`` carries the session (kept in the record as ``engine``).
         """
-        workspace, mode, preset = await self._admit(workspace, mode, preset, temporary)
+        settings = await self._admit(
+            {"workspace": workspace, "mode": mode, "preset": preset, "temporary": temporary, "engine": engine}
+        )
         now = time.time()
         record = {
-            "id": await self._new_session_id(workspace, mode, preset, temporary),
+            "id": await self._new_session_id(settings),
             "title": (title or "")[: self.config.title_chars] or None,
             "created_at": now,
             "updated_at": now,
             "meta": meta or {},
             "model": model or None,
-            "workspace": workspace,
-            "mode": mode,
-            "preset": preset,
-            "temporary": temporary,
+            "workspace": settings["workspace"],
+            "mode": settings["mode"],
+            "preset": settings["preset"],
+            "temporary": bool(settings["temporary"]),
+            **({"engine": settings["engine"]} if settings.get("engine") else {}),
         }
         await self._store(record).aput(NAMESPACE, record["id"], record)
         return record
@@ -480,12 +489,13 @@ class SessionService(Service):
         self.ctx.logger.info("session %s: approval of %d call(s) timed out; rejected", session_id, len(requests))
 
     async def _restore_deadlines(self) -> None:
-        for item in await self.records.asearch(APPROVALS, limit=10000):
-            if self.config.approval_timeout is None:
-                await self.records.adelete(APPROVALS, item.key)
-                continue
-            self._deadlines[item.key] = float(item.value["deadline"])
-            self._arm(item.key)
+        for store in self._stores():
+            for item in await store.asearch(APPROVALS, limit=10000):
+                if self.config.approval_timeout is None:
+                    await store.adelete(APPROVALS, item.key)
+                    continue
+                self._deadlines[item.key] = float(item.value["deadline"])
+                self._arm(item.key)
 
     # ------------------------------------------------------------------ restart hand-off
     async def _resume_after_restart(self) -> None:
