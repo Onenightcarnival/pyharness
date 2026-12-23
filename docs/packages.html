@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>PyxisHarness 架构</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --paper: #F4F2EC;
+    --shape: #E3E6EC;
+    --card: #FFFFFF;
+    --ink: #1A1E24;
+    --muted: #5A6370;
+    --line: #B9BFC8;
+    --a: #2B59C3;
+    --b: #B4690E;
+    --c: #0F7B6C;
+    --mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #2A2D33; overflow: hidden; }
+  .stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  .slide {
+    width: 1280px; height: 720px; flex: none;
+    background: var(--paper); color: var(--ink);
+    font-family: var(--sans); font-size: 13px; line-height: 1.35;
+    padding: 22px 32px 12px;
+    display: grid; grid-template-rows: 48px 96px 1fr 80px 24px;
+  }
+
+  header { display: flex; align-items: flex-start; justify-content: space-between; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: .01em; }
+  .draft {
+    font: 600 11.5px/1 var(--sans); color: var(--muted); letter-spacing: .15em;
+    padding: 5px 8px 5px 10px; border: 1px solid var(--line); border-radius: 4px; margin-top: 5px;
+  }
+
+  .tg {
+    display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 4px;
+    font: 700 11px/1 var(--mono); color: #fff; flex: none;
+  }
+  .tg.a { background: var(--a); } .tg.b { background: var(--b); } .tg.c { background: var(--c); }
+  .tg.part { background: transparent; color: var(--b); box-shadow: inset 0 0 0 1.5px var(--b); }
+  .tags { display: flex; gap: 3px; }
+
+  /* 工：上横、中竖、下横同一底色 */
+  .bar, .stem { background: var(--shape); }
+  .bar { display: grid; grid-template-columns: 54px 1fr; padding: 10px 10px 10px 0; }
+  .bar.top { border-radius: 10px 10px 0 0; }
+  .bar.bottom { border-radius: 0 0 10px 10px; }
+  .layer {
+    display: grid; place-items: center; font-weight: 700; font-size: 13.5px; letter-spacing: .2em;
+    writing-mode: vertical-rl;
+  }
+  .mid { display: grid; grid-template-columns: 270px 1fr 270px; column-gap: 12px; min-height: 0; }
+  .stem { padding: 8px 10px 8px 0; display: grid; grid-template-rows: 130px 1fr 104px; row-gap: 8px; min-height: 0; }
+  .row { display: grid; grid-template-columns: 54px 1fr; min-height: 0; }
+  .cells { display: grid; gap: 8px; min-height: 0; grid-template-columns: 1.25fr 1fr; }
+
+  .blk {
+    background: var(--card); border: 1px solid var(--line); border-radius: 7px;
+    padding: 10px 12px; min-width: 0; transition: opacity .15s;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pkg { font: 600 14px/1.2 var(--mono); letter-spacing: -.01em; white-space: nowrap; }
+  .role { color: var(--muted); font-size: 12.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip {
+    font: 500 12px/1 var(--mono); padding: 5px 7px; border-radius: 4px;
+    background: #EEF0F4; color: #333A44; white-space: nowrap;
+  }
+  .chip.opt { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+  .strip { grid-column: 1 / -1; flex-direction: row; align-items: center; gap: 10px; padding: 7px 12px; }
+  .strip .chips { flex: 1; }
+
+  .apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .app {
+    background: var(--card); border-radius: 7px; border: 1px solid var(--line); border-top: 4px solid;
+    padding: 0 14px; cursor: pointer; display: flex; align-items: center; gap: 14px;
+    text-align: left; font: inherit; color: inherit; transition: opacity .15s, box-shadow .15s;
+  }
+  .app .big { font: 700 30px/1 var(--mono); }
+  .app[data-app="A"] { border-top-color: var(--a); } .app[data-app="A"] .big { color: var(--a); }
+  .app[data-app="B"] { border-top-color: var(--b); } .app[data-app="B"] .big { color: var(--b); }
+  .app[data-app="C"] { border-top-color: var(--c); } .app[data-app="C"] .big { color: var(--c); }
+  .app h2 { font-size: 16px; font-weight: 700; }
+  .app p { font-size: 13px; color: var(--muted); }
+  .app .where { margin-left: auto; font: 500 12px/1 var(--mono); color: var(--muted); white-space: nowrap; }
+  .app:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .flank {
+    margin: 10px 0; border: 1.5px dashed var(--line); border-radius: 10px; padding: 11px 11px;
+    display: flex; flex-direction: column; gap: 9px; min-height: 0;
+  }
+  .flank h3 { font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .grid2 {
+    flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: 6px;
+  }
+  .grid2 .wide { grid-column: 1 / -1; }
+  .mini {
+    background: var(--card); border: 1px solid var(--line); border-radius: 5px; padding: 0 8px;
+    font: 500 12px/1 var(--mono); white-space: nowrap; display: flex; align-items: center;
+  }
+  .ext { background: transparent; border: 1px dashed #8D95A1; padding: 9px 12px; }
+  .ext .pkg { font-weight: 500; font-size: 13.5px; }
+  .group { display: flex; flex-direction: column; gap: 7px; }
+  .group + .group { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+  footer { display: flex; justify-content: space-between; align-items: flex-end; font-size: 11.5px; color: var(--muted); }
+  .key { display: flex; gap: 18px; align-items: center; }
+  .key span { display: flex; gap: 6px; align-items: center; }
+  .key i { display: inline-block; width: 22px; height: 13px; border-radius: 3px; }
+  .key .k1 { background: var(--card); border: 1px solid var(--line); }
+  .key .k2 { background: #DDE0E6; }
+  .key .k3 { border: 1px dashed #8D95A1; }
+  .count { font-family: var(--mono); color: var(--ink); }
+
+  body[data-focus] [data-apps] { opacity: .16; }
+  body[data-focus="A"] [data-apps~="A"],
+  body[data-focus="B"] [data-apps~="B"],
+  body[data-focus="C"] [data-apps~="C"] { opacity: 1; }
+  body[data-focus] .app { opacity: .4; }
+  body[data-focus="A"] .app[data-app="A"],
+  body[data-focus="B"] .app[data-app="B"],
+  body[data-focus="C"] .app[data-app="C"] { opacity: 1; box-shadow: 0 0 0 2px var(--ink); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="stage"><main class="slide" id="slide">
+
+  <header>
+    <h1>PyxisHarness 架构</h1>
+    <span class="draft">草案</span>
+  </header>
+
+  <section class="bar top">
+    <div class="layer">应用</div>
+    <div class="apps">
+      <button class="app" data-app="A" type="button">
+        <span class="big">A</span>
+        <span><h2>Web 应用</h2><p>页面 + 自有引擎</p></span>
+        <span class="where">profile: web</span>
+      </button>
+      <button class="app" data-app="B" type="button">
+        <span class="big">B</span>
+        <span><h2>ACP 服务端</h2><p>自有引擎</p></span>
+        <span class="where">stdio</span>
+      </button>
+      <button class="app" data-app="C" type="button">
+        <span class="big">C</span>
+        <span><h2>ACP 客户端</h2><p>页面 + 外部引擎</p></span>
+        <span class="where">profile: acp</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="mid">
+
+    <aside class="flank" data-apps="A B">
+      <h3>能力插件
+        <span class="tags"><span class="tg a">A</span><span class="tg part">B</span></span>
+      </h3>
+      <div class="grid2">
+        <div class="mini">mcp</div><div class="mini">memory</div>
+        <div class="mini">rdb</div><div class="mini">s3</div>
+        <div class="mini">terminal</div><div class="mini">web-tools</div>
+        <div class="mini">http-client</div><div class="mini">inspect</div>
+        <div class="mini">html</div><div class="mini">evolve</div>
+        <div class="mini">plugin-manager</div><div class="mini">gateway</div>
+        <div class="mini">subscriptions</div><div class="mini">config-center</div>
+        <div class="mini wide">workspace-changes</div>
+      </div>
+    </aside>
+
+    <div class="stem">
+
+      <div class="row">
+        <div class="layer">界面</div>
+        <div class="cells" style="grid-template-rows: 1fr auto;">
+          <div class="blk" data-apps="A C">
+            <div class="hd"><span class="pkg">pyxis-harness-web</span>
+              <span class="tags"><span class="tg a">A</span><span class="tg c">C</span></span></div>
+            <div class="chips"><span class="chip">http</span><span class="chip">api</span><span class="chip">web-ui</span><span class="chip opt">会话与运行</span></div>
+          </div>
+          <div class="blk" data-apps="B">
+            <div class="hd"><span class="pkg">pyxis-harness-acp-server</span>
+              <span class="tags"><span class="tg b">B</span></span></div>
+            <div class="chips"><span class="chip">deepagents-acp</span></div>
+          </div>
+          <div class="blk strip" data-apps="A C">
+            <span class="role">页面插件</span>
+            <span class="chips"><span class="chip">market</span><span class="chip">otel</span><span class="chip">voice</span><span class="chip">livechat</span></span>
+            <span class="tags"><span class="tg a">A</span><span class="tg c">C</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="layer">引擎</div>
+        <div class="cells">
+          <div class="blk" data-apps="A B">
+            <div class="hd"><span class="pkg">pyxis-harness-deepagents</span>
+              <span class="tags"><span class="tg a">A</span><span class="tg b">B</span></span></div>
+            <div class="chips">
+              <span class="chip">agent</span><span class="chip">agent-loop-deepagents</span><span class="chip">llm</span>
+              <span class="chip">tools</span><span class="chip">prompt</span><span class="chip">workspace</span>
+              <span class="chip">compaction</span><span class="chip">ask-user</span><span class="chip">auto-review</span>
+            </div>
+          </div>
+          <div class="blk" data-apps="C">
+            <div class="hd"><span class="pkg">pyxis-harness-acp-client</span>
+              <span class="tags"><span class="tg c">C</span></span></div>
+            <div class="chips"><span class="chip">agent-acp</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="layer">持久化</div>
+        <div class="cells">
+          <div class="blk" data-apps="A B">
+            <div class="hd"><span class="role">检查点</span>
+              <span class="tags"><span class="tg a">A</span><span class="tg b">B</span></span></div>
+            <div class="chips"><span class="chip">checkpoint-sqlite</span><span class="chip">checkpoint-memory</span><span class="chip opt">checkpoint-postgres</span></div>
+          </div>
+          <div class="blk" data-apps="C">
+            <div class="hd"><span class="pkg" style="font-weight: 500;">data/&lt;引擎&gt;/</span>
+              <span class="tags"><span class="tg c">C</span></span></div>
+            <div class="chips"><span class="chip opt">会话索引</span><span class="chip opt">显示日志</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <aside class="flank">
+      <div class="group">
+        <h3>ACP 引擎</h3>
+        <div class="blk ext" data-apps="C"><div class="hd"><span class="pkg">opencode</span><span class="tags"><span class="tg c">C</span></span></div></div>
+        <div class="blk ext" data-apps="C"><div class="hd"><span class="pkg">Gemini CLI</span><span class="tags"><span class="tg c">C</span></span></div></div>
+        <div class="blk ext" data-apps="C"><div class="hd"><span class="pkg">Claude Code</span><span class="tags"><span class="tg c">C</span></span></div></div>
+        <div class="blk ext" data-apps="B C"><div class="hd"><span class="pkg">应用 B</span><span class="tags"><span class="tg b">B</span><span class="tg c">C</span></span></div></div>
+      </div>
+      <div class="group">
+        <h3>ACP 客户端</h3>
+        <div class="blk ext" data-apps="B"><div class="hd"><span class="pkg">Zed</span><span class="tags"><span class="tg b">B</span></span></div></div>
+      </div>
+    </aside>
+
+  </section>
+
+  <section class="bar bottom">
+    <div class="layer">底座</div>
+    <div class="cells" style="grid-template-columns: repeat(3, 1fr); gap: 9px;">
+      <div class="blk" data-apps="A B C" style="gap: 5px;">
+        <div class="hd"><span class="pkg">pyxis-harness-core</span>
+          <span class="tags"><span class="tg a">A</span><span class="tg b">B</span><span class="tg c">C</span></span></div>
+        <div class="role">插件内核</div>
+      </div>
+      <div class="blk" data-apps="A B C" style="gap: 5px;">
+        <div class="hd"><span class="pkg">pyxis-harness-launcher</span>
+          <span class="tags"><span class="tg a">A</span><span class="tg b">B</span><span class="tg c">C</span></span></div>
+        <div class="role">监督进程</div>
+      </div>
+      <div class="blk" data-apps="A B C" style="gap: 5px;">
+        <div class="hd"><span class="pkg">pyxis-harness-bun</span>
+          <span class="tags"><span class="tg a">A</span><span class="tg b">B</span><span class="tg c">C</span></span></div>
+        <div class="role">JS 运行时</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="key">
+      <span><i class="k1"></i>包</span>
+      <span><i class="k2"></i>并入的现有包</span>
+      <span><i class="k3"></i>进程外</span>
+    </div>
+    <span class="count">40 → 27</span>
+  </footer>
+
+</main></div>
+<script>
+  const slide = document.getElementById("slide");
+  const fit = () => {
+    const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    slide.style.transform = `scale(${scale})`;
+  };
+  addEventListener("resize", fit);
+  fit();
+  const asked = location.hash.slice(1).toUpperCase();
+  if (["A", "B", "C"].includes(asked)) document.body.dataset.focus = asked;
+  for (const card of document.querySelectorAll(".app")) {
+    card.addEventListener("click", () => {
+      const app = card.dataset.app;
+      if (document.body.dataset.focus === app) delete document.body.dataset.focus;
+      else document.body.dataset.focus = app;
+    });
+  }
+</script>
+</body>
+</html>
