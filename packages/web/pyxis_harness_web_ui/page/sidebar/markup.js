@@ -4,6 +4,7 @@ export const sidebarMarkup = `
     <span class="brand"><svg class="brandMark"><use href="#i-mark"/></svg><span class="brandName">PyxisHarness</span></span>
     <button class="iconButton collapseSidebar" id="collapse" data-i18n-title="collapse"><svg class="ico"><use href="#i-panel"/></svg></button>
   </div>
+  <div class="workbenchSwitch" id="workbenchSwitch" role="tablist" hidden></div>
   <button class="newSession" id="newSession" data-i18n-title="newSession"><svg class="ico"><use href="#i-plus-circle"/></svg><span data-i18n="newSession"></span></button>
   <nav class="panelList">
     <button class="panelRow" id="navPlugins" data-i18n-title="plugins"><svg class="ico"><use href="#i-plug"/></svg><span data-i18n="plugins"></span><span class="count" id="pluginCount"></span></button>

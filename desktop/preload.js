@@ -1,8 +1,31 @@
 "use strict";
 
-const { ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer } = require("electron");
 
 const FRAMELESS = ["darwin", "win32"]; // platforms whose window has no title bar
+
+/**
+ * The app's workbenches, for the page: `workbenches()` resolves to `[{id, title, current}]` (`current`: the one
+ * this page belongs to), `open(id)` brings another into view.
+ */
+const desktop = {
+  workbenches: () => ipcRenderer.invoke("workbench:list"),
+  open: (id) => ipcRenderer.invoke("workbench:open", String(id)),
+};
+contextBridge.exposeInMainWorld("pyhDesktop", desktop);
+
+/** A page of the app itself (the splash, a failure) has `#desktopOthers`: the way to the other workbenches. */
+async function others() {
+  const box = document.getElementById("desktopOthers");
+  if (!box) return;
+  for (const bench of (await desktop.workbenches()).filter((b) => !b.current)) {
+    const button = box.appendChild(document.createElement("button"));
+    button.type = "button";
+    button.textContent = `Switch to ${bench.title}`;
+    button.addEventListener("click", () => desktop.open(bench.id));
+  }
+}
+document.addEventListener("DOMContentLoaded", others);
 
 /**
  * Mark the page with the platform: it is shown in a window without a title bar, and the Web UI leaves the

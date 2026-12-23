@@ -179,13 +179,16 @@ def cmd_acp(args: argparse.Namespace) -> int:
     | composition          | the profile's, with the HTTP server not listening and the ACP entry added      |
     | standard output      | the protocol only: what the process prints goes to standard error              |
     | ``--data``           | the profile's data directory for this run: an engine's state apart from the profile's own |
+    | a profile not there  | created from the template of its name, as ``pyh run`` does                     |
     | end                  | the client closes the streams                                                  |
     """
     setup_logging(args.log_level or "WARNING")
     protocol = sys.stdout
     if os.name != "nt":
         sys.stdout = sys.stderr
-    profile = _profile(args)
+    profile = _profile(args, must_exist=False)
+    if not profile.exists():
+        profile = Profile.init(args.profile, home=args.home)
     if args.data:
         profile.data = Path(args.data).expanduser().resolve()
         profile.data.mkdir(parents=True, exist_ok=True)

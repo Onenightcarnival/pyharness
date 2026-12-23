@@ -16,3 +16,10 @@ interface Element {
 interface Error {
   status?: number;
 }
+/** A host with several workbenches (the desktop app): each a harness with a page of its own. */
+interface Window {
+  pyhDesktop?: {
+    workbenches(): Promise<{ id: string; title?: string; current: boolean }[]>;
+    open(id: string): Promise<boolean>;
+  };
+}

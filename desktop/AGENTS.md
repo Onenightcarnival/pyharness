@@ -1,11 +1,11 @@
 # pyxis-harness-desktop
 
-桌面壳：Electron 主进程启动 harness，在窗口里显示它的 Web UI。
+桌面壳：Electron 主进程启动 harness，在一个窗口里显示它的 Web UI。两个工作台，各是一个 profile 的 harness，窗口里一次显示一个。
 
 | 项 | 值 |
 |---|---|
 | 运行时 | Electron 44（Chromium 152）；主进程为无构建步骤的 CommonJS |
-| 后端 | `pyh run --lifeline`：一个子进程，自成进程组；应用握着它的标准输入 |
+| 后端 | 每个工作台一个 `pyh run -p <profile> --lifeline`：子进程，自成进程组；应用握着它的标准输入 |
 | 安装包 | macOS arm64 的 DMG（ad-hoc 签名，未公证）；Windows x64 的 NSIS 安装程序（未签名） |
 | 版本 | 与 harness 相同，写成语义化版本；`scripts/set_version.py` 设置 |
 | 内核 | 固定为随包的那个 harness 版本；换内核即换壳 |
@@ -16,8 +16,8 @@
 
 | 文件 | 内容 |
 |---|---|
-| `main.js` | 单实例、端口、后端的启动与结束、窗口、失败页 |
-| `preload.js` | 在页面里：以平台标记宿主窗口、报告顶边颜色、接收全屏状态 |
+| `main.js` | 单实例、工作台、端口、后端的启动与结束、窗口与各工作台的视图、失败页 |
+| `preload.js` | 在页面里：以平台标记宿主窗口、报告顶边颜色、接收全屏状态；`window.pyhDesktop`：工作台的列表与切换 |
 | `splash.html` | 启动页 |
 | `update.js` | 壳的新版本：读 GitHub Release，提示并打开下载页 |
 | `probe.js` | 探测模式下在窗口里运行的检查 |
@@ -27,20 +27,59 @@
 | `package.json` | 应用清单；`electron` 与 `electron-builder` 的版本；`updateRepo`：发布所在的 GitHub 仓库；`build`：打包配置 |
 | `bun.lock` | 构建工具的锁文件 |
 
+## 工作台
+
+| 工作台 | profile | 组合 | 监听的条目 | 应用另加的 |
+|---|---|---|---|---|
+| `web`（Harness） | `web` | `base`：页面与自有引擎 | `http`、`gateway` | 目录选择 |
+| `acp`（ACP） | `acp` | `acp`：页面与外部引擎 | `http` | 引擎 `pyxis-harness`：自有引擎，取 `web` profile 的配置 |
+
+| 项 | 契约 |
+|---|---|
+| 窗口 | 一个；每个工作台一个视图，都铺满窗口，可见的只有一个 |
+| 切换 | 换可见的视图；其余工作台的后端与页面照旧运行，切回来是离开时的那一页 |
+| 启动的时机 | 第一次被显示时；此后运行到应用结束 |
+| 应用启动时显示 | 上次显示的那个（`<userData>/workbench.json`）；首次为 `web` |
+| 数据 | 各在自己的 profile：会话、设置、插件、密钥互不相通 |
+| 窗口的颜色 | 取可见工作台页面的顶边颜色 |
+
+| `window.pyhDesktop`（`preload.js`） | 契约 |
+|---|---|
+| `workbenches()` | `[{id, title, current}]`；`current`：发问的页面所属的那个 |
+| `open(id)` | 显示该工作台 |
+| 谁可以调用 | 工作台视图的主框架 |
+| 页面里的入口 | Web UI 侧栏顶部的切换（宿主有几个工作台时才出现）；启动页与失败页上通往其他工作台的按钮 |
+
+ACP 工作台的自带引擎，写进它的 patch：
+
+```yaml
+- id: agents
+  merge: true
+  config:
+    engines:
+      pyxis-harness:
+        title: PyxisHarness
+        command: <启动器>
+        args: [acp, -p, web, --data, "${data_dir}/pyxis-harness/agent"]
+        env: <启动器的环境变量>
+```
+
 ## 启动
+
+每个工作台第一次被显示时走一遍：
 
 | 步骤 | 契约 |
 |---|---|
 | 单实例 | 持有实例锁的进程启动后端；再次启动把已有窗口带到前面 |
-| 端口 | 两个空闲的回环端口：`http`、`gateway` |
-| 运行时 | 安装或替换 `<userData>/runtime`（见「运行时」） |
-| 内核 | 已有 profile 声明的 harness 版本与随包的不同：`pyh upgrade` 把它移到随包的版本（见「更新」） |
-| 目录选择 | 一个回环端点，供 harness 的目录对话框命令调用（见「目录选择」） |
-| patch | `<userData>/desktop.patch.yaml`：把端口写进这两个条目的配置，关闭 `market` 的 `harness_updates`，把 `workspace` 的 `picker_command` 设为应用的目录对话框；作为最后一层传给 `pyh run --patch` |
-| 后端 | `pyh run --lifeline --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/backend.log`，每次运行应用一份 |
+| 端口 | 该工作台监听的条目各一个空闲的回环端口 |
+| 运行时 | 安装或替换 `<userData>/runtime`（见「运行时」）；各工作台共用，只做一次 |
+| 内核 | 该工作台用到的 profile（`acp` 还用到 `web`）声明的 harness 版本与随包的不同：`pyh upgrade -p <profile>` 把它移到随包的版本（见「更新」） |
+| 目录选择 | 一个回环端点，供 harness 的目录对话框命令调用（见「目录选择」）；各工作台共用 |
+| patch | `<userData>/desktop.<工作台>.patch.yaml`：端口；关闭 `market` 的 `harness_updates`；`web`：把 `workspace` 的 `picker_command` 设为应用的目录对话框；`acp`：自带引擎。作为最后一层传给 `pyh run --patch` |
+| 后端 | `pyh run -p <profile> --lifeline --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/<工作台>.log`，每次运行应用一份 |
 | 就绪 | `GET /api/health` 应答 200；至多等 `BOOT_TIMEOUT_MS`（首次启动要构建 profile 的环境） |
-| 窗口 | 先显示 `splash.html`，就绪后加载 `http://127.0.0.1:<http 端口>` |
-| 启动失败 | 后端先退出或超时：窗口显示原因、日志路径与日志末尾 |
+| 视图 | 先显示 `splash.html`，就绪后加载 `http://127.0.0.1:<http 端口>` |
+| 启动失败 | 后端先退出或超时：该工作台的视图显示原因、日志路径与日志末尾，以及通往其他工作台的按钮 |
 
 | 启动器的来源 | 命令 | 条件 |
 |---|---|---|
@@ -120,7 +159,7 @@ bun run --bun dist                                            # desktop/
 | macOS arm64 | `PyxisHarness-<版本>-mac-arm64.dmg` | `dist/mac-arm64/PyxisHarness.app` |
 | Windows x64 | `PyxisHarness-Setup-<版本>-win-x64.exe`：NSIS，可选安装目录，建桌面快捷方式；安装页显示步骤列表，每个阶段一行说明（`resources/installer.nsh`） | `dist/win-unpacked/PyxisHarness.exe` |
 
-`scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动、界面加载、bun 是应用所带的那份则通过，否则打印原因与日志末尾并以 1 退出。
+`scripts/desktop_probe.py <应用的可执行文件>`：以探测模式启动打好的应用一次；harness 启动、界面加载、bun 是应用所带的那份，并且切到另一个工作台、在自带引擎上跑完一轮、切回来原页面还在，则通过；否则打印原因与各工作台日志的末尾并以 1 退出。
 
 打标签发布时由 `.github/workflows/release.yml` 的 `desktop` 任务在两个平台上各执行这三步，用 `desktop_probe.py` 启动打好的应用，再把安装包附到该标签的 GitHub Release。
 
@@ -180,7 +219,7 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 
 ## 探测模式
 
-`PYH_DESKTOP_PROBE=<目录>`：启动后在窗口里运行 `probe.js` 的检查，把结果写进该目录，然后退出。
+`PYH_DESKTOP_PROBE=<目录>`：从 `web` 工作台启动，在它的页面里运行 `probe.js` 的检查，再切到另一个工作台检查并切回，把结果写进该目录，然后退出。
 
 | 产物 | 内容 |
 |---|---|
@@ -189,6 +228,8 @@ harness 选择目录（工作区、本地 bundle）时打开的是应用自己�
 | `probe.json` 的 `bun` | `/api/config-center/environment` 的应答：bun 的状态、版本、路径 |
 | `probe.json` 的 `window` | 页面上的宿主窗口标记；标志行、标志、名称、折叠按钮的位置，名称是否放得下，拖动区域；侧边栏收起后标志行、标志与中间栏的位置 |
 | `probe.json` 的 `pick` | `POST /api/workspaces/pick` 的应答：经应用的端点选到的目录 |
+| `probe.json` 的 `workbenches` | `listed`：页面得到的工作台列表；`shown`、`back`：切过去与切回后各视图是否可见；`page`：另一个工作台的 `/api/health`、引擎列表、侧栏切换的状态、在自带引擎上一轮的结果；`kept`：切回后是不是离开时的那一页 |
+| `acp.png` | 另一个工作台加载后的视图 |
 | `ui.png` | 加载后的窗口；屏幕未点亮（锁屏、无显示器）时没有，原因记在 `probe.json` 的 `pictures`，不影响检查结果 |
 | `previews.png` | 沙箱 frame 里的 HTML 预览与 PDF 查看器，按 Web UI 嵌入它们的方式 |
 | `user-data/` | 这次运行的 `userData` |

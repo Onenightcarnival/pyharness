@@ -594,6 +594,8 @@ Object.assign(
         needUrl: "请填写 Base URL。",
         dupId: "提供方 ID 已存在。",
         noneLeft: "预置提供方均已添加。",
+        workbenchTitle: { web: "Harness", acp: "ACP" },
+        workbenchDesc: { web: "Harness 工作台：自有引擎，一切皆插件", acp: "ACP 工作台：外部智能体引擎" },
         modeTitle: {
           "read-only": "仅可查看",
           "workspace-write": "工作区内修改",
@@ -947,6 +949,11 @@ Object.assign(
         needUrl: "A base URL is required.",
         dupId: "That provider ID already exists.",
         noneLeft: "Every preset provider is already added.",
+        workbenchTitle: { web: "Harness", acp: "ACP" },
+        workbenchDesc: {
+          web: "Harness workbench: its own engine, everything a plugin",
+          acp: "ACP workbench: external agent engines",
+        },
         modeTitle: {
           "read-only": "Read only",
           "workspace-write": "Workspace write",

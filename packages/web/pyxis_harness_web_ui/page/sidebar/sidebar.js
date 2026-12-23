@@ -7,7 +7,15 @@ import { emit, on } from "../base/events.js";
 import { localize, T } from "../base/i18n.js";
 import { panelUnpinned, setPanelPinned } from "../base/pins.js";
 import { reloadPage } from "../base/reload.js";
-import { newSession, openPanel, openSession, refreshSessions, setSession, useWorkspace } from "../base/session.js";
+import {
+  newSession,
+  offers,
+  openPanel,
+  openSession,
+  refreshSessions,
+  setSession,
+  useWorkspace,
+} from "../base/session.js";
 import { onSlot, slotGet, slotList, slotRegister } from "../base/slots.js";
 import { state } from "../base/state.js";
 import { setTheme, storedTheme } from "../base/theme.js";
@@ -204,6 +212,7 @@ function renderMorePanels() {
 function showHealth(h) {
   $("profileName").textContent = h.profile || "PyxisHarness";
   $("profileMeta").innerHTML = `<span class="dot" data-state="${h.restart_pending ? "warn" : "on"}"></span>`;
+  $("addWorkspace").hidden = !offers("workspaces"); // workspaces are the workspace service's to add
 }
 function showEntries(d) {
   $("pluginCount").textContent = d.entries.filter((e) => e.state === "active").length;
@@ -503,10 +512,34 @@ export function wire() {
   on("dismiss", closeMoreMenu);
 }
 
+const WORKBENCH_ICON = { web: "box", acp: "cpu" };
+/**
+ * The switch between the workbenches of a host that has several (the desktop app, `window.pyhDesktop`): each is a
+ * harness with a page of its own, and this page is one of them.
+ */
+async function renderWorkbenches() {
+  const host = window.pyhDesktop;
+  const list = host ? await host.workbenches().catch(() => []) : [];
+  const el = $("workbenchSwitch");
+  if (!el || list.length < 2) return;
+  el.innerHTML = list
+    .map(
+      (w) =>
+        `<button type="button" role="tab" data-workbench="${esc(w.id)}" aria-pressed="${w.current ? "true" : "false"}" title="${esc(T.workbenchDesc[w.id] || w.title || w.id)}">${icon(WORKBENCH_ICON[w.id] || "box")}<span>${esc(T.workbenchTitle[w.id] || w.title || w.id)}</span></button>`,
+    )
+    .join("");
+  el.hidden = false;
+  el.onclick = (e) => {
+    const picked = e.target.closest("[data-workbench]");
+    if (picked && picked.getAttribute("aria-pressed") !== "true") host.open(picked.dataset.workbench);
+  };
+}
+
 export function mount(el) {
   el.innerHTML = sidebarMarkup;
   localize(el);
   wire();
+  renderWorkbenches();
   shown = state.sidebar || "wide";
   $("sidebar").toggleAttribute("data-rail", shown === "rail");
   if (state.health) showHealth(state.health);

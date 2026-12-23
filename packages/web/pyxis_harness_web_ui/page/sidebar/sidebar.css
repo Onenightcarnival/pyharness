@@ -5,6 +5,10 @@
 .buildBadge { flex: none; display: inline-flex; align-items: center; height: 12px; padding: 0 4px; border-radius: 2px; background: var(--label-primary); color: var(--bg-base); font: 500 7px/12px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
 .iconButton { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: none; border-radius: var(--r-sm); padding: 0; background: transparent; color: var(--label-secondary); }
 .newSession { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 8px 12px; margin: 0 4px 10px; border: 0.5px solid var(--border-l3); border-radius: var(--r-md); background: var(--elevated-fill); color: var(--label-primary); font-size: 14px; font-weight: 500; line-height: 22px; }
+.workbenchSwitch { flex: none; display: flex; gap: 2px; padding: 3px; margin: 0 4px 10px; border-radius: var(--r-md); background: var(--selector); }
+.workbenchSwitch[hidden] { display: none; }
+.workbenchSwitch button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 8px; border: none; border-radius: var(--r-sm); background: transparent; color: var(--label-secondary); font-size: 13px; line-height: 20px; white-space: nowrap; }
+.workbenchSwitch button[aria-pressed='true'] { background: var(--elevated-fill); color: var(--label-primary); box-shadow: 0 0 0 0.5px var(--border-l3); }
 .panelList { flex: none; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
 .panelRow { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 8px; margin: 0 3px; border: none; border-radius: var(--r-md); background: transparent; color: var(--label-primary); line-height: 22px; text-align: left; }
 .panelRow[aria-current='page'] { background: var(--nav-active); }
@@ -75,6 +79,8 @@
 .sidebar[data-rail] { padding: 6px 6px; }
 .sidebar[data-rail] .brandName, .sidebar[data-rail] .buildBadge, .sidebar[data-rail] .newSession span, .sidebar[data-rail] .panelRow span, .sidebar[data-rail] .region, .sidebar[data-rail] .moreRow span, .sidebar[data-rail] .collapseSidebar { display: none; }
 .sidebar[data-rail] .logoRow { justify-content: center; padding: 8px 0; cursor: pointer; }
+.sidebar[data-rail] .workbenchSwitch { flex-direction: column; width: 40px; margin: 0 auto 8px; }
+.sidebar[data-rail] .workbenchSwitch span { display: none; }
 .sidebar[data-rail] .newSession { width: 40px; height: 40px; padding: 0; margin: 0 auto 8px; }
 .sidebar[data-rail] .panelRow { justify-content: center; padding: 7px 0; margin: 0; }
 .sidebar[data-rail] .foot { justify-content: center; margin: auto 0 0; padding-left: 0; padding-right: 0; }

@@ -60,31 +60,96 @@ const IN_PAGE = `(async () => { try {
 } catch (error) { return { failed: String(error && error.stack ? error.stack : error) }; } })()`;
 
 /**
- * A picture of the window as `file`: `true`, or why there is none.
+ * In the page of the workbench of engines: it is that profile's, it lists the app's own engine, its switch marks
+ * it, and a turn on that engine ends (a profile the probe made answers with the echo model).
+ */
+const IN_ENGINES = (engine) => `(async () => { try {
+  const json = { 'content-type': 'application/json' };
+  const out = { mark: window.__pyhProbe || null };
+  out.health = await (await fetch('/api/health')).json();
+  out.engines = ((await (await fetch('/api/agent')).json()).engines || []).map((e) => e.id);
+  out.switch = [...document.querySelectorAll('#workbenchSwitch [data-workbench]')].map((b) => [b.dataset.workbench, b.getAttribute('aria-pressed')]);
+  const created = await fetch('/api/sessions', { method: 'POST', headers: json, body: JSON.stringify({ engine: ${JSON.stringify(engine)} }) });
+  out.session = { status: created.status, ...(await created.json()) };
+  if (created.ok) {
+    const turn = await fetch('/api/sessions/' + out.session.id + '/messages', { method: 'POST', headers: json, body: JSON.stringify({ content: 'ping' }) });
+    const events = (await turn.text()).split('\\n').filter((line) => line.startsWith('data: ')).map((line) => JSON.parse(line.slice(6)));
+    out.turn = {
+      outcome: (events[events.length - 1] || {}).outcome || null,
+      text: events.filter((e) => e.type === 'token').map((e) => e.text).join('').slice(0, 200),
+      error: (events.find((e) => e.type === 'error') || {}).message || null,
+    };
+    await fetch('/api/sessions/' + out.session.id, { method: 'DELETE' });
+  }
+  return out;
+} catch (error) { return { failed: String(error && error.stack ? error.stack : error) }; } })()`;
+
+/**
+ * A picture of a view as `file`: `true`, or why there is none.
  * Without a lit display (a locked screen, a machine without one) the window is not drawn; the checks do not need it.
  */
-async function picture(win, file) {
+async function picture(contents, file) {
   try {
-    fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG());
+    fs.writeFileSync(file, (await contents.capturePage()).toPNG());
     return true;
   } catch (error) {
     return String(error?.message ? error.message : error);
   }
 }
 
-/** Run the checks in `win`; write `probe.json`, `ui.png` and `previews.png` into `dir`. */
-async function run(win, origin, dir) {
-  const report = { ok: false, origin, electron: process.versions.electron, chrome: process.versions.chrome };
+/**
+ * From the first workbench's page to the workbench of engines and back, as the page's switch does it.
+ *
+ * | reported      | passes when                                                              |
+ * |---------------|--------------------------------------------------------------------------|
+ * | `listed`      | the page is told of both workbenches, its own as the current one         |
+ * | `engines`     | the other workbench runs its own profile and has the app's engine        |
+ * | `turn`        | a turn on that engine ends `completed`                                   |
+ * | `kept`        | back in the first workbench, its page is the one that was left           |
+ */
+async function workbenches(desk, dir) {
+  const [first, second] = [...desk.benches.values()];
+  const page = first.view.webContents;
+  const out = { listed: await page.executeJavaScript("window.__pyhProbe = 'kept'; window.pyhDesktop.workbenches()") };
+  await page.executeJavaScript(`window.pyhDesktop.open(${JSON.stringify(second.id)})`);
+  await desk.show(second.id);
+  if (second.failure)
+    throw new Error(`workbench ${second.id} did not start: ${second.failure.message}\n${desk.logTail(second)}`);
+  await sleep(SETTLE_MS);
+  out.shown = [first.view.getVisible(), second.view.getVisible()];
+  out.picture = await picture(second.view.webContents, path.join(dir, `${second.id}.png`));
+  out.page = await second.view.webContents.executeJavaScript(IN_ENGINES(desk.engine));
+  if (out.page.failed) throw new Error(`the checks in workbench ${second.id} failed: ${out.page.failed}`);
+  await second.view.webContents.executeJavaScript(`window.pyhDesktop.open(${JSON.stringify(first.id)})`);
+  out.back = [first.view.getVisible(), second.view.getVisible()];
+  out.kept = await page.executeJavaScript("window.__pyhProbe === 'kept'");
+  return out;
+}
+
+/**
+ * Run the checks in the app's workbenches; write `probe.json`, `ui.png`, `previews.png` and a picture of the
+ * second workbench into `dir`. `desk`: `{benches, show, logTail, engine}` of `main.js`.
+ */
+async function run(desk, dir) {
+  const [first] = [...desk.benches.values()];
+  const contents = first.view.webContents;
+  const report = {
+    ok: false,
+    origin: first.origin,
+    electron: process.versions.electron,
+    chrome: process.versions.chrome,
+  };
   try {
     await sleep(SETTLE_MS); // client modules load after the page
-    report.pictures = { ui: await picture(win, path.join(dir, "ui.png")) };
-    report.page = await win.webContents.executeJavaScript(IN_PAGE);
+    report.pictures = { ui: await picture(contents, path.join(dir, "ui.png")) };
+    report.page = await contents.executeJavaScript(IN_PAGE);
     if (report.page.failed) throw new Error(`the checks in the page failed: ${report.page.failed}`);
     await sleep(SETTLE_MS); // the PDF viewer paints after its frame loads
-    report.pictures.previews = await picture(win, path.join(dir, "previews.png"));
+    report.pictures.previews = await picture(contents, path.join(dir, "previews.png"));
     report.update = await require("./update")
       .latest()
       .catch((error) => ({ error: String(error.message || error) }));
+    report.workbenches = await workbenches(desk, dir);
     report.ok = true;
   } catch (error) {
     report.error = String(error?.stack ? error.stack : error);
