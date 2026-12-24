@@ -89,11 +89,15 @@ def build(profile: ProfileDir, *, echo: bool = False) -> tuple[int, str]:
     | `--compile-bytecode`   | a generation does not compile the harness on its first start                  |
     | `--link-mode hardlink` | files are shared with the uv cache; environments are never modified. Measured |
     |                        | on macOS: the first start takes 1.5 s, 10 s with the default (clone)          |
+    | `--refresh-package`    | for each package of a wheel the lock names by path alone: uv keeps such a     |
+    |                        | wheel by name and version, and it may have been built again at that version   |
+    | `--no-offline`         | with a refresh, which uv refuses offline; the wheels refreshed are local files |
     """
     key = profile.env_key()
     if key is None or profile.env() is not None:
         return 0, ""
     env = profile.envs / key
+    refresh = [arg for package in profile.path_wheel_packages() for arg in ("--refresh-package", package)]
     code, out = run_uv(
         "sync",
         "--project",
@@ -104,7 +108,9 @@ def build(profile: ProfileDir, *, echo: bool = False) -> tuple[int, str]:
         "hardlink",
         "--python",
         sys.executable,
-        offline_first=True,
+        *refresh,
+        *(["--no-offline"] if refresh else []),
+        offline_first=not refresh,
         echo=echo,
         env={"UV_PROJECT_ENVIRONMENT": str(env)},
     )

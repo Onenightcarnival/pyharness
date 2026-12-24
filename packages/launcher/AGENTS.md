@@ -65,7 +65,7 @@
 | `pyproject.toml` | profile 的包：一个 uv 项目的声明 |
 | `uv.lock` | 该声明解析出的版本与哈希 |
 | `wheels/<哈希>/` | 从本地目录安装的包：构建出的 wheel |
-| `envs/<键>/` | 按 `uv.lock` 构建的环境；键由锁文件内容与解释器版本算出 |
+| `envs/<键>/` | 按 `uv.lock` 构建的环境；键由解释器版本、锁文件内容、锁里只按路径指名的 wheel 的大小与写入时间算出 |
 
 | 方法 | 返回 |
 |---|---|
@@ -119,10 +119,15 @@ harness 的声明（`declare_kernel`）：
 
 环境是不可变的：同一份锁对应同一个目录，变更产生新目录。
 
+| 锁里的 wheel | 锁记着 | 进入环境的键 |
+|---|---|---|
+| 索引上的、profile 的 `wheels/<哈希>/` 里的 | 哈希 | 随锁文件 |
+| 一个 wheel 目录里的（`UV_FIND_LINKS`，桌面应用的运行时）：只按路径指名 | 没有哈希 | 文件的大小与写入时间：同一版本重新构建出的 wheel 是另一个环境 |
+
 | 函数 | 效果 |
 |---|---|
 | `lock` | `uv lock`；已锁定的版本保持，先用缓存，缺文件时联网；`upgrade=<名称>` 把该包升到需求允许的最新版（联网）；`cached=True`：需求只指一个版本时，升级也先用缓存 |
-| `build` | `uv sync --frozen` 到 `envs/<键>/`；已建成的环境保持 |
+| `build` | `uv sync --frozen` 到 `envs/<键>/`；已建成的环境保持。只按路径指名的 wheel 所属的包带 `--refresh-package`：uv 按名称与版本留着它们的旧副本；此时不用离线模式（uv 不许两者并用） |
 | `prune` | 删除当前文件与 last-known-good 都不指向的环境和 wheel |
 | `bun` | harness home 下没有固定版本的 bun 时安装它（`pyxis_harness_bun.ensure`）；返回不成立的事项 |
 | `prepare` | 一代启动之前：见下表 |

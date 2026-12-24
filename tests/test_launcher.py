@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 from pyxis_harness import Profile
-from pyxis_harness_launcher import read_project
+from pyxis_harness_launcher import ProfileDir, environment, read_project
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -146,3 +148,47 @@ def test_restart_into_a_broken_harness_rolls_back_to_the_previous_harness(home, 
     assert profile.lock_path.read_text() == good_lock and str(broken) not in good_lock
     for generation in (1, 3):
         assert json.loads((markers / f"gen-{generation}.json").read_text())["prefix"] == str(good_env)
+
+
+def test_a_wheel_built_again_at_the_same_version_gives_another_environment(home, tmp_path, monkeypatch):
+    # A directory of wheels, as the desktop app ships: the lock names a wheel by its path and keeps no hash of it.
+    wheels = tmp_path / "wheels"
+    wheels.mkdir()
+
+    def built(mark: str) -> None:
+        stem = "samever-1.0"
+        with zipfile.ZipFile(wheels / f"{stem}-py3-none-any.whl", "w") as archive:
+            archive.writestr("samever/__init__.py", f"MARK = {mark!r}\n")
+            archive.writestr(f"{stem}.dist-info/METADATA", "Metadata-Version: 2.1\nName: samever\nVersion: 1.0\n")
+            archive.writestr(
+                f"{stem}.dist-info/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n"
+            )
+            archive.writestr(f"{stem}.dist-info/RECORD", f"samever/__init__.py,,\n{stem}.dist-info/METADATA,,\n")
+
+    monkeypatch.setenv("UV_FIND_LINKS", str(wheels))
+    monkeypatch.setenv("UV_NO_INDEX", "1")
+    profile = ProfileDir("same", home)
+    profile.dir.mkdir(parents=True)
+    python = f"{sys.version_info.major}.{sys.version_info.minor}"
+    profile.project_path.write_text(
+        f'[project]\nname = "p"\nversion = "0"\nrequires-python = "=={python}.*"\n'
+        'dependencies = ["samever==1.0"]\n\n[tool.uv]\npackage = false\n',
+        encoding="utf-8",
+    )
+
+    def installed() -> str:
+        return (profile.site_packages() / "samever" / "__init__.py").read_text(encoding="utf-8").strip()
+
+    built("one")
+    assert environment.lock(profile)[0] == 0 and environment.build(profile)[0] == 0
+    first, lock = profile.env(), profile.lock_path.read_text(encoding="utf-8")
+    assert f'{{ path = "{wheels.as_posix()}/samever-1.0-py3-none-any.whl" }}' in lock and "hash" not in lock
+    assert installed() == "MARK = 'one'"
+
+    built("another")
+    assert profile.env() is None  # the lock is the same; the environment of these wheels is not built yet
+    assert environment.build(profile)[0] == 0
+    assert profile.env() != first and profile.lock_path.read_text(encoding="utf-8") == lock
+    assert installed() == "MARK = 'another'"
+    # A lock that names no wheel by path alone keeps the name it had.
+    assert profile.env_key("version = 1\n") == hashlib.sha256(f"{python}\nversion = 1\n".encode()).hexdigest()[:16]

@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import hashlib
 import os
+import re
 import sys
 import sysconfig
 from collections.abc import Generator
@@ -14,6 +15,10 @@ try:
     import fcntl
 except ImportError:  # pragma: no cover - POSIX only
     fcntl = None
+
+
+# A wheel a lock names by its path alone, as for one of a directory of wheels: the lock keeps no hash of it.
+PATH_WHEEL = re.compile(r'^\s*\{ path = "([^"\n]+\.whl)" \},?\s*$', re.MULTILINE)
 
 
 def harness_home(home: str | os.PathLike[str] | None = None) -> Path:
@@ -49,13 +54,40 @@ class ProfileDir:
 
     # ------------------------------------------------------------------ environment
     def env_key(self, lock: str | None = None) -> str | None:
-        """Name of the environment of a lock (default: ``uv.lock``) under this interpreter; ``None`` without a lock."""
+        """
+        Name of the environment of a lock (default: ``uv.lock``) under this interpreter; ``None`` without a lock.
+
+        | part of the name                        | why                                                          |
+        |-----------------------------------------|--------------------------------------------------------------|
+        | the interpreter's version, the lock     | an environment is of one lock                                |
+        | the wheels the lock names by path alone | the lock keeps no hash of them: a wheel built again at the   |
+        | (``PATH_WHEEL``): size, time of writing | same version is another wheel under the same lock            |
+        """
         if lock is None:
             if not self.lock_path.exists():
                 return None
             lock = self.lock_path.read_text(encoding="utf-8")
         tag = f"{sys.version_info.major}.{sys.version_info.minor}"
-        return hashlib.sha256(f"{tag}\n{lock}".encode()).hexdigest()[:16]
+        return hashlib.sha256(f"{tag}\n{lock}{self._path_wheels(lock)}".encode()).hexdigest()[:16]
+
+    def _path_wheels(self, lock: str) -> str:
+        """Size and time of writing of each wheel the lock names by path alone; empty when it names none."""
+        lines = []
+        for written in sorted(set(PATH_WHEEL.findall(lock))):
+            wheel = self.dir / written.replace("\\\\", "\\")
+            try:
+                stat = wheel.stat()
+                lines.append(f"\n{written} {stat.st_size} {stat.st_mtime_ns}")
+            except OSError:
+                lines.append(f"\n{written} absent")
+        return "".join(lines)
+
+    def path_wheel_packages(self) -> list[str]:
+        """Names of the packages ``uv.lock`` takes from wheels it names by path alone."""
+        if not self.lock_path.exists():
+            return []
+        written = PATH_WHEEL.findall(self.lock_path.read_text(encoding="utf-8"))
+        return sorted({Path(wheel).name.split("-")[0].replace("_", "-").lower() for wheel in written})
 
     def env(self) -> Path | None:
         """The built environment of ``uv.lock``; ``None`` without a lock or before it is built."""
