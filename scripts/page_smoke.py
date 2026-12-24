@@ -45,6 +45,7 @@ SEND = """
   document.getElementById('composer').requestSubmit();
 }
 """
+SESSIONS = "fetch('/api/sessions').then((r) => r.json()).then((sessions) => sessions.length)"
 COMMAND = """
 (text) => {
   const input = document.getElementById('input');
@@ -128,10 +129,15 @@ class Page:
             await asyncio.sleep(POLL)
         raise Failure(f"no {what} within {seconds:g} s")
 
-    async def turn(self, text: str) -> int:
-        """Send ``text`` and wait for the turn to end, approving what it asks; the number of approvals."""
+    async def turn(self, text: str, again: bool = False) -> int:
+        """
+        Send ``text`` and wait for the turn to end, approving what it asks; the number of approvals.
+        ``again``: the form is submitted once more right after, as an impatient second click does.
+        """
         bubbles = await self.run("document.querySelectorAll('#log .aiBlock').length")
         await self.call(SEND, text)
+        if again:
+            await self.run("document.getElementById('composer').requestSubmit()")
         approvals, end = 0, time.monotonic() + TURN
         started = False
         while time.monotonic() < end:
@@ -194,10 +200,17 @@ async def theme(page: Page) -> str:
 
 async def chat(page: Page) -> str:
     await page.click("#newSession")
-    await page.turn(REPLY)
+    before = await page.run(SESSIONS)
+    await page.turn(REPLY, again=True)
     page.session = await page.wait("document.querySelector('.sessionRow.selected')?.dataset.id", VIEW, "session row")
+    opened, sent = (
+        await page.run(SESSIONS) - before,
+        await page.run("document.querySelectorAll('#log .userRow').length"),
+    )
+    if (opened, sent) != (1, 1):
+        raise Failure(f"a second click on Send: {opened} sessions opened, {sent} messages sent")
     reply = await page.run("document.querySelector('#log .aiBlock .md').textContent.trim()")
-    return f"reply {reply[:40]!r}"
+    return f"reply {reply[:40]!r}; a second click on Send opens no second session"
 
 
 async def tool(page: Page) -> str:

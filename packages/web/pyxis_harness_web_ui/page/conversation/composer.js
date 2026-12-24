@@ -173,7 +173,12 @@ async function addImageFiles(files) {
 }
 export function updateComposer() {
   const send = $("send");
-  if (state.streaming) {
+  if (opening) {
+    send.dataset.mode = "opening";
+    send.disabled = true;
+    send.innerHTML = icon("spinner", "ico spin");
+    send.title = T.opening;
+  } else if (state.streaming) {
     send.dataset.mode = "stop";
     send.disabled = false;
     send.innerHTML = icon("stop");
@@ -214,9 +219,24 @@ async function continueRun() {
     updateComposer();
   }
 }
-/** The current session, created from the hero's choices when there is none; false when it could not be. */
-async function ensureSession(title) {
-  if (state.current) return true;
+// The request that creates the session, while it is under way: an engine can take seconds to open one.
+let opening = null;
+/**
+ * The current session, created from the hero's choices when there is none; false when it could not be.
+ * One request at a time: asked again while it is under way, the answer is that request's.
+ */
+function ensureSession(title) {
+  if (state.current) return Promise.resolve(true);
+  if (!opening) {
+    opening = openSession(title).finally(() => {
+      opening = null;
+      updateComposer();
+    });
+    updateComposer();
+  }
+  return opening;
+}
+async function openSession(title) {
   try {
     enterSession(
       await json("/sessions", {
@@ -246,7 +266,7 @@ async function ensureSession(title) {
 async function sendMessage(text) {
   const content = String(text ?? "").trim();
   if (!content) throw new Error("empty message");
-  if (state.streaming) throw new Error(T.busy);
+  if (state.streaming || opening) throw new Error(T.busy);
   if (state.pending) throw new Error(state.pendingKind === "ask_user" ? T.questionPending : T.approvalPending);
   if (!(await ensureSession(content))) throw new Error("no session");
   addUser(content, []);
@@ -353,6 +373,7 @@ export function wire() {
   });
   $("composer").addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (opening) return; // the message that asked for the session is on its way
     if (state.streaming) {
       if (state.current) api(`/sessions/${state.current}/cancel`, { method: "POST" }).catch(() => {});
       return;

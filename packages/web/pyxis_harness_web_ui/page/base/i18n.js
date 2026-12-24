@@ -39,6 +39,7 @@ export const T = zh
       expand: "展开侧边栏",
       attach: "添加图片（也可粘贴或拖入）",
       send: "发送",
+      opening: "正在创建会话…",
       stop: "停止",
       temporaryChat: "临时对话",
       temporaryHint: "纯聊天：没有工作区、文件和 shell。只保存在内存里，删除、长时间闲置或 harness 重启后清空",
@@ -196,6 +197,7 @@ export const T = zh
       expand: "Expand sidebar",
       attach: "Add images (paste or drop works too)",
       send: "Send",
+      opening: "Opening the session…",
       stop: "Stop",
       temporaryChat: "Temporary chat",
       temporaryHint:

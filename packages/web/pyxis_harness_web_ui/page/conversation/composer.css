@@ -22,5 +22,6 @@
 .add:disabled { opacity: 0.5; }
 .send { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 34px; height: 34px; border: none; border-radius: 999px; corner-shape: round; background: var(--info); color: #fff; transform: translateY(-2px); }
 .send:disabled { opacity: 0.4; }
+.send[data-mode='opening'] { opacity: 0.7; }
 .send[data-mode='stop'] { opacity: 1; background: var(--primary-fill); color: var(--primary-label); }
 .send .ico { width: 18px; height: 18px; stroke-width: 2; }

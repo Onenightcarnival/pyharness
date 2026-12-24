@@ -55,6 +55,7 @@ class StandIn:
         return InitializeResponse(protocol_version=PROTOCOL_VERSION)
 
     async def new_session(self, cwd: str, mcp_servers: list[Any] | None = None, **_: Any) -> NewSessionResponse:
+        await asyncio.sleep(float(os.environ.get("ACP_TEST_OPEN_SECONDS", "0")))  # an agent slow to open a session
         session_id = uuid.uuid4().hex
         self.cancelled[session_id] = asyncio.Event()
         self.servers[session_id] = [server.name for server in mcp_servers or []]
