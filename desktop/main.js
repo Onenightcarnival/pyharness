@@ -159,28 +159,56 @@ function runLauncher(runtime, command, extra, bench) {
   });
 }
 
+/** Which runtime each profile's environment was last built from: `{<profile>: <STAMP text>}`. */
+const builtPath = () => path.join(app.getPath("userData"), "built.json");
+function builtFrom(profile) {
+  try {
+    return JSON.parse(fs.readFileSync(builtPath(), "utf8"))[profile] ?? null;
+  } catch {
+    return null;
+  }
+}
+function noteBuilt(profile, stamp) {
+  let noted = {};
+  try {
+    noted = JSON.parse(fs.readFileSync(builtPath(), "utf8"));
+  } catch {
+    /* nothing noted yet */
+  }
+  fs.writeFileSync(builtPath(), JSON.stringify({ ...noted, [profile]: stamp }));
+}
+
 /**
- * The profile runs the harness this app ships: an existing profile at another version is moved to it
- * (`pyh upgrade`: built and booted first; a failure leaves the profile as it is).
- * From the wheels of the runtime alone at first; over the network when they do not suffice, as for a
- * profile with plugins of an index.
+ * The profile runs the harness this app ships (`pyh upgrade`: locked, built and booted first; a failure
+ * leaves the profile as it is). From the wheels of the runtime alone at first; over the network when they
+ * do not suffice, as for a profile with plugins of an index.
+ *
+ * | profile                                                    | action                               |
+ * |------------------------------------------------------------|--------------------------------------|
+ * | none yet                                                   | none: `pyh run` creates it from this runtime |
+ * | declares no version of the harness (a checkout)            | none                                 |
+ * | declares another version than the shipped one              | `pyh upgrade`                        |
+ * | at the shipped version, last built from another runtime    | `pyh upgrade`: a runtime built again at one version has other wheels, which may require other packages |
  */
 async function pinKernel(runtime, profile, bench) {
   if (!runtime) return;
   const env = launcherEnv(runtime, {});
   const home = env.PYH_HOME || path.join(env.HOME || os.homedir(), ".pyharness");
-  let declared = null;
+  const stamp = fs.readFileSync(path.join(runtime, "STAMP"), "utf8");
+  let project = null;
   try {
-    declared = (KERNEL_PIN.exec(fs.readFileSync(path.join(home, "profiles", profile, "pyproject.toml"), "utf8")) ||
-      [])[1];
+    project = fs.readFileSync(path.join(home, "profiles", profile, "pyproject.toml"), "utf8");
   } catch {
-    /* no profile yet: `pyh run` creates it at the shipped version */
+    /* no profile yet */
   }
-  const shipped = JSON.parse(fs.readFileSync(path.join(runtime, "STAMP"), "utf8")).launcher;
-  if (!declared || declared === shipped) return;
+  if (project === null) return noteBuilt(profile, stamp);
+  const declared = (KERNEL_PIN.exec(project) || [])[1];
+  if (!declared) return;
+  if (declared === JSON.parse(stamp).launcher && builtFrom(profile) === stamp) return;
   const upgrade = ["upgrade", "-p", profile];
-  if ((await runLauncher(runtime, upgrade, { UV_OFFLINE: "1", UV_NO_INDEX: "1" }, bench)) !== 0)
-    await runLauncher(runtime, upgrade, {}, bench);
+  let code = await runLauncher(runtime, upgrade, { UV_OFFLINE: "1", UV_NO_INDEX: "1" }, bench);
+  if (code !== 0) code = await runLauncher(runtime, upgrade, {}, bench);
+  if (code === 0) noteBuilt(profile, stamp);
 }
 
 /**

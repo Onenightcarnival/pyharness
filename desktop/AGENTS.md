@@ -74,7 +74,7 @@ ACP 工作台的自带引擎，写进它的 patch：
 | 单实例 | 持有实例锁的进程启动后端；再次启动把已有窗口带到前面 |
 | 端口 | 该工作台监听的条目各一个空闲的回环端口 |
 | 运行时 | 安装或替换 `<userData>/runtime`（见「运行时」）；各工作台共用，只做一次 |
-| 内核 | 该工作台用到的 profile（`acp` 还用到 `web`）声明的 harness 版本与随包的不同：`pyh upgrade -p <profile>` 把它移到随包的版本（见「更新」） |
+| 内核 | 该工作台用到的 profile（`acp` 还用到 `web`）：声明的 harness 版本与随包的不同，或版本相同而上次是由另一份运行时建成的（`<userData>/built.json` 按 profile 记着运行时的 `STAMP`）→ `pyh upgrade -p <profile>` 把它移到随包的这一份：重新锁定、构建、试启动。还没有的 profile 由 `pyh run` 从这份运行时建出；不声明版本的（源码检出）不动 |
 | 目录选择 | 一个回环端点，供 harness 的目录对话框命令调用（见「目录选择」）；各工作台共用 |
 | patch | `<userData>/desktop.<工作台>.patch.yaml`：端口；关闭 `market` 的 `harness_updates`；`web`：把 `workspace` 的 `picker_command` 设为应用的目录对话框；`acp`：自带引擎。作为最后一层传给 `pyh run --patch` |
 | 后端 | `pyh run -p <profile> --lifeline --patch <patch>`；启动器各命令的输出写入 `<userData>/logs/<工作台>.log`，每次运行应用一份 |
@@ -126,6 +126,7 @@ ACP 工作台的自带引擎，写进它的 patch：
 | 部分 | 更新方式 |
 |---|---|
 | 壳、运行时、harness | 安装新版本的安装包 |
+| 同一版本号重新构建的安装包 | 同样生效：运行时的 `STAMP` 含全部 wheel 内容的哈希，变了就替换运行时并把各 profile 重新移到它上面 |
 | 插件 | 应用内：市场页 |
 | harness 单独升级 | 关闭：`market` 的 `harness_updates` 为 `false`，市场页不提示，升级接口拒绝 |
 
